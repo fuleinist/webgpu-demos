@@ -1,0 +1,18 @@
+const $=id=>document.getElementById(id), canvas=$('scene'),menu=$('menu')
+const mob=matchMedia('(pointer:coarse)').matches, mem=navigator.deviceMemory
+function storage(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}
+const saved=(storage('worldQuality')||'').split(',').map(Number)
+let LV=saved.length===3&&[0,1,2].includes(saved[0])?saved[0]:mob?(mem>7?1:2):mem<=4?2:0
+if(storage('tianziLoad')){LV=Math.min(2,LV+1);saved.length=0}
+const THIN=1<<LV,AA=LV===2?1:4,SHADOW=LV?2048:4096,RAYN=[34,24,12][LV]
+const PIXMIN=[500000,350000,250000][LV],budget=LV===2?33.3:16.7
+const maxPix=[3686400,mob?921600:2073600,410000][LV]
+let pix=saved[1]||maxPix,det=saved[2]||1
+function persist(){storage('worldQuality',[LV,pix,det].join(','))}
+function clearLoad(){storage('tianziLoad',null)}
+persist();storage('tianziLoad','1');addEventListener('pagehide',clearLoad)
+function changeLevel(l){LV=l;pix=det=0;persist();clearLoad();location.reload()}
+
+// Keep the season independent of the quality record and crash sentinel.
+const seasons=['Summer','Winter']
+let winter=storage('tianziSeason')==='Winter'
