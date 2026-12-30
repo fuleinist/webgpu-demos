@@ -44,6 +44,30 @@ Walk across the salt polygons or follow the 60-second flight over the island.
 |---|---|
 | ![Flight above Isla Incahuasi](uyuni-webgpu-world/screenshots/pose_6.jpg) | ![Tour frames](uyuni-webgpu-world/screenshots/flythrough-strip.jpg) |
 
+### tianzi-webgpu-world
+
+Morning light reaches Imperial Brush Peak as clouds drift below the ridge at Tianzi Mountain (天子山) in Zhangjiajie.
+
+![Sandstone pillars above the cloud sea at Tianzi Mountain](tianzi-webgpu-world/screenshots/pose_1.jpg)
+
+- **Run** · Open [tianzi-webgpu-world/index.html](tianzi-webgpu-world/index.html) in Chrome or Edge with WebGPU enabled.
+- **Controls** · Use `WASD` and the mouse or drag on a touch screen. Press `1`–`6` for views or `F` for the tour.
+  Press `Esc` for the menu and quality selector. Use `M` for sound and `H` for the HUD.
+- **Docs** · [Project README](tianzi-webgpu-world/README.md) · [WorldSpec](tianzi-webgpu-world/WorldSpec.md) · [Verification report](tianzi-webgpu-world/VERIFY_REPORT.md)
+- **More views** · [Screenshots](tianzi-webgpu-world/screenshots/)
+
+| pose_2 | pose_3 |
+|---|---|
+| ![Imperial Brush Peak](tianzi-webgpu-world/screenshots/pose_2.jpg) | ![Helong Observation Deck](tianzi-webgpu-world/screenshots/pose_3.jpg) |
+
+| pose_4 | pose_5 |
+|---|---|
+| ![West Sea of Rocks](tianzi-webgpu-world/screenshots/pose_4.jpg) | ![Fairy Scattered Flowers](tianzi-webgpu-world/screenshots/pose_5.jpg) |
+
+| pose_6 | tour |
+|---|---|
+| ![Tianzi cable car](tianzi-webgpu-world/screenshots/pose_6.jpg) | ![Views and tour frames](tianzi-webgpu-world/screenshots/flythrough-strip.jpg) |
+
 ## Requirements
 
 - A WebGPU browser: Chrome 113+ or Edge 113+ on desktop, Chrome on Android. Safari and Firefox may need a flag.
