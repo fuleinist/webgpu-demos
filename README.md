@@ -19,6 +19,23 @@ Misty alpine fjord with a wooden suspension bridge and two cascading waterfalls.
 |---|---|
 | ![deck view](fjord-webgpu-world/screenshots/pose_2.jpg) | ![waterfall](fjord-webgpu-world/screenshots/pose_3.jpg) |
 
+### uyuni-webgpu-world
+
+At golden hour, a thin sheet of water reflects Isla Incahuasi, Tunupa volcano and the clouds above Salar de Uyuni.
+Walk across the salt polygons or follow the 60-second flight over the island.
+
+![Isla Incahuasi and Tunupa reflected in the flooded salar](uyuni-webgpu-world/screenshots/pose_1.jpg)
+
+- **Run** · Open [uyuni-webgpu-world/index.html](uyuni-webgpu-world/index.html) in Chrome or Edge with WebGPU enabled.
+- **Controls** · Use `WASD` and the mouse or drag on a touch screen. Press `1`–`6` for views or `F` for the tour.
+  Press `Esc` for the menu and quality selector. Use `M` for sound and `H` for the HUD.
+- **Docs** · [Project README](uyuni-webgpu-world/README.md) · [WorldSpec](uyuni-webgpu-world/WorldSpec.md) · [Verification report](uyuni-webgpu-world/VERIFY_REPORT.md)
+- **More views** · [Screenshots](uyuni-webgpu-world/screenshots/)
+
+| pose_2 | pose_3 |
+|---|---|
+| ![Columnar cacti on Incahuasi](uyuni-webgpu-world/screenshots/pose_2.jpg) | ![Salt shelter and cones](uyuni-webgpu-world/screenshots/pose_3.jpg) |
+
 ## Requirements
 
 - A WebGPU browser: Chrome 113+ or Edge 113+ on desktop, Chrome on Android. Safari and Firefox may need a flag.
