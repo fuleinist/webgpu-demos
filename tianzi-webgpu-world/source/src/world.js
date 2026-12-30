@@ -61,6 +61,7 @@ function formations(){
  }
  group(-77,8,91,7,5);group(-98,46,98,8,7);group(-91,-91,91,9,5)
  group(149,-55,100,9,7);group(54,-126,83,8,4)
+ peaks.push([86,24,79,5.6,5.8],[86,-85,8,6.5,6])
 }
 function pillarField(){
  const m=new Mesh(1,260000)
@@ -77,21 +78,25 @@ function pillarField(){
   let lx=(rand()-.5)*.85,lz=(rand()-.5)*.85
   if(abs(x)<240&&abs(z)<240)obstacles.push([x,z,max(w,d)*1.16,top+1,0])
   // Project a rough superellipse in rings. Paired rings form recessed bedding joints.
-  let last=-1
+  let last=-1,cut=0
   function ring(y,r,cap=0){
    let s=m.n,t=(top-y)/top
    for(let k=0;k<K;k++){
     let a=tau*k/K,u=cos(a),v=sin(a)
     let scale=r*(1+.52*t*t+.1*sin(5*a+phase)+.06*cos(9*a-phase)+
      .24*(noise(x+5*u,y*.061,z+5*v)-.5)+.17*(noise(14*u,phase,14*v)-.5))
-    let channel=max(0,cos(3*a+phase+.55*t))**14
+    let channel=max(0,cos(3*a+phase+.38*t))**10
     let notch=max(0,cos(a-split))**6
-    scale*=1+lean*t+.088*cos(y*.32+phase)*(.6+.4*sin(a*4))-.24*channel-.21*notch
-    let f=scale/(u**6+v**6)**(1/6)
+    let joint=max(0,cos(7*a+phase+1.2*t))**16
+    // Restrict erosion to individual ledges along the fracture.
+    let recess=max(0,sin(2*a+y*.28+phase))**4
+    scale*=1+lean*t-.33*channel-.21*notch-.15*joint-cut*recess
+    let power=2.85+.72*sin(phase+y*.023)
+    let f=scale/(abs(u)**power+abs(v)**power)**(1/power)
     let X=x+w*(u*f+t*lx),Z=z+d*(v*f+t*lz)
     let crest=clamp((y-top+8)/8)
-    let Y=y+.62*sin(a*2+phase)*r+.79*(noise(X*.66,y*.11,Z*.66)-.5)
-    Y-=crest*min(6,w*.69)*r*(notch+.29*channel)
+    let Y=y+.71*sin(a*2+phase)*r+1.24*(noise(x+u*4,y*.074,z+v*4)-.5)
+    Y-=crest*min(6,w*.69)*r*(notch+.46*channel)
     let i=m.add(X,Y,Z,u**3+.28*channel*v,cap,v**3-.28*channel*u)
     if(last>=0){
      let j=(k+1)%K;m.quad(last+k,last+j,s+j,i)
@@ -101,29 +106,34 @@ function pillarField(){
   }
   ring(-6,1.38);ring(min(38,top-4),1.09)
   for(let y=43;y<top-3;y+=hero?2+rand()*4:far?23:8+rand()*6){
-   let r=.86+rand()*.26
-   if(hero){ring(y-.3,r);ring(y,r*.87);ring(y+.24,r*1.06)}
-   else{if(!far)ring(y-.39,r*.82);ring(y,r)}
+   let r=.964+rand()*.072
+   cut=min(.32,1.15/w)*(.53+.47*noise(x,y*.31,z))
+   if(hero)ring(y-.66,r)
+   if(!far)ring(y-.29,r)
+   cut=0
+   ring(y,r)
    // Root small plants directly in the exposed edge of a shelf.
    if(!far){
     for(let q=0;q<(hero?6:2);q++){
      let h=4*(last+floor(K*rand()))
-     if(rand()<.62)plant(1,m.v[h],m.v[h+1]-.16,m.v[h+2],.32+rand()*.87)
+     let X=m.v[h],Y=m.v[h+1],Z=m.v[h+2]
+     if(rand()<.62)plant(1,X,Y-.16,Z,.32+rand()*.87)
+     if(hero&&q<3)plant(2,mix(X,x,.06),Y-.24,mix(Z,z,.06),.26+.57*hash(h,2,4))
     }
    }
   }
-  ring(top-2,.96);ring(top-.47,1.01);ring(top,.84,.48);ring(top+.24,.56,2);ring(top+.25,0,1)
-  let count=far?3:min(42,9+floor(w*d*.4))
+  ring(top-2,.98);ring(top-.47,.95);ring(top,.89,.48);ring(top+.24,.56,2);ring(top+.25,0,1)
+  let count=far?4:min(56,12+floor(w*d*.56))
   for(let k=0;k<count;k++){
    let a=rand()*tau,r=rand()**.55*.61,X=x+cos(a)*w*r,Z=z+sin(a)*d*r
    let size=min(1.16,w*.32)*(.39+rand()*.79)
    if(fairy)size*=.49
    let root=top-.32-min(6,w*.69)*r*max(0,cos(a-split))**6
-   plant(k%5?1:0,X,root,Z,size)
+   plant(k%4?1:0,X,root,Z,size*(.83+.33*hash(index,k,4)))
    if(!far)plant(2,X,root,Z,.24+rand()*.59)
   }
  }
- // A projecting lip with sprays of warm flowering shrubs.
+ // A projecting lip with sprays of shrubs.
  rseed(812)
  for(let i=0;i<54;i++){
   let x=111.8+3.5*(rand()-.5),z=16+2.7*(rand()-.5)
@@ -138,25 +148,35 @@ function structures(){
   let n=Math.ceil(hypot(X-x,Z-z)/2.35)
   for(let j=0;j<=n;j++){
    let a=mix(x,X,j/n),b=mix(z,Z,j/n)
-   block(a,100.61,b,.155,1.28,.155,5);block(a,101.28,b,.204,.07,.204,9)
-   obstacles.push([a,b,.13,101.31,99.4])
+   block(a,100.56,b,.094,1.15,.094,9)
+   block(a,100.036,b,.21,.072,.21,9)
+   block(a,101.06,b,.146,.075,.146,9)
+   if(abs(a)<35){
+    for(let dx of [-.074,.074])for(let dz of [-.074,.074])
+     m.pin([a+dx,100.07,b+dz],[a+dx,100.093,b+dz],.014,14,6)
+    for(let h of [.17,.61,1.06]){
+     block(a,100+h,b,.121,.103,.12,9)
+     m.pin([a,100+h,b+.055],[a,100+h,b+.075],.023,14,6)
+    }
+   }
+   obstacles.push([a,b,.105,101.18,99.4])
   }
-  for(let h of [.19,.67,1.12])m.sweep([x,100+h,z],[X,100+h,Z],.106,h===.67?.062:.115,5)
-  for(let j=0;j<n*6;j++){
-   let a=mix(x,X,(j+.5)/(n*6)),b=mix(z,Z,(j+.5)/(n*6))
-   block(a,100.41,b,.048,.5,.048,5)
+  for(let h of [.17,.61,1.14])m.sweep([x,100+h,z],[X,100+h,Z],h>1?.114:.06,h>1?.086:.049,h>1?5:9)
+  for(let j=0;j<n*13;j++){
+   let a=mix(x,X,(j+.5)/(n*13)),b=mix(z,Z,(j+.5)/(n*13))
+   block(a,100.62,b,.027,.96,.027,9)
   }
  }
  for(let j=-110;j<98;j++){
   let front=abs(j+.5)<7?108:114
-  for(let k=0;k<4;k++)block(j+(k+.5)*.25,99.9,(front+119)/2,.245,.2,119-front,6)
+  for(let k=0;k<6;k++)block(j+(k+.5)/6,99.932,(front+119)/2,1/6-.005,.136,119-front,6)
   if(j%4===0){
-   block(j,98.9,116,1.05,1.57,6,5)
-   block(j,67,115,.95,64,1.13,5)
+   block(j,99.53,116.55,.53,.66,5.52,13)
+   m.sweep([j,99.34,114.3],[j,95.6,121],.33,.39,9)
   }
  }
- block(0,99.42,111,14,.75,6,5)
- for(let j of [-6,0,6])m.sweep([j,99.3,109],[j,92,116],.5,.5,5)
+ block(0,99.42,111,14,.86,6,13)
+ for(let j of [-6,0,6])m.sweep([j,99.3,109],[j,92,121],.5,.5,9)
  rail(-110,114,-7,114);rail(-7,114,-7,108);rail(-7,108,7,108);rail(7,108,7,114);rail(7,114,98,114)
  rail(-110,114,-110,119);rail(98,114,98,119)
  // Open steel trestles, return sheaves and two directions of travel.
@@ -164,24 +184,32 @@ function structures(){
  const supports=[115,24,-85,-285,-485,-685,-885,-1085,-1285,-1485,-1685,-1885]
  for(let j=0;j<supports.length;j++){
   let z=supports[j],h=height(z)
+  let foot=j===0?100:j===1?79:j===2?8:h-17
   for(let a of [-1,1])for(let b of [-1,1]){
-   let point=t=>[86+a*(2.1-.2*t),h-16+t*2,z+b*(1.8-.17*t)]
+   let point=t=>[86+a*(2.1-.2*t),mix(foot+.32,h-.83,t/8),z+b*(1.8-.17*t)]
+   block(86+a*2.1,foot-1.86,z+b*1.8,1.26,4.5,1.26,13)
+   block(86+a*2.1,foot+.41,z+b*1.8,.78,.14,.78,14)
    m.sweep(point(0),point(8),.24,.24,9)
-   m.sweep([86+a*2.1,min(-6,h-21),z+b*1.8],point(0),.35,.35,9)
    for(let k=0;k<8;k++){
     let q=point(k+1);q[k%2?0:2]=k%2?172-q[0]:2*z-q[2]
     m.sweep(point(k),q,.098,.098,9)
+    if(!(k%2))m.sweep(point(k+1),q,.085,.085,14)
    }
+   m.sweep(point(7),[86+a*2.82,h-.76,z+b*.48],.15,.15,9)
   }
-  block(86,h+.29,z,8,.58,1,9)
+  block(86,h-.72,z,6.57,.36,1,9)
   for(let a of [-1,1]){
-   let x=86+a*3
-   block(x,h+.17,z,.5,.24,3.8,9)
-   for(let k=-2;k<=2;k++)m.tube([x-.16,h+.16,z+k*.7],[x+.16,h+.16,z+k*.7],.17,5,10)
+   let x=86+a*3,slope=j===1?.435:j?.68:.19
+   m.sweep([x,h-.55-slope*1.6,z-1.6],[x,h-.55+slope*1.6,z+1.6],.24,.21,14)
+   for(let k=-2;k<=2;k++){
+    let y=h-.245+k*.59*slope
+    m.pin([x-.125,y,z+k*.59],[x+.125,y,z+k*.59],.215,9,14)
+    m.pin([x-.16,y,z+k*.59],[x+.16,y,z+k*.59],.097,14)
+   }
    if(j===supports.length-1)continue
    let span=z-supports[j+1]
-   const wire=t=>[x,height(z-t*span)-.06*span*t*(1-t),z-t*span]
-   for(let k=0;k<40;k++)m.tube(wire(k/40),wire((k+1)/40),.046,9,5)
+   const wire=t=>[x,height(z-t*span)+span*6*(Math.cosh((t-.5)/6)-Math.cosh(1/12)),z-t*span]
+   for(let k=0;k<40;k++)m.tube(wire(k/40),wire((k+1)/40),.033,8,8)
   }
  }
  return upload(m)
@@ -189,19 +217,33 @@ function structures(){
 function gondola(){
  let m=new Mesh(10)
  const slab=(y,w,h,d,id)=>m.sweep([-w/2,y,0],[w/2,y,0],d,h,id)
- slab(-.07,.32,.25,.75,12)
- m.sweep([0,0,0],[.35,-.94,0],.12,.13,12)
- m.sweep([.35,-.94,0],[0,-1.27,0],.12,.13,12)
- slab(-1.23,2.29,.1,1.94,12);slab(-1.32,2.55,.14,2.2,10);slab(-1.48,2.48,.16,2.12,12)
- slab(-2.11,2.36,1.18,2,11);slab(-2.96,2.42,.58,2.06,10);slab(-3.19,2.46,.07,2.08,12);slab(-3.28,2.22,.14,1.95,12)
- slab(-2.68,2.47,.067,2.1,12)
- for(let side of [-1,1]){
-  m.sweep([-.92,-2.82,side*1.041],[.92,-2.82,side*1.041],.018,.043,12)
-  m.sweep([side*1.22,-2.82,-.94],[side*1.22,-2.82,.94],.018,.043,12)
+ slab(-.035,.23,.22,.81,12)
+ for(let z of [-.26,.26]){
+  m.sweep([0,0,z],[.53,-.17,z],.09,.11,16)
+  m.sweep([.53,-.17,z],[.43,-.96,0],.09,.105,12)
  }
- for(let a of [-1,1])for(let i=-1;i<=1;i++){
-  m.sweep([a*1.186,-1.53,i],[a*1.186,-2.72,i],.066,.07,12)
-  m.sweep([i*1.18,-1.53,a],[i*1.18,-2.72,a],.068,.069,12)
+ m.sweep([.43,-.96,0],[0,-1.27,0],.14,.13,12)
+ slab(-1.23,1.12,.17,.84,12)
+ for(let k=-3;k<=3;k++)m.sweep([-.92,-1.24,k*.19],[-.64,-1.24,k*.19],.091,.12,16)
+ // Chamfered corners reflect different parts of the sky.
+ let corners=[[.93,1],[-.93,1],[-1.18,.75],[-1.18,-.75],[-.93,-1],[.93,-1],[1.18,-.75],[1.18,.75]]
+ slab(-1.4,2.31,.15,1.83,12);slab(-3.27,2.29,.11,1.86,12)
+ for(let i=0;i<8;i++){
+  let [x,z]=corners[i],[X,Z]=corners[(i+1)%8]
+  function panel(y,h,w,id){m.sweep([x,y,z],[X,y,Z],w,h,id)}
+  panel(-1.4,.18,.134,10);panel(-1.535,.09,.1,12)
+  panel(-2.08,1.13,.042,11);panel(-2.68,.075,.1,12)
+  panel(-2.978,.53,.095,10);panel(-3.19,.066,.119,12);panel(-3.27,.1,.067,12)
+  m.sweep([x,-1.5,z],[x,-2.71,z],.091,.091,12)
+  if(!(i%2)){
+   let door=x===X
+   for(let t of (door?[.09,.5,.91]:[.5])){
+    let a=mix(x,X,t),b=mix(z,Z,t)
+    m.sweep([a,-1.54,b],[a,door?-3.26:-2.67,b],.056,.106,12)
+    if(door)m.sweep([a,-2.48,b+.09],[a,-2.81,b+.09],.154,.031,16)
+   }
+   m.sweep([x*1.05,-2.835,z*1.06],[X*1.05,-2.835,Z*1.06],.023,.036,16)
+  }
  }
  return upload(m)
 }
@@ -213,23 +255,32 @@ function foliage(lod,shrub){
   let K=[19,12,7][lod],s=m.n
   let top=m.add(x,y+h,z,0,1,0),base=m.add(x,y-h*.71,z,0,-1,0)
   for(let i=0;i<K;i++){
-   let a=i*tau/K,r=w*(.49+rand()*.34+.53*(i%2))
+   let a=(i+.4*rand())*tau/K,r=w*(.42+rand()*.65+.25*(i%2))
    let j=m.add(x+cos(a)*r,y+h*(rand()-.52)*1.45,z+sin(a)*r,cos(a),rand()*.55,sin(a))
    let q=s+2+(i+1)%K;m.tri(j,q,top);m.tri(q,j,base)
   }
  }
  if(shrub){
+  m.m=15
+  if(lod<2)for(let j=0;j<5;j++){
+   let x=.58*cos(j*2.4),z=.58*sin(j*2.4)
+   m.tube([0,-.21,0],[x,.93,z],.038,4,4,.009)
+   m.tube([x*.56,.43,z*.56],[x-z*.53,.74,z+x*.53],.017,4,3,.004)
+  }
   tuft(0,.36,0,1.08,.86)
   for(let j=0;j<[11,4,0][lod];j++)tuft(.66*cos(j*2.4),.51+rand()*.48,.62*sin(j*2.4),.58,.51)
  }else{
   m.tube([0,-.2,0],[.19,2.7,0],.15,4,lod?4:7,.083)
   m.tube([.19,2.7,0],[-.2,4.55,0],.09,4,lod?4:6,.026)
   for(let j=0;j<[12,7,3][lod];j++){
-   let t=j/[12,7,3][lod],y=1.48+2.85*t,a=j*2.4,r=(1.38-.8*t)*(.78+.44*rand())
+   let t=j/[12,7,3][lod],y=1.29+2.93*t+.33*rand(),a=j*2.4+.54*rand(),r=(1.38-.8*t)*(.68+.66*rand())
    let x=r*cos(a),z=r*sin(a),w=(.72-.22*t)*(1+.32*lod)
    if(lod<2)m.tube([y<2.7?.07*y:.19-.21*(y-2.7),y,0],[x,y+.4,z],.055,4,4,.018)
-   tuft(x,y+.48,z,w,w*.36)
-   if(!lod)for(let k=0;k<4;k++)tuft(x+.55*w*cos(k*1.6),y+.55+rand()*.23,z+.55*w*sin(k*1.6),.52*w,.37*w)
+   tuft(x,y+.48,z,w,w*(.38+.29*rand()))
+   if(!lod)for(let k=0;k<4;k++){
+    let b=k*1.57+rand(),q=(.38+rand()*.42)*w
+    tuft(x+q*cos(b),y+.36+rand()*.57,z+q*sin(b),w*(.3+.38*rand()),.43*w)
+   }
   }
   tuft(-.18,4.45,0,.7,.45)
  }
@@ -264,6 +315,13 @@ function makeWorld(D){
    let y=102;while(y>50&&dist(x,y,z)>0)y-=.36
    if(y>50&&dist(x,y-.74,z)<-.4)plant(j,x,y,z,size)
   }
+ }
+ // Trace the rock edge below the footpath. Keep roots inside the cliff.
+ rseed(607)
+ for(let k=0;k<1150;k++){
+  let x=rand()*226-118,y=71+rand()*28,z=91
+  while(z<127&&dist(x,y,z)>.05)z+=.45
+  if(z<127&&dist(x,y,z+.53)<-.32)plant(k%6?1:0,x,y-.21,z+.16,.43+rand()*1.16)
  }
  let data=[0,0,0,1]
  for(let c of cells){

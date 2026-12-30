@@ -13,6 +13,7 @@ for(const name of process.argv.includes('--dev')?['dev']:['index','readable','de
  html=html.replace(/<style>([^]*?)<\/style>/,(_,css)=>'<style>'+transformSync(css,{loader:'css',minify:true}).code+'</style>').replace(/>\s+</g,'><')
  }
  html=html.replace('/*APP*/',()=>js)
+ if(tiny&&Buffer.byteLength(html)>=150000)throw Error('Reduce index.html below 150000 bytes.')
  writeFileSync('../'+name+'.html',html)
  console.log(name,Buffer.byteLength(html),gzipSync(html,{level:9}).length)
 }

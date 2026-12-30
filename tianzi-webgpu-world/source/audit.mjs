@@ -12,14 +12,16 @@ for(let path of process.argv.slice(2)){
  console.log(report.profile,report.passedNoErrors,report.benchText,report.consoleErrors.length,report.pageErrors.length)
  const metrics=report.benchText.match(/LV (\d) (\d+x\d+) GPU [\d.]+ s, n=(\d+), avg ([\d.]+) ms, p99 ([\d.]+) ms, max ([\d.]+) ms, RAF ([\d.]+) fps/)
  const lv=report.qualityLevel
- if(!report.passedNoErrors||!metrics||/swiftshader/i.test(report.benchText)
+ if(!/^(Summer|Winter) /.test(report.benchText)||report.pageErrors.length||report.consoleErrors.length
+   ||!report.passedNoErrors||!metrics||/swiftshader/i.test(report.benchText)
    ||+metrics[1]!==lv||metrics[2]!==report.viewport||!+metrics[3]
    ||+metrics[4]>[11,16.7,33.3][lv]||(!lv&&+metrics[6]>16.7)
-   ||(lv===1&&+metrics[5]>20)||(lv===2&&+metrics[7]<30))process.exitCode=1
+   ||(lv===1&&+metrics[5]>20)||+metrics[7]<59.5)process.exitCode=1
  const sheet=new PNG({width:1440,height:1080}),means=[],spread=[]
  for(let j=0;j<12;j++){
  let name=(j<6?'pose':'fly')+'_'+(j%6+1)+'.png'
  const p=PNG.sync.read(read(path+'/'+name))
+ if(p.width!==parseInt(report.viewport)*(lv===2?2:1)||p.height!==+report.viewport.split('x')[1]*(lv===2?2:1))throw Error('Wrong capture size for '+name)
  let sum=0,sq=0
  for(let i=0;i<p.data.length;i+=4){
  let l=.21*p.data[i]+.72*p.data[i+1]+.07*p.data[i+2]

@@ -12,3 +12,7 @@ function persist(){storage('worldQuality',[LV,pix,det].join(','))}
 function clearLoad(){storage('tianziLoad',null)}
 persist();storage('tianziLoad','1');addEventListener('pagehide',clearLoad)
 function changeLevel(l){LV=l;pix=det=0;persist();clearLoad();location.reload()}
+
+// Keep the season independent of the quality record and crash sentinel.
+const seasons=['Summer','Winter']
+let winter=storage('tianziSeason')==='Winter'

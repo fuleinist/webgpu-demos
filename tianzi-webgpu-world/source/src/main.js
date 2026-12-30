@@ -7,10 +7,18 @@ let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const trees=[],shrubs=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
-const az=104*PI/180,el=17*PI/180
-UB.set([sin(az)*cos(el),sin(el),-cos(az)*cos(el)],16)
-UB.set([1.04,2.45,1.48,.71,0,.105,.265,.53,0,.91,1.03,.98,0,.69,.88,.94,0],23)
-UB.set([0,.12,.36,0],48)
+let cloudPass,sunPass,sunBG,snowPipe,snowBG
+function season(cold){
+ winter=cold
+ $('season').value=seasons[+cold]
+ const az=(cold?125:75)*PI/180,el=(cold?13:22)*PI/180
+ UB.set([sin(az)*cos(el),sin(el),-cos(az)*cos(el)],16)
+ // Exposure, sunlight, zenith, horizon, cloud, diffuse sky, weather, grade.
+ UB.set(cold?
+  [1.08,.88,.895,.87,0,.24,.34,.435,0,.54,.733,.794,0,.579,.589,.554,0,.39,.465,.54,0,0,1,49,18,.13,.182,.225,0]:
+  [1.02,2.39,1.63,1.04,0,.091,.233,.41,0,.752,.921,.862,0,.748,.892,.884,0,.243,.323,.39,0,0,0,56,13,.105,.203,.258,0],23)
+ if(ready){storage('tianziSeason',$('season').value);bakeLight()}
+}
 function buffer(a,usage){
  let b=dev.createBuffer({size:a.byteLength,usage:usage|B.COPY_DST});dev.queue.writeBuffer(b,0,a);return b
 }
@@ -51,6 +59,8 @@ function pipelines(){
  skyPipe=pipeline(sc,'back',hdr,'full',[],AA,true)
  let wing=module(birds)
  birdPipe=pipeline(wing,'fs',hdr,'vs',[],AA,true)
+ let snowBlend={srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'}
+ snowPipe=pipeline(module(flakes),'fs',hdr,'vs',[],AA,true,{color:snowBlend,alpha:{}})
  rayPipe=pipeline(ra,'march');blurPipe=pipeline(ra,'blur');postPipe=pipeline(ra,'post',fmt)
  karisPipe=pipeline(bl,'karis');downPipe=pipeline(bl,'tent')
  let add={srcFactor:'one',dstFactor:'one'}
@@ -110,8 +120,9 @@ function landscape(enc){
  p.setPipeline(solidPipe);p.setBindGroup(0,solidBG);p.setVertexBuffer(1,instances)
  mesh(p,works);mesh(p,terrain);mesh(p,pillars);mesh(p,cabin,32);mesh(p,hills)
  p.setPipeline(scenePipe);p.setBindGroup(0,sceneBG);drawCells(p,false)
- p.setPipeline(birdPipe);p.setBindGroup(0,birdBG);p.draw(6,5)
  p.setPipeline(skyPipe);p.setBindGroup(0,skyBG);p.draw(3)
+ if(winter){p.setPipeline(snowPipe);p.setBindGroup(0,snowBG);p.draw(6,LV===2?3600:10800)}
+ else{p.setPipeline(birdPipe);p.setBindGroup(0,birdBG);p.draw(6,5)}
  p.end()
 }
 function timestampSlot(){
@@ -162,16 +173,22 @@ async function bake(){
  compute(vapour,[vapourMap],32,32,32)
  let sky=image(2048,512,hdr,1,true)
  let cloudPipe=pipeline(dev.createShaderModule({code:atmosphere}),'clouds')
- enc=dev.createCommandEncoder()
- blitPass(enc,screen(sky,cloudPipe,group(cloudPipe,uni,samp,gas.createView())))
- let p=enc.beginRenderPass(pass(null,shadow))
- p.setPipeline(shadowPipe);p.setBindGroup(0,group(shadowPipe,uni))
- p.setVertexBuffer(1,instances);mesh(p,terrain);mesh(p,works);mesh(p,pillars);drawCells(p,true);p.end()
- dev.queue.submit([enc.finish()])
+ cloudPass=screen(sky,cloudPipe,group(cloudPipe,uni,samp,vapourMap))
+ sunPass=pass(null,shadow);sunBG=group(shadowPipe,uni)
+ bakeLight()
  solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient)
  sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
- birdBG=group(birdPipe,uni)
+ birdBG=group(birdPipe,uni);snowBG=group(snowPipe,uni)
+}
+function bakeLight(){
+ dev.queue.writeBuffer(uni,0,UB)
+ let enc=dev.createCommandEncoder()
+ blitPass(enc,cloudPass)
+ let p=enc.beginRenderPass(sunPass)
+ p.setPipeline(shadowPipe);p.setBindGroup(0,sunBG)
+ p.setVertexBuffer(1,instances);mesh(p,terrain);mesh(p,works);mesh(p,pillars);drawCells(p,true);p.end()
+ dev.queue.submit([enc.finish()])
 }
 function aim(x,y,z,a,b,c){
  F[0]=x;F[1]=y;F[2]=z;F[3]=Math.atan2(a-x,z-c);F[4]=Math.atan2(b-y,hypot(a-x,c-z))
@@ -256,6 +273,8 @@ function pause(){
 }
 function look(x,y){F[3]+=x*.0025;F[4]=clamp(F[4]-y*.0025,-1.48,1.48)}
 function controls(){
+ season(winter)
+ $('season').onchange=e=>season(e.target.value==='Winter')
  $('quality').value=LV;$('quality').onchange=e=>changeLevel(+e.target.value)
  const tourToggle=()=>{flying=!flying;flyTime=0;bench=false}
  $('tour').onclick=tourToggle
@@ -270,6 +289,7 @@ function controls(){
  if(e.repeat)return
  keys[e.code]=1
  if(e.code==='Escape'&&!paused)pause()
+ if(e.code==='KeyV'&&ready)season(!winter)
  if(e.code==='KeyM')mute()
  if(e.code==='KeyH'){$('hud').hidden=show;show=!show}
  if(e.code==='KeyF'&&!paused)tourToggle()
@@ -291,7 +311,7 @@ function controls(){
  canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId===left){left=-1;F[11]=F[12]=0}if(e.pointerId===right)right=-1}
  $('views').onchange=e=>pose(+e.target.value);$('pause').onclick=pause;$('sound').onclick=mute
  setInterval(()=>{
-  if(show&&!bench)$('hud').textContent=adapterName+' LV '+LV+'  '+W+' x '+H+'  '+ms.toFixed(2)+' ms  '+Math.round(1000/dtAvg)+' fps  '+F[0].toFixed(1)+', '+F[1].toFixed(1)+', '+F[2].toFixed(1)
+  if(show&&!bench)$('hud').textContent=seasons[+winter]+'  '+adapterName+' LV '+LV+'  '+W+' x '+H+'  '+ms.toFixed(2)+' ms  '+Math.round(1000/dtAvg)+' fps  '+F[0].toFixed(1)+', '+F[1].toFixed(1)+', '+F[2].toFixed(1)
  },350)
 }
 async function start(){
@@ -313,6 +333,6 @@ async function start(){
  if(stamp){query=dev.createQuerySet({type:'timestamp',count:2})
  resolve=dev.createBuffer({size:256,usage:B.QUERY_RESOLVE|B.COPY_SRC});ring=Array.from({length:10},timestampSlot)}
  controls();pose(0);pipelines();await bake()
- ready=true;$('enter').disabled=false;$('state').textContent='';requestAnimationFrame(frame)
+ ready=true;$('season').disabled=false;$('enter').disabled=false;$('state').textContent='';requestAnimationFrame(frame)
  setTimeout(()=>{if(frameId)clearLoad()},15000);setInterval(()=>{if(!bench)persist()},12000)
 }

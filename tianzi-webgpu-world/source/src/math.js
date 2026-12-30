@@ -48,6 +48,19 @@ class Mesh{
    let a=s+i*2,b=s+(i+1)%k*2;this.quad(a,b,b+1,a+1)
   }
  }
+ // Closed ends for fasteners and wheel hubs.
+ pin(p,q,r,m,k=8){
+  let s=this.n,u=unit(sub(q,p))
+  this.tube(p,q,r,m,k)
+  for(let j=0;j<2;j++){
+   let a=this.n
+   for(let i=0;i<k;i++){
+    let h=4*(s+i*2+j),t=j?1:-1
+    this.add(this.v[h],this.v[h+1],this.v[h+2],u[0]*t,u[1]*t,u[2]*t,m)
+    if(i>1)this.tri(a,a+i-1,a+i)
+   }
+  }
+ }
  lathe(p,profile,m){for(let i=1;i<profile.length;i++)this.tube([p[0],p[1]+profile[i-1][0],p[2]],[p[0],p[1]+profile[i][0],p[2]],profile[i-1][1],m,10,profile[i][1])}
  icosphere(level){
   const v=[],t=(1+sqrt(5))/2

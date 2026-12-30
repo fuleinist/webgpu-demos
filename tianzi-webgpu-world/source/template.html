@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Tianzi Mountain | ???</title>
+<title>Tianzi Mountain | &#22825;&#23376;&#23665;</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#102128;color:#fff;font:15px system-ui;overflow:hidden;touch-action:none}
@@ -26,18 +26,18 @@ pre{position:fixed;top:58px;left:12px;z-index:2;background:#102128b5;padding:10p
 .touch{display:none}
 @media(pointer:coarse){.touch{display:flex}.desk{display:none}#views{display:inline-block}select{padding:12px 7px}aside button{padding:7px 10px}}
 @media(max-width:560px){aside{top:8px;left:8px;right:8px;gap:6px}pre{top:96px}}
-@media(max-height:500px){h1{font-size:56px}p{margin:6px 0 12px}main{padding:6vw}}
+@media(max-height:500px){h1{font-size:56px}p{margin:6px 0 12px}main{padding:4vw}.row{gap:6px}.row button,.row select{padding:10px 9px}}
 </style>
 </head>
 <body>
 <canvas id="scene"></canvas>
 <main id="menu">
-<small>Wulingyuan &nbsp; / &nbsp; ???</small>
+<small>Wulingyuan &nbsp; / &nbsp; &#27494;&#38517;&#28304;</small>
 <h1>Tianzi</h1>
-<small>??? &nbsp; / &nbsp; 1,262 m</small>
-<p class="desk">Move with WASD. Look with the mouse. Use Q and E for height.<br>1–6 &nbsp; Views &nbsp; · &nbsp; F &nbsp; Tour &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; H &nbsp; Stats &nbsp; · &nbsp; Esc &nbsp; Menu</p>
+<small>&#22825;&#23376;&#23665; &nbsp; / &nbsp; 1,262 m</small>
+<p class="desk">Move with WASD. Look with the mouse. Use Q and E for height.<br>1–6 &nbsp; Views &nbsp; · &nbsp; F &nbsp; Tour &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; H &nbsp; HUD &nbsp; &middot; &nbsp; V &nbsp; Season &nbsp; · &nbsp; Esc &nbsp; Menu</p>
 <p class="touch">Drag left to move. Drag right to look.</p>
-<div class="row"><button id="enter" disabled>Explore Tianzi Mountain</button><select id="quality" aria-label="Quality"><option value="0">High</option><option value="1">Medium</option><option value="2">Low</option></select><select id="views" aria-label="View"><option value="0">Cloud sea</option><option value="1">Imperial Brush Peak</option><option value="2">Helong deck</option><option value="3">West Sea of Rocks</option><option value="4">Fairy Scattered Flowers</option><option value="5">Tianzi cable car</option></select></div>
+<div class="row"><button id="enter" disabled>Explore Tianzi Mountain</button><label>Season <select id="season" disabled><option>Summer</option><option>Winter</option></select></label><select id="quality" aria-label="Quality"><option value="0">High</option><option value="1">Medium</option><option value="2">Low</option></select><select id="views" aria-label="View"><option value="0">Cloud sea</option><option value="1">Imperial Brush Peak</option><option value="2">Helong deck</option><option value="3">West Sea of Rocks</option><option value="4">Fairy Scattered Flowers</option><option value="5">Tianzi cable car</option></select></div>
 <span id="state">Carving the ridge…</span>
 </main>
 <aside id="bar" class="touch">

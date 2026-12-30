@@ -46,13 +46,14 @@ Walk across the salt polygons or follow the 60-second flight over the island.
 
 ### tianzi-webgpu-world
 
-Morning light reaches Imperial Brush Peak as clouds drift below the ridge at Tianzi Mountain (天子山) in Zhangjiajie.
+Explore Tianzi Mountain (天子山) in Zhangjiajie in Summer or Winter.
+Watch mist drift between the sandstone cliffs. Snow settles on the pines and the Helong deck in Winter.
 
 ![Sandstone pillars above the cloud sea at Tianzi Mountain](tianzi-webgpu-world/screenshots/pose_1.jpg)
 
 - **Run** · Open [tianzi-webgpu-world/index.html](tianzi-webgpu-world/index.html) in Chrome or Edge with WebGPU enabled.
 - **Controls** · Use `WASD` and the mouse or drag on a touch screen. Press `1`–`6` for views or `F` for the tour.
-  Press `Esc` for the menu and quality selector. Use `M` for sound and `H` for the HUD.
+  Press `V` to change the season. Press `Esc` for views, quality and season. Use `M` for sound and `H` for the HUD.
 - **Docs** · [Project README](tianzi-webgpu-world/README.md) · [WorldSpec](tianzi-webgpu-world/WorldSpec.md) · [Verification report](tianzi-webgpu-world/VERIFY_REPORT.md)
 - **More views** · [Screenshots](tianzi-webgpu-world/screenshots/)
 
@@ -67,6 +68,20 @@ Morning light reaches Imperial Brush Peak as clouds drift below the ridge at Tia
 | pose_6 | tour |
 |---|---|
 | ![Tianzi cable car](tianzi-webgpu-world/screenshots/pose_6.jpg) | ![Views and tour frames](tianzi-webgpu-world/screenshots/flythrough-strip.jpg) |
+
+| Winter · Cloud sea | Winter · Imperial Brush Peak |
+|---|---|
+| ![Snow on the pillars](tianzi-webgpu-world/screenshots/winter_1.jpg) | ![Brush peaks in mist](tianzi-webgpu-world/screenshots/winter_2.jpg) |
+
+| Winter · Helong Observation Deck | Winter · West Sea of Rocks |
+|---|---|
+| ![Helong deck in Winter](tianzi-webgpu-world/screenshots/winter_3.jpg) | ![West Sea of Rocks in Winter](tianzi-webgpu-world/screenshots/winter_4.jpg) |
+
+| Winter · Fairy Scattered Flowers | Winter · Tianzi cable car |
+|---|---|
+| ![Fairy Scattered Flowers in Winter](tianzi-webgpu-world/screenshots/winter_5.jpg) | ![Cable car in Winter](tianzi-webgpu-world/screenshots/winter_6.jpg) |
+
+![Winter views and tour](tianzi-webgpu-world/screenshots/winter-flythrough-strip.jpg)
 
 ## Requirements
 

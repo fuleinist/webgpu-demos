@@ -1,3 +1,4 @@
+if(window.captureSeason)winter=window.captureSeason==='winter'
 let startFrame=0,samples=new Float64Array(60000),total=0,sum=0,peak=0,endText=''
 function sample(n){
  if(!bench||total>=samples.length)return
@@ -18,7 +19,7 @@ setInterval(()=>{
  let a=samples.slice(0,total).sort()
  const host=window.hostGPU
  let model=host&&host.driverVendor.toLowerCase()===adapterName.split(' ')[0].toLowerCase()?host.deviceString+' / ':''
- endText=model+adapterName+' LV '+LV+' '+W+'x'+H+' '+(stamp?'GPU':'RAF')+' '+min(flyTime,60).toFixed(1)+' s, n='+total+', avg '+(sum/total).toFixed(3)+' ms, p99 '+a[floor(total*.99)].toFixed(3)+' ms, max '+peak.toFixed(3)+' ms, RAF '+((frameId-startFrame)/flyTime).toFixed(1)+' fps'
+ endText=seasons[+winter]+'  '+model+adapterName+' LV '+LV+' '+W+'x'+H+' '+(stamp?'GPU':'RAF')+' '+min(flyTime,60).toFixed(1)+' s, n='+total+', avg '+(sum/total).toFixed(3)+' ms, p99 '+a[floor(total*.99)].toFixed(3)+' ms, max '+peak.toFixed(3)+' ms, RAF '+((frameId-startFrame)/flyTime).toFixed(1)+' fps'
  $('hud').textContent=endText
  }
  if(done){bench=flying=false;console.log(endText)}

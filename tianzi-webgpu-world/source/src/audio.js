@@ -27,15 +27,15 @@ function audioStart(){
  let call=2
  setInterval(()=>{
   const t=ac.currentTime,y=F[1],speed=paused||flying?0:hypot(F[8],F[10])
-  const gust=.5+.29*sin(t*.37)+.21*cos(t*.61),mist=exp(-abs(y-70)*.041)
-  wind.f.setTargetAtTime(170+gust*190,t,.2)
+  const gust=.5+.29*sin(t*.37)+.21*cos(t*.61),mist=exp(-abs(y-(winter?61:70))*.041)
+  wind.f.setTargetAtTime((winter?257:170)+gust*190,t,.2)
   wind.g.setTargetAtTime(.07+.14*gust+.0007*y+.004*speed,t,.21)
-  air.g.setTargetAtTime(.009+.033*gust,t,.4)
-  wash.g.setTargetAtTime(.18+.29*mist,t,.4)
+  air.g.setTargetAtTime((winter?.021:.009)+.033*gust,t,.4)
+  wash.g.setTargetAtTime((winter?.11:.18)+.29*mist,t,.4)
   const cable=exp(-.054*hypot(F[0]-86,y-110-(F[2]-115)*.19))
   motor.g.setTargetAtTime(cable*(.048+.012*sin(3*t)),t,.16)
   wire.g.setTargetAtTime(cable*.017,t,.2)
-  if(t>call){
+  if(!winter&&t>call){
    call=t+5+rand()*10
    for(let i=0;i<3;i++){
     let at=t+i*.18,f=1740+rand()*600

@@ -1,1 +1,1 @@
-{"name":"tianzi","private":true,"type":"module","scripts":{"build":"node build.mjs","build:dev":"node build.mjs --dev"},"devDependencies":{"esbuild":"0.28.2"}}
+{"name":"tianzi","private":true,"type":"module","scripts":{"build":"node build.mjs","build:dev":"node build.mjs --dev","test":"cd .. && node source/test.mjs index.html && node source/controls.mjs && node source/audit.mjs"},"devDependencies":{"esbuild":"0.28.2"}}
