@@ -5,6 +5,22 @@ The tour passes the salt works and circles the cactus slopes. The scene compress
 
 ![The island and volcano at sunset](screenshots/pose_1.jpg)
 
+## Views
+
+| Sky mirror | Incahuasi |
+|---|---|
+| ![Sky mirror](screenshots/pose_1.jpg) | ![Incahuasi](screenshots/pose_2.jpg) |
+
+| Salt works | Polygon shore |
+|---|---|
+| ![Salt shelter and cones](screenshots/pose_3.jpg) | ![Salt polygons on the shallow shelf](screenshots/pose_4.jpg) |
+
+| Tunupa | Island flight |
+|---|---|
+| ![Tunupa beyond the mirror](screenshots/pose_5.jpg) | ![Flight above Isla Incahuasi](screenshots/pose_6.jpg) |
+
+![Tour frames](screenshots/flythrough-strip.jpg)
+
 ## Run
 
 Open [index.html](index.html) in Chrome or Edge with WebGPU enabled.
