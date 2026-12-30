@@ -110,25 +110,21 @@ fn shade(p:vec3f)->f32{
 }
 fn map(p:vec2f)->vec4f{return textureSampleLevel(tex,samp,p,0.);}
 fn cloud(p:vec2f)->f32{return map(p).r*.58+map(p*3.72).r*.27+map(p*9.9).r*.15;}
-// Physically-inspired Rayleigh + Mie atmospheric sky with sunlit volumetric cloud layers
 fn sky(v:vec3f)->vec3f{
  let l=U.sun.xyz;
  let mu=max(0.,dot(v,l));
- let h=max(v.y,0.);
+ let h=max(v.y,.0001);
  let lowSun=clamp(1.-U.sun.y*2.1,0.,1.);
  let overcast=U.grade.x;
- // Rayleigh-like horizon-to-zenith atmospheric gradient + solar azimuth scatter belt
  let zenMix=pow(h,mix(.44,.62,overcast));
  var skyCol=mix(U.skyHor.rgb,U.skyZen.rgb,zenMix);
  let horizBand=exp(-h*mix(7.5,3.8,lowSun));
- let sunGlow=pow(mu,mix(4.,2.2,lowSun))*horizBand*(1.-overcast*.78);
+ let sunGlow=pow(max(mu,.0001),mix(4.,2.2,lowSun))*horizBand*(1.-overcast*.78);
  skyCol+=U.sunCol.rgb*sunGlow*mix(.14,.42,lowSun);
- // Forward Mie scattering aureole + crisp solar disc (attenuated by overcast/cloud cover)
  let g=.80;
  let hg=(1.-g*g)/pow(max(.001,1.+g*g-2.*mu*g),1.5);
  let mieCol=mix(vec3f(1.,.86,.68),U.sunCol.rgb*.75,.65);
  let sunVis=1.-overcast*.92;
- // Multi-octave drifting cloud deck with directional sun-side silver lining & Beer-Lambert dark bases
  let windOff=U.cam.w*(.00055+.00075*U.wx.z);
  let uv=v.xz/(h+.072)*.092+vec2f(windOff,.51+windOff*.28);
  let c1=cloud(uv);
@@ -138,24 +134,20 @@ fn sky(v:vec3f)->vec3f{
  let cLo=mix(.64,.16,cover);
  let cHi=mix(.84,.58,cover);
  let cloudA=smoothstep(cLo,cHi,c)*smoothstep(.0,.12,h+.04);
- // Directional cloud lighting: sample slightly toward sun for self-shadowing thickness
  let sunStep=l.xz/(max(l.y,.25)+.4)*.018;
  let cTowardSun=cloud(uv+sunStep);
  let thickness=clamp((cTowardSun-c)*2.8+.5,0.,1.);
  let beer=exp(-thickness*mix(1.1,2.4,overcast));
  let cloudDark=mix(U.skyHor.rgb*.52,U.fogCol.rgb*.62,overcast);
  let cloudLit=mix(vec3f(1.08,1.08,1.07),U.sunCol.rgb*.85+vec3f(.32,.28,.26),lowSun*.78)*(1.-overcast*.46);
- let silver=pow(mu,6.)*(1.-thickness*.7)*mix(.32,.75,lowSun)*(1.-overcast*.7);
+ let silver=pow(max(mu,.0001),6.)*(1.-thickness*.7)*mix(.32,.75,lowSun)*(1.-overcast*.7);
  let cloudCol=mix(cloudDark,cloudLit,beer)+U.sunCol.rgb*silver*.35;
- // Blend sky & clouds, then add Mie halo & sun disc attenuated by cloud thickness
  var col=mix(skyCol,cloudCol,cloudA);
  let discMask=(1.-cloudA*.86)*sunVis;
  col+=mieCol*(.016*hg*sunVis*(1.-cloudA*.55)+2.8*smoothstep(.99985,.99998,mu)*discMask);
- // Subtle distant horizon mist fusion
  col=mix(col,U.fogCol.rgb,exp(-h*mix(18.,7.,clamp(U.skyHor.w*.45,0.,1.)))*mix(.35,.85,overcast));
  return col;
 }
-// Exponential height + distance aerial perspective with sun forward inscatter
 fn fog(col:vec3f,p:vec3f,v:vec3f,d:f32)->vec3f{
  let r=vec3f(.0052,.0128,.0315);
  let m=vec3f(.020)*U.skyHor.w;
@@ -163,12 +155,11 @@ fn fog(col:vec3f,p:vec3f,v:vec3f,d:f32)->vec3f{
  let dy=max(.01,abs(p.y-abs(U.cam.y)));
  let low=exp(-.082*h)*(1.-exp(-.082*dy))/(dy*.082);
  let t=exp(-(m+r*.30)*(.020+low*.078*U.fogCol.w)*d);
- let s=pow(max(0.,dot(U.sun.xyz,v)),mix(6.,4.,U.grade.y))*(1.-U.grade.x*.82);
+ let s=pow(max(.0001,dot(U.sun.xyz,v)),mix(6.,4.,U.grade.y))*(1.-U.grade.x*.82);
  let nearFog=mix(U.fogCol.rgb*.58,U.fogCol.rgb,smoothstep(45.,520.,d));
  let inscatter=nearFog+U.sunCol.rgb*.24*s;
  return col*t+(1.-t)*inscatter;
 }
-// Physically-based GGX microfacet specular + Schlick Fresnel + multi-bounce alpine IBL
 fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,sunShad:f32)->vec3f{
  let r=clamp(roughIn,.06,1.);
  let a=r*r;let a2=a*a;
@@ -180,7 +171,6 @@ fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,s
  let vdh=max(0.,dot(viewDir,h));
  let f0=mix(vec3f(.04),albedo,metal);
  let fres=f0+(1.-f0)*pow(clamp(1.-vdh,0.,1.),5.);
- // GGX NDF & Smith height-correlated geometry visibility
  let denom=ndh*ndh*(a2-1.)+1.;
  let D=a2/(3.1415926*denom*denom+.0001);
  let k=(r+1.)*(r+1.)*.125;
@@ -188,7 +178,6 @@ fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,s
  let spec=D*G*fres/(4.*ndv*ndl+.001);
  let kD=(1.-fres)*(1.-metal);
  let direct=(kD*albedo/3.1415926+spec)*U.sunCol.rgb*ndl*sunShad;
- // Three-component alpine IBL: zenith sky dome, horizon wrap, and opposite-wall sun bounce
  let skyUp=clamp(.5+.5*n.y,0.,1.);
  let hemi=mix(U.ambCol.rgb,mix(U.skyHor.rgb*.62,U.skyZen.rgb*.78,skyUp),skyUp);
  let bounceDir=normalize(vec3f(-l.x,.26,-l.z));
@@ -197,7 +186,6 @@ fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,s
  let refDir=reflect(v,n);
  let envCol=mix(U.ambCol.rgb*.8,mix(U.skyHor.rgb,U.skyZen.rgb,clamp(refDir.y*.8+.2,0.,1.)),smoothstep(-.15,.55,refDir.y));
  let specIBL=envCol*envF*mix(.52,.10,r)*(1.-U.grade.x*.25);
- // Multi-scattering cavity occlusion approximation (preserves hue in deep crevices)
  let aoCol=mix(vec3f(occ*occ),albedo*occ*1.35+.12*vec3f(occ),clamp(1.-occ,0.,1.)*.35);
  let indirect=albedo*(1.-metal)*(hemi+bounce)*aoCol+specIBL*occ;
  return direct+indirect;
@@ -278,7 +266,7 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
    let ang=ign(i.clip.xy)*6.283185;
    let cs=cos(ang);let sn=sin(ang);
    let rot=mat2x2f(cs,-sn,sn,cs);
-   let off=array<vec2f,9>(
+   var off=array<vec2f,9>(
     vec2f(0.,0.),vec2f(.85,.15),vec2f(-.82,-.22),vec2f(.22,.88),vec2f(-.26,-.85),
     vec2f(.62,-.64),vec2f(-.66,.60),vec2f(.45,.42),vec2f(-.42,-.46)
    );
@@ -354,7 +342,6 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let wet=max(max(wetCore,wetFlank*.55),wetness*smoothstep(.08,.65,nBase.y+.35));
  let splash=1.-smoothstep(.4,4.2,p.y);
  diffuse*=mix(.48,1.,fissure)*(.80+.34*score.r)*mix(1.,.24,wetCore)*mix(1.,.58,wetFlank*(1.-wetCore));
- // Porous rock darkens realistically when rain-soaked
  diffuse*=mix(1.,.56,wetness*(1.-wetCore)*.75);
  let snowLine=mix(89.,3.,freshSnow);
  let snowHi=mix(157.,22.,freshSnow);
@@ -363,17 +350,15 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let snowCol=vec3f(.88,.94,1.)*(.78+.32*b.r);
  diffuse=mix(diffuse,snowCol,snow);
  diffuse*=.28+.72*smoothstep(.4,2.8,p.y+1.4*(h.r-.5));
- // Physically-based surface roughness: wet stone is glossy, moss velvety, snow has ice-crystal sheen
  roughMat=mix(.84,.94,mossAmt);
  roughMat=mix(roughMat,.22,clamp(max(wet,splash*.48),0.,1.));
  roughMat=mix(roughMat,.46,snow);
  if(m!=8.){occ=textureSampleLevel(ao,samp,clamp((p+nBase*2.+vec3f(168,6,300))/vec3f(336,168,480),vec3f(.01),vec3f(.99)),0.).r;}
  var radiance=pbrLight(diffuse,n,v,l,roughMat,0.,occ,sun);
- // Quartz/mica rock sparkle + snow ice-crystal micro-glint + cool snow subsurface scatter
- let glint=smoothstep(.68,.92,micro.b)*(1.-mossAmt)*pow(max(0.,dot(reflect(v,n),l)),mix(28.,64.,snow))*mix(.12,.45,snow)*sun;
+ let glint=smoothstep(.68,.92,micro.b)*(1.-mossAmt)*pow(max(.0001,dot(reflect(v,n),l)),mix(28.,64.,snow))*mix(.12,.45,snow)*sun;
  radiance+=U.sunCol.rgb*glint*.45;
  if(snow>.02){
-  let sss=pow(max(0.,dot(v,l)),3.)*.22*sun+(.12*(1.-sun))*U.skyZen.rgb;
+  let sss=pow(max(.0001,dot(v,l)),3.)*.22*sun+(.12*(1.-sun))*U.skyZen.rgb;
   radiance+=vec3f(.12,.22,.34)*snow*(1.-sun)*.14*occ+U.sunCol.rgb*sss*snow*.25;
  }
  return vec4f(fog(radiance,p,v,d),alpha);
@@ -392,13 +377,12 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
   let coreShade=mix(.30,1.10,a.r);
   let boughShade=mix(.50,1.18,a.g);
   diffuse=spCol*coreShade*boughShade*mix(.52,1.16,hGrad)*br;
-  // Blizzard snow dusting on upper pine boughs
   let pineSnow=freshSnow*smoothstep(.35,.85,a.g)*smoothstep(.15,.75,hGrad)*.72;
   diffuse=mix(diffuse,vec3f(.78,.86,.94),pineSnow);
   diffuse*=mix(1.,.74,wetness*(1.-pineSnow));
   n=normalize(n+.48*(map(p.xy*.19+p.z*.12).rgb-.5));
   let wrap=clamp((dot(n,l)+.55)/1.55,0.,1.);
-  let backLit=pow(max(0.,dot(v,l)),3.5)*a.r*(.35+.65*hGrad)*sun*(1.-U.grade.x*.75);
+  let backLit=pow(max(.0001,dot(v,l)),3.5)*a.r*(.35+.65*hGrad)*sun*(1.-U.grade.x*.75);
   occ=mix(.32,1.,hGrad)*mix(.45,1.,a.r);
   let distSoft=smoothstep(55.,190.,d);
   let ambF=mix(U.ambCol.rgb*.85,mix(U.skyHor.rgb*.55,U.skyZen.rgb*.75,.5),clamp(.45+.55*n.y,0.,1.));
@@ -426,7 +410,7 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
   let chuteEdge=1.-smoothstep(.30,.98,abs(i.n.z));
   let rib=sin(p.z*3.6+f1.r*6.0+ledgeBreak*2.8*f2.g)*.5+.5;
   let streak=clamp((.34*f1.g+.30*f2.r+.28*f3.g+.20*rib-.18)+.15*boil+.20*ledgeBreak*(f2.r-.3),0.,1.);
-  let streakP=pow(streak,1.42);
+  let streakP=pow(max(streak,.0001),1.42);
   let ridgeN=normalize(n+vec3f(0.,(f2.r-.5)*.32,(f1.g-.5)*.72));
   let lamW=max(0.,dot(ridgeN,l));
   let deepC=vec3f(.08,.13,.15);let midC=vec3f(.28,.37,.41);let brightC=vec3f(.94,.98,1.02);
@@ -487,7 +471,6 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
    diffuse*=.41+.59*smoothstep(.056,.35,joint);
    diffuse*=.59+.41*smoothstep(.04,.55,1.61-abs(p.z));
   }
-  // Rain-slicked cedar planks & blizzard snow dusting on bridge
   let puddle=smoothstep(.42,.74,patina.g)*wetness*smoothstep(.5,.9,n.y);
   diffuse*=mix(1.,.55,wetness*.8);
   let bridgeSnow=freshSnow*smoothstep(.45,.88,n.y)*smoothstep(.25,.72,patina.r+.35)*.82;
@@ -549,7 +532,6 @@ struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
  let chop=mix(.78,1.55,clamp((wind-.5)*.5,0.,1.));
  let amp=mix(.25,.135,smoothstep(12.,185.,d))*mix(.76,1.40,gust)*chop+.09*poolProx;
  var w=(lay1*.62+lay2*.44+cap*.24*fadeMid+fine*.16*fadeNear)*amp;
- // Raindrop concentric splash ripples on water surface during Rain
  if(rain>.02&&d<95.){
   let rp=p.xz*.55;
   let cell=floor(rp);let fr=fract(rp)-.5;
@@ -570,7 +552,7 @@ struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
  let n=normalize(vec3f(w.x,1.,w.y));
  let ndv=max(.001,abs(dot(n,v)));
  let rough=clamp(.12+.24*gust+.22*smoothstep(24.,155.,d)+.42*poolProx+.18*rain+.14*U.wx.y,0.,.90);
- let graz=pow(1.-ndv,3.6);
+ let graz=pow(clamp(1.-ndv,0.,1.),3.6);
  let f=mix(.03+.95*graz,.26,rough*.24);
  let at=clamp(uv+w*vec2f(.14,.32),vec2f(.008),vec2f(.992));
  let blurAmt=mix(.0028,.0125,clamp(smoothstep(14.,130.,d)*.52+poolProx*.65+gust*.32+rain*.35,0.,1.));
@@ -609,7 +591,7 @@ struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
  let sunLit=shade(p);
  body*=(U.skyHor.rgb*.65+U.sunCol.rgb*.22*sunLit);
  let specExp=mix(340.,36.,rough);
- let glitter=pow(max(0.,dot(reflect(v,n),U.sun.xyz)),specExp)*mix(1.45,.42,rough)*(1.-U.grade.x*.85);
+ let glitter=pow(max(.0001,dot(reflect(v,n),U.sun.xyz)),specExp)*mix(1.45,.42,rough)*(1.-U.grade.x*.85);
  let foamLit=U.skyHor.rgb*.55+U.sunCol.rgb*.26*(.35+.65*sunLit);
  let reflMix=clamp(mix(f*.78,f*1.12,graz)*(1.-rough*.28),0.12,0.88)*(1.-foamMask*.72);
  let c=mix(fog(body,p,v,d),refl,reflMix)+foamLit*foamMask*(.29+.62*fineFoam)+U.sunCol.rgb*.48*glitter;
@@ -719,7 +701,7 @@ fn zAt(p:vec2i)->f32{return .1/max(.00006,textureLoad(depth,clamp(p,vec2i(0),vec
  mist+=rho*(.58+.42*s);
  lit+=s*(.12+1.65*rho)*exp(-f32(k)*step*.0065);p+=dv;
  }
- let phase=.10+.90*pow(max(0.,dot(dir,U.sun.xyz)),5.);
+ let phase=.10+.90*pow(max(.0001,dot(dir,U.sun.xyz)),5.);
  return vec4f(lit*step*.0032*phase*U.wx.w,1.-exp(-mist*step*.011),0.,z);
 }
 @group(0) @binding(6) var fogmap:texture_2d<f32>;
@@ -743,12 +725,9 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  let b=textureSample(bloom,samp,i.uv).rgb;
  let bloomAmt=mix(.016,.032,U.grade.y);
  c=mix(c,b,bloomAmt)+b*.006;
- // Dynamic volumetric valley mist + sun-tinted crepuscular rays
  let mistCol=mix(U.fogCol.rgb*.78,U.skyHor.rgb*.62,.35);
  c=mix(c,mistCol,clamp(shafts.y,0.,.82))+U.sunCol.rgb*.48*shafts.x;
- // Subtle physical lens vignette & weather-tuned exposure
  let v=i.uv-.5;c*=(.92-.44*dot(v,v))*U.res.w;
- // ACES filmic tone mapping with natural highlight roll-off
  c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
  c=mix(c,c*c*(3.-2.*c),.095);
  let y=dot(c,vec3f(.2126,.7152,.0722));
