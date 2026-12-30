@@ -36,6 +36,14 @@ Walk across the salt polygons or follow the 60-second flight over the island.
 |---|---|
 | ![Columnar cacti on Incahuasi](uyuni-webgpu-world/screenshots/pose_2.jpg) | ![Salt shelter and cones](uyuni-webgpu-world/screenshots/pose_3.jpg) |
 
+| pose_4 | pose_5 |
+|---|---|
+| ![Salt polygons on the shallow shelf](uyuni-webgpu-world/screenshots/pose_4.jpg) | ![Tunupa beyond the mirror](uyuni-webgpu-world/screenshots/pose_5.jpg) |
+
+| pose_6 | tour |
+|---|---|
+| ![Flight above Isla Incahuasi](uyuni-webgpu-world/screenshots/pose_6.jpg) | ![Tour frames](uyuni-webgpu-world/screenshots/flythrough-strip.jpg) |
+
 ## Requirements
 
 - A WebGPU browser: Chrome 113+ or Edge 113+ on desktop, Chrome on Android. Safari and Firefox may need a flag.
