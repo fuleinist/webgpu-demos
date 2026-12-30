@@ -1,7 +1,7 @@
 const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,scenePipe,reflectionPipe,skyPipe,reflectSky,shadowPipe,waterPipe,wavePipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
-let terrain,hills,works,cells,instances,ambient,birdPipe,birdRef,birdBG,birdRefBG
+let terrain,hills,works,cells,instances,ambient,coast,birdPipe,birdRef,birdBG,birdRefBG
 let uni,refUni,tex,shadow,samp,comp,border,water,sceneBG,refBG,skyBG,refSkyBG
 let waterBG,wavePass,mainPass,refPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false
@@ -74,7 +74,7 @@ function resize(){
  let z=image(W,H,depth,AA),color=image(W,H),rw=max(1,floor(W/(LV+2))),rh=max(1,floor(H/(LV+2))),mirror=image(rw,rh)
  mainPass=pass(AA>1?image(W,H,hdr,AA):color,z,AA>1?color:undefined)
  refPass=pass(mirror,image(rw,rh,depth))
- waterBG=group(waterPipe,uni,samp,tex,shadow,comp,mirror,water,border)
+ waterBG=group(waterPipe,uni,samp,tex,shadow,comp,mirror,water,border,coast)
  let a=image(W/2,H/2),b=image(W/2,H/2)
  rayPass=screen(a,rayPipe,group(rayPipe,uni,samp,tex,shadow,comp,z))
  blurPass=screen(b,blurPipe,group(blurPipe,null,null,null,null,null,null,a))

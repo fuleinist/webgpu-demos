@@ -17,16 +17,17 @@ const density=noiseLib+/*wgsl*/`
 @group(0) @binding(1) var<storage,read> masses:array<vec4f>;
 @compute @workgroup_size(4,4,4) fn cs(@builtin(global_invocation_id) id:vec3u){
  let p=(vec3f(id)-vec3f(144,8,104))*.45-vec3f(40,0,28);
- let q=p+vec3f(n(p*.08),n(p*.096+5.),n(p*.074+17.))*2.4-1.2;
+ let q=p+(vec3f(n(p*.08),n(p*.096+5.),n(p*.074+17.))-.5)*3.3;
  var d=200.;
- for(var k=0;k<12;k+=2){
+ for(var k=0u;k<arrayLength(&masses);k+=2u){
   let v=(q-masses[k].xyz)/masses[k+1].xyz;
-  let b=(length(v)-1.)*masses[k+1].y;
-  let h=max(3.-abs(d-b),0.);d=min(d,b)-h*h/12.;
+  let b=(length(v)-1.)*min(masses[k+1].y,16.);
+  let h=max(1.65-abs(d-b),0.);d=min(d,b)-h*h/6.6;
  }
  let r=q*vec3f(.21,.29,.21);
  let a=abs(2.*n(r)-1.)+abs(n(r*2.12)-.5)+.35*n(r*4.4);
- field[id.x+288u*(id.y+80u*id.z)]=d+1.94*(a-.74);
+ let gullies=abs(n(q*vec3f(.16,.05,.13))-.5);
+ field[id.x+288u*(id.y+80u*id.z)]=d+1.86*(a-.74)+3.6*(gullies-.19);
 }
 `
 const detail=noiseLib+/*wgsl*/`
@@ -166,6 +167,7 @@ fn world(i:VIn)->Out{
   }
   let width=.84+.42*fract(a*.83)-.042*p.y*fract(a*.13);
   p=vec3f(p.x*width+p.y*(.19*fract(a*.72)-.098),p.y,p.z*width+p.y*.063*seed);
+  p.y*=.68+.32*fract(a*.31);
  }
  if(id==7u){p.y*=.58+.74*seed;}
  if(id==3u||id>=7u){
@@ -194,7 +196,7 @@ fn pcf(p:vec3f)->f32{
  return v/9.;
 }
 @fragment fn fs(i:Out)->@location(0) vec4f{
- let p=i.p;if(p.y<-.48){discard;}
+ let p=i.p;if(p.y<-.025){discard;}
  let v=normalize(p-U.cam.xyz);let d=distance(p,U.cam.xyz);let n=normalize(i.n);
  let sun=U.sun.xyz;
  let a=stone(p*.093,n);
@@ -215,7 +217,8 @@ fn pcf(p:vec3f)->f32{
   N=normalize(N+.41*(veins.gbr-.5));
   let flat=smoothstep(.35,.92,N.y+mottle*.4);
   alb=mix(alb,vec3f(.26,.18,.13)*(.46+g.g),flat*.24);
-  alb*=.52+smoothstep(.04,1.1,p.y)*.48;
+  // Brine darkens the foot of each outcrop.
+  alb*=vec3f(.52,.62,.71)*(.29+.71*smoothstep(.07,1.65,p.y+.46*(a.r-.5)));
   let ao=textureSampleLevel(ambient,samp,(p+vec3f(104.8,3.6,74.8)+n*.6)/vec3f(129.6,36.,93.6),0.).r;
   occ*=ao*ao;
  }else if(i.id==2u){
@@ -224,9 +227,12 @@ fn pcf(p:vec3f)->f32{
   var ridge=mix(vec3f(.055,.045,.089),vec3f(.5,.166,.061),lit)*(.42+detail.r);
   ridge+=vec3f(.46,.32,.24)*smoothstep(394.,512.,p.y+detail.g*100.)*smoothstep(.35,.85,n.y);
   let dust=mix(vec3f(.38,.245,.272),vec3f(.84,.35,.12),exp(-4.*length(v-sun)));
-  return vec4f(mix(ridge,dust,.29+.6*exp(-p.y*.014)),1.);
+  let haze=mix(.14,.49,smoothstep(2000.,4200.,d));
+  return vec4f(mix(ridge,dust,mix(haze,.86,exp(-p.y*.014))),1.);
  }else if(i.id==3u){
-  alb=vec3f(.086,.14,.042)*(.55+i.tint)*(.6+g.g);
+  let rib=cos(12.*atan2(n.z,n.x));
+  let flute=mix(.73+.25*rib,.82,smoothstep(12.,41.,d));
+  alb=vec3f(.086,.14,.042)*(.55+i.tint)*(.6+g.g)*flute;
   alb+=vec3f(.36,.24,.065)*pow(1.-abs(dot(n,v)),3.);
  }else{
   let crust=.45+.65*g.r+.4*a.g;
@@ -242,12 +248,13 @@ fn pcf(p:vec3f)->f32{
  let bounce=vec3f(.058,.074,.102)*(.65-.3*N.y)*occ;
  let col=alb*(diffuse+bounce)+vec3f(.047,.03,.018)*sunlit*rim*(.32+.82*g.g);
  let air=mix(vec3f(.31,.29,.42),vec3f(.53,.235,.13),pow(max(.0,dot(v,sun)),5.));
- return vec4f(mix(col,air,1.-exp(-.00155*d)),1.);
+ return vec4f(mix(col,air,1.-exp(-.00083*d)),1.);
 }`
 const lake=common+light+/*wgsl*/`
 @group(0) @binding(5) var mirror:texture_2d<f32>;
 @group(0) @binding(6) var ripple:texture_2d<f32>;
 @group(0) @binding(7) var edge:sampler;
+@group(0) @binding(8) var coast:texture_2d<f32>;
 struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
 @vertex fn waterVS(@builtin(vertex_index) id:u32)->LakeV{
  let p=vec3f(select(-5600.,5600.,id==1u||id==2u||id==4u),0.,select(-5600.,5600.,id==2u||id>=4u));
@@ -265,38 +272,46 @@ fn hex(q:vec2f)->f32{
 @fragment fn waterFS(i:LakeV)->@location(0) vec4f{
  let p=i.p.xz;let v=normalize(i.p-U.cam.xyz);let d=distance(i.p,U.cam.xyz);
  let uv=i.pos.xy/U.res.xy;let t=U.cam.w;
+ let shoreUV=((p+vec2f(40.,28.))/.45+vec2f(144.5,104.5))/vec2f(textureDimensions(coast));
+ let bank=textureSampleLevel(coast,edge,shoreUV,0.).r;
+ let shelf=1.-smoothstep(2.,8.,length(p-vec2f(20.,33.)));
+ let works=1.-smoothstep(.52,1.,length((p-vec2f(80.,33.))/vec2f(18.,16.)));
+ let fringe=max(bank,max(shelf,works));
  let wind=map(p*.014+vec2f(.003*t,0.)).r;
- let gust=smoothstep(.39,.73,wind);
+ let gust=smoothstep(.46,.74,wind);
  let slope=textureSampleLevel(ripple,samp,p*vec2f(.091,.19),0.).rg-.5;
  let fine=textureSampleLevel(ripple,samp,p*.49,0.).rg-.5;
- let wave=(slope+fine*.32)*(.001+.012*gust)/(1.+.025*d);
+ let wave=(slope+fine*.26)*(.00038+.005*gust)*(1.-fringe)/(1.+.035*d);
  let dx=.47/vec2f(textureDimensions(mirror));
  let m=.5*textureSampleLevel(mirror,edge,uv+wave,0.).rgb+
  .25*(textureSampleLevel(mirror,edge,uv+wave+dx,0.).rgb+textureSampleLevel(mirror,edge,uv+wave-dx,0.).rgb);
- let a=map(p*.14);
- let b=map(p*.73);
- let warp=(map(p*.056).rg-.5)*.66+(a.rg-.5)*.102+(b.rg-.5)*.029;
- let q=p*.68+warp;
- let dist=hex(q);
- let aa=clamp(fwidth(dist),.001,.15);
- let raised=1.-smoothstep(.012,.036+aa,dist);
- let seam=1.-smoothstep(.0,.007+aa,dist);
- let dry=1.-smoothstep(2.,10.,length(p-vec2f(20.,33.))+5.*(a.r-.5));
- let depth=clamp(.19+1.9*(map(p*.031).r-.46)+.6*dry,0.,1.);
- let vis=(1.-smoothstep(8.,36.,d))*(.08+.60*depth+.31*dry);
  let shadowing=shade(i.p);
- let grain=map(p*2.38);
- let salt=vec3f(.86,.81,.71)*(.38+.6*b.g+.58*grain.b)*(.27+.41*shadowing);
- let cracks=1.-smoothstep(.002,.023,a.a);
- let crust=salt*(.68+.51*raised-.26*seam-.21*cracks);
- let cover=vis*clamp((.12+dry*.59)*(-v.y*1.7)+raised*(.25+.86*b.r)+.08*grain.r,0.,1.);
- let fresnel=.765+.215*pow(1.+v.y,4.);
- var col=m*vec3f(.936,.978,1.)*fresnel+vec3f(.012,.021,.036)*(-v.y);
- col=mix(col,crust,cover);
+ let fresnel=.88+.105*pow(1.+v.y,4.);
+ var col=m*vec3f(.964,.987,1.)*fresnel+vec3f(.009,.016,.025)*(-v.y);
+ // Open water bypasses all salt texture reads. Evaluate the footprint before branching.
+ let footprint=max(length(dpdx(p)),length(dpdy(p)));
+ if(fringe>0.){
+  let a=map(p*.14);
+  let b=map(p*.73);
+  let warp=(map(p*.056).rg-.5)*.83+(a.rg-.5)*.13+(b.rg-.5)*.035;
+  let dist=hex(p*.68+warp);
+  let aa=clamp(footprint*.45,.001,.08);
+  let raised=1.-smoothstep(.009,.026+aa,dist);
+  let seam=1.-smoothstep(0.,.006+aa,dist);
+  let grain=map(p*2.38);
+  let salt=vec3f(.86,.81,.71)*(.38+.6*b.g+.58*grain.b)*(.27+.41*shadowing);
+  let cracks=1.-smoothstep(.002,.023,a.a);
+  let crust=salt*(.68+.42*raised-.22*seam-.21*cracks);
+  let visible=1.-smoothstep(.04,.32,footprint);
+  let cover=smoothstep(.07,.96,fringe*(.76+.48*a.r));
+  let relief=visible*(raised*(.18+.44*b.r)+.04*grain.r-.08*cracks);
+  col=mix(col,crust,cover*clamp(.13+.76*(-v.y)+relief,0.,1.));
+  col*=1.-.52*smoothstep(.64,1.,bank);
+ }
  let halfDir=normalize(U.sun.xyz-v);
  let glint=smoothstep(.005,.04,-v.y)*exp(-abs(halfDir.x)*38.-abs(halfDir.z)*6.5);
  let sparkle=smoothstep(.17,.34,abs(slope.x+fine.y*.84));
- col+=vec3f(3.6,1.37,.29)*glint*(.14+sparkle*2.9)*shadowing;
+ col+=vec3f(3.6,1.37,.29)*glint*(.14+sparkle*2.9)*shadowing*(1.-fringe);
  return vec4f(col,1.);
 }`
 const birds=common+/*wgsl*/`

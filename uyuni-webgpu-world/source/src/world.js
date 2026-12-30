@@ -9,9 +9,14 @@ const near=(path,x,y,z,r)=>path.some(p=>abs(p[0]-x)<r&&abs(p[2]-z)<r&&abs(p[1]-y
 const nearPose=(...v)=>near(POSES,...v),nearFly=(...v)=>near(tour,...v)
 
 // Centre, then radii. The compute pass blends each buttress into the spine.
-const spine=[-47,-3,-32,0,31,24,19,0, -68,-4,-25,0,21,17,18,0,
- -31,-4,-21,0,24,20,18,0, -11,-5,-17,0,16,12,10,0,
- -38,-5,-44,0,20,14,12,0, -57,-5,-14,0,17,12,13,0]
+const spine=[-47,-7,-32,0,31,24,19,0, -68,-6,-25,0,21,17,18,0,
+ -31,-6,-21,0,24,19,18,0, -11,-6,-17,0,16,11,10,0,
+ -38,-6,-44,0,20,14,12,0, -57,-6,-14,0,17,12,13,0,
+ // Uneven crest and lower spurs, all rooted below the mirror.
+ -55,-5,-33,0,12,27,11,0, -40,-4,-26,0,10,23,10,0,
+ -71,-5,-20,0,9,19,10,0, -26,-6,-16,0,10,22,9,0,
+ -77,-4,-29,0,21,8,17,0, -52,-5,-12,0,31,8,21,0,
+ -21,-4,-22,0,33,7,21,0, -38,-4,-42,0,26,8,19,0]
 function mountains(){
  rseed(71)
  const m=new Mesh(2),cols=LV===2?1024:2048,rows=LV===2?24:48
@@ -140,6 +145,11 @@ function scatter(){
 function makeWorld(D){
  clean(D)
  terrain=upload(surfaceNets(D))
+ // Sample the same density field at water level for a fixed shoreline on every tier.
+ let shore=new Uint8Array(NX*NZ)
+ for(let z=1;z<NZ-1;z++)for(let x=1;x<NX-1;x++)
+  shore[z*NX+x]=255*clamp(1-D[z*S+8*NX+x]/2.6)
+ coast=volume(shore,NX,NZ,1)
  let a=new Uint8Array(N/64)
  for(let z=2,j=0;z<NZ;z+=4)for(let y=2;y<NY;y+=4)for(let x=2;x<NX;x+=4){
   let h=0
