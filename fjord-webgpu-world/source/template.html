@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Skarv — The hanging valley</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102128;color:#fff;font:15px system-ui;overflow:hidden;touch-action:none}
+canvas,main{position:fixed;inset:0;width:100%;height:100%}
+.soft{filter:blur(5px);transform:scale(1.03)}
+main{background:linear-gradient(90deg,#071a21db,transparent),#10202822;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8vw}
+[hidden]{display:none!important}
+h1{font:normal clamp(70px,10vw,150px)/1 Georgia,serif;letter-spacing:-.055em;margin:16px 0 10px}
+small{letter-spacing:.29em;font-size:11px;text-transform:uppercase;color:#e7debc}
+p{line-height:1.9;color:#dae3e5;margin:16px 0 28px}
+button,select{padding:14px 22px;font:inherit;border:1px solid #ffffff65;border-radius:4px;color:inherit;background:#11232cc4;cursor:pointer}
+button:hover,select:hover{border-color:white}
+#enter{background:#f6eedc;color:#182a30;margin-right:12px}
+#enter:disabled{opacity:.5}
+#state{margin-top:14px}
+aside,pre{position:fixed;top:12px;left:14px}
+pre{background:#102128b5;padding:10px;pointer-events:none;max-width:96vw;white-space:pre-wrap}
+aside,.touch{display:none}
+@media(pointer:coarse){aside,.touch{display:block}.desk{display:none}#views{display:inline-block;margin-left:5px}select{padding:12px 7px}aside button{padding:9px 12px}}
+@media(max-height:500px){h1{font-size:56px}p{margin:6px 0 12px}main{padding:6vw}}
+</style>
+</head>
+<body>
+<canvas id="scene" class="soft"></canvas>
+<main id="menu">
+<small>Fjord studies &nbsp; / &nbsp; 01</small>
+<h1>Skarv</h1>
+<small>The hanging valley</small>
+<p class="desk">Move with WASD. Look with the mouse. Use Q and E for height.<br>1–6 &nbsp; Views &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; H &nbsp; Stats &nbsp; · &nbsp; Esc &nbsp; Menu</p>
+<p class="touch">Drag left to move. Drag right to look.</p>
+<div><button id="enter" disabled>Explore fjord</button><select id="quality" aria-label="Quality"><option value="0">High</option><option value="1">Medium</option><option value="2">Low</option></select><select id="views" class="touch" aria-label="View"><option value="0">Crossing</option><option value="1">Timber walk</option><option value="2">West falls</option><option value="3">East falls</option><option value="4">The sound</option><option value="5">High pass</option></select></div>
+<span id="state">Forming the valley…</span>
+</main>
+<aside><button id="pause">Menu</button> <button id="sound">Sound on</button></aside>
+<pre id="hud" hidden></pre>
+<script>/*APP*/</script>
+</body></html>
