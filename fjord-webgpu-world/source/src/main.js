@@ -8,16 +8,16 @@ let drawMain,drawReflect,backMain,backReflect,waterBG,wavePass,mainPass,refPass,
 let W,H,dirty=true,paused=true,ready=false,activePose=0,flying=false,bench=false,flyTime=0,hook=null,show=false
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,prev=0,frameId=0,gpuTime=0
 const trees=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
-const WX_COUNT=[2400,1400,700][LV]
+const WX_COUNT=[3200,1800,900][LV]
 const PRESETS=[
- {name:'Clear Alpine',time:15.5,cloud:.28,fog:.68,mist:.85,rain:0,snow:0,wind:.75,wet:0,snowCov:0,overcast:.08,shafts:1.05,exp:1.02},
- {name:'Sunrise',time:6.15,cloud:.38,fog:.95,mist:1.55,rain:0,snow:0,wind:.48,wet:.16,snowCov:0,overcast:.10,shafts:1.75,exp:1.12},
- {name:'Sunset',time:19.8,cloud:.48,fog:.88,mist:1.10,rain:0,snow:0,wind:.65,wet:.06,snowCov:0,overcast:.12,shafts:1.85,exp:1.14},
- {name:'Fjord Mist',time:9.5,cloud:.74,fog:2.05,mist:2.60,rain:0,snow:0,wind:.38,wet:.34,snowCov:0,overcast:.58,shafts:1.45,exp:1.08},
- {name:'Rain',time:13.5,cloud:.92,fog:1.55,mist:1.35,rain:1,snow:0,wind:1.95,wet:.95,snowCov:0,overcast:.86,shafts:.28,exp:1.18},
- {name:'Blizzard',time:12.0,cloud:.96,fog:2.35,mist:1.85,rain:0,snow:1,wind:2.75,wet:.20,snowCov:.90,overcast:.90,shafts:.22,exp:1.15}
+ {name:'Clear Alpine',time:15.5,setTime:false,cloud:.28,fog:.68,mist:.85,rain:0,snow:0,wind:.75,wet:0,snowCov:0,overcast:.08,shafts:1.05,exp:1.02},
+ {name:'Sunrise',time:5.55,setTime:true,cloud:.42,fog:.72,mist:1.05,rain:0,snow:0,wind:.48,wet:.16,snowCov:0,overcast:.08,shafts:1.85,exp:1.04},
+ {name:'Sunset',time:20.45,setTime:true,cloud:.50,fog:.68,mist:.82,rain:0,snow:0,wind:.65,wet:.06,snowCov:0,overcast:.10,shafts:1.95,exp:1.05},
+ {name:'Fjord Mist',time:9.5,setTime:false,cloud:.74,fog:2.05,mist:2.60,rain:0,snow:0,wind:.38,wet:.34,snowCov:0,overcast:.58,shafts:1.45,exp:1.08},
+ {name:'Rain',time:13.5,setTime:false,cloud:.92,fog:1.55,mist:1.35,rain:1,snow:0,wind:1.95,wet:.95,snowCov:0,overcast:.86,shafts:.28,exp:1.18},
+ {name:'Blizzard',time:12.0,setTime:false,cloud:.96,fog:2.35,mist:1.85,rain:0,snow:1,wind:2.75,wet:.20,snowCov:.90,overcast:.90,shafts:.22,exp:1.15}
 ]
-let wxIdx=0,targetTime=15.5,curTime=15.5,shadowDirty=true,lastSunX=0,lastSunY=0,lastSunZ=0,toastTimer=0
+let wxIdx=0,targetTime=15.5,curTime=15.5,timeLocked=false,shadowDirty=true,lastSunX=0,lastSunY=0,lastSunZ=0,toastTimer=0
 const curWx={cloud:.28,fog:.68,mist:.85,rain:0,snow:0,wind:.75,wet:0,snowCov:0,overcast:.08,shafts:1.05,exp:1.02}
 let tgtWx={...PRESETS[0]}
 function formatTime(h){let hr=floor(h),mn=floor((h-hr)*60);return String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0')}
@@ -29,14 +29,16 @@ function showToast(msg){
 function setWeather(idx,quiet=false){
  wxIdx=(idx%PRESETS.length+PRESETS.length)%PRESETS.length
  let p=PRESETS[wxIdx]
- tgtWx={...p};targetTime=p.time
+ tgtWx={...p}
+ if(p.setTime){targetTime=p.time;timeLocked=false}
+ else if(!timeLocked){targetTime=p.time}
  if($('weather'))$('weather').value=String(wxIdx)
  if($('time'))$('time').value=String(targetTime)
  if($('timeVal'))$('timeVal').textContent=formatTime(targetTime)
  if(!quiet)showToast(p.name+' · '+formatTime(targetTime))
 }
 function setTimeOfDay(h,quiet=false){
- targetTime=clamp(h,5,21)
+ targetTime=clamp(h,5,21);timeLocked=true
  if($('time'))$('time').value=String(targetTime)
  if($('timeVal'))$('timeVal').textContent=formatTime(targetTime)
  if(!quiet)showToast(PRESETS[wxIdx].name+' · '+formatTime(targetTime))
@@ -50,35 +52,35 @@ function updateAtmosphere(dt){
  // Nordic high-latitude solar arc (~61 deg N) from East (+X,-Z) through North to West (-X,-Z)
  let u=clamp((curTime-5)/16,0,1)
  let arc=max(0,sin(u*PI))
- let alt=mix(.14,.84,Math.pow(arc,.76))
- let az=mix(1.18,-1.18,u)
+ let alt=mix(.12,.84,Math.pow(arc,.82))
+ let az=mix(1.22,-1.22,u)
  let sx=sin(az)*cos(alt),sy=sin(alt),sz=-cos(az)*cos(alt)
  if(hypot(sx-lastSunX,sy-lastSunY,sz-lastSunZ)>.005){
   lastSunX=sx;lastSunY=sy;lastSunZ=sz;shadowDirty=true
  }
- // Physically-inspired solar & sky color temperature from sun elevation + weather overcast
- let elev=clamp((sy-.14)/.65,0,1)
+ // Physically-inspired solar & sky color temperature (rose-gold Sunrise, crisp alpine noon, copper Sunset)
+ let elev=clamp((sy-.12)/.66,0,1)
  let low=1-elev,ov=curWx.overcast,bliz=curWx.snow
- let sunLow=[3.4,1.32,.52],sunHigh=[2.55,2.28,1.92]
- let sR=mix(sunLow[0],sunHigh[0],Math.pow(elev,.62))*(1-ov*.78)
- let sG=mix(sunLow[1],sunHigh[1],Math.pow(elev,.62))*(1-ov*.78)
- let sB=mix(sunLow[2],sunHigh[2],Math.pow(elev,.62))*(1-ov*.76)
- // Sky zenith & horizon colors shift from deep twilight/rose-gold to crisp alpine blue to storm slate
- let zDay=[.075,.21,.46],zLow=[.08,.11,.24],zStorm=[.16,.20,.25],zBliz=[.30,.36,.44]
- let hDay=[.64,.82,1.02],hLow=[.96,.52,.30],hStorm=[.27,.33,.39],hBliz=[.52,.59,.68]
- let zR=mix(mix(zLow[0],zDay[0],Math.pow(elev,.55)),mix(zStorm[0],zBliz[0],bliz),ov)
- let zG=mix(mix(zLow[1],zDay[1],Math.pow(elev,.55)),mix(zStorm[1],zBliz[1],bliz),ov)
- let zB=mix(mix(zLow[2],zDay[2],Math.pow(elev,.55)),mix(zStorm[2],zBliz[2],bliz),ov)
- let hR=mix(mix(hLow[0],hDay[0],Math.pow(elev,.65)),mix(hStorm[0],hBliz[0],bliz),ov)
- let hG=mix(mix(hLow[1],hDay[1],Math.pow(elev,.65)),mix(hStorm[1],hBliz[1],bliz),ov)
- let hB=mix(mix(hLow[2],hDay[2],Math.pow(elev,.65)),mix(hStorm[2],hBliz[2],bliz),ov)
- // Atmospheric fog/mist inscatter color & bounce ambient
- let fR=mix(hR*.68+.06,mix(.24,.56,bliz),ov*.65)
- let fG=mix(hG*.74+.06,mix(.29,.63,bliz),ov*.65)
- let fB=mix(hB*.80+.08,mix(.35,.72,bliz),ov*.65)
- let aR=mix(.11,.17,elev)*(1-ov*.3)+bliz*.14
- let aG=mix(.12,.21,elev)*(1-ov*.25)+bliz*.17
- let aB=mix(.16,.25,elev)*(1-ov*.2)+bliz*.22
+ let pm=clamp((curTime-11.5)/3,0,1)
+ let sunLow=[mix(3.9,4.2,pm),mix(1.28,1.02,pm),mix(.68,.24,pm)],sunHigh=[2.55,2.28,1.92]
+ let ePow=Math.pow(elev,.58)
+ let sR=mix(sunLow[0],sunHigh[0],ePow)*(1-ov*.78)
+ let sG=mix(sunLow[1],sunHigh[1],ePow)*(1-ov*.78)
+ let sB=mix(sunLow[2],sunHigh[2],ePow)*(1-ov*.76)
+ let zDay=[.075,.21,.46],zLow=[mix(.13,.06,pm),mix(.10,.07,pm),mix(.27,.21,pm)],zStorm=[.16,.20,.25],zBliz=[.30,.36,.44]
+ let hDay=[.64,.82,1.02],hLow=[mix(1.18,1.32,pm),mix(.46,.38,pm),mix(.38,.14,pm)],hStorm=[.27,.33,.39],hBliz=[.52,.59,.68]
+ let zR=mix(mix(zLow[0],zDay[0],Math.pow(elev,.52)),mix(zStorm[0],zBliz[0],bliz),ov)
+ let zG=mix(mix(zLow[1],zDay[1],Math.pow(elev,.52)),mix(zStorm[1],zBliz[1],bliz),ov)
+ let zB=mix(mix(zLow[2],zDay[2],Math.pow(elev,.52)),mix(zStorm[2],zBliz[2],bliz),ov)
+ let hR=mix(mix(hLow[0],hDay[0],Math.pow(elev,.62)),mix(hStorm[0],hBliz[0],bliz),ov)
+ let hG=mix(mix(hLow[1],hDay[1],Math.pow(elev,.62)),mix(hStorm[1],hBliz[1],bliz),ov)
+ let hB=mix(mix(hLow[2],hDay[2],Math.pow(elev,.62)),mix(hStorm[2],hBliz[2],bliz),ov)
+ let fR=mix(hR*.64+.04,mix(.24,.56,bliz),ov*.65)
+ let fG=mix(hG*.68+.04,mix(.29,.63,bliz),ov*.65)
+ let fB=mix(hB*.76+.06,mix(.35,.72,bliz),ov*.65)
+ let aR=mix(mix(.12,.14,pm),.17,elev)*(1-ov*.3)+bliz*.14
+ let aG=mix(mix(.10,.09,pm),.21,elev)*(1-ov*.25)+bliz*.17
+ let aB=mix(mix(.17,.14,pm),.25,elev)*(1-ov*.2)+bliz*.22
  // Pack into Uniforms buffer (UB[16..51])
  UB[16]=sx;UB[17]=sy;UB[18]=sz;UB[19]=elev
  UB[23]=curWx.exp
@@ -88,7 +90,7 @@ function updateAtmosphere(dt){
  UB[36]=fR;UB[37]=fG;UB[38]=fB;UB[39]=curWx.mist
  UB[40]=aR;UB[41]=aG;UB[42]=aB;UB[43]=curWx.snowCov
  UB[44]=curWx.rain;UB[45]=curWx.snow;UB[46]=curWx.wind;UB[47]=curWx.shafts
- UB[48]=ov;UB[49]=low;UB[50]=0;UB[51]=wxIdx
+ UB[48]=ov;UB[49]=low;UB[50]=low*(1-ov*.85);UB[51]=mix(.32,.95,low)
 }
 function buffer(a,usage){
  let b=dev.createBuffer({size:a.byteLength,usage:usage|B.COPY_DST});dev.queue.writeBuffer(b,0,a);return b
@@ -358,7 +360,6 @@ function controls(){
  $('quality').value=LV;$('quality').onchange=e=>changeLevel(+e.target.value)
  if($('weather')){$('weather').value='0';$('weather').onchange=e=>setWeather(+e.target.value)}
  if($('time')){$('time').oninput=e=>setTimeOfDay(+e.target.value,true)}
- if($('wxBtn')){$('wxBtn').onclick=()=>setWeather(wxIdx+1)}
  $('enter').onclick=()=>{
  if(!ready)return
  paused=false;menu.hidden=true;canvas.classList.remove('soft')
@@ -392,7 +393,7 @@ function controls(){
  }
  canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId===left){left=-1;F[11]=F[12]=0}if(e.pointerId===right)right=-1}
  $('views').onchange=e=>pose(+e.target.value);$('pause').onclick=pause;$('sound').onclick=mute
- setInterval(()=>{if(show&&!bench)$('hud').textContent=adapterName+'  •  '+W+' × '+H+'  •  '+ms.toFixed(2)+' ms  •  '+Math.round(1000/dtAvg)+' fps  •  '+PRESETS[wxIdx].name+' '+formatTime(curTime)},350)
+ setInterval(()=>{if(show&&!bench)$('hud').textContent=adapterName+'  •  '+W+' × '+H+'  •  '+ms.toFixed(2)+' ms  •  '+Math.round(1000/dtAvg)+' fps  •  '+PRESETS[wxIdx].name+' '+formatTime(targetTime)},350)
 }
 async function start(){
  if(!navigator.gpu)throw Error('This browser needs WebGPU.')

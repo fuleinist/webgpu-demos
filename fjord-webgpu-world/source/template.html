@@ -9,27 +9,31 @@
 body{margin:0;background:#102128;color:#fff;font:15px system-ui;overflow:hidden;touch-action:none}
 canvas,main{position:fixed;inset:0;width:100%;height:100%}
 .soft{filter:blur(5px);transform:scale(1.03)}
-main{background:linear-gradient(90deg,#071a21db,transparent),#10202822;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8vw}
+main{background:linear-gradient(90deg,#071a21db,transparent),#10202822;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8vw;z-index:1}
 [hidden]{display:none!important}
 h1{font:normal clamp(70px,10vw,150px)/1 Georgia,serif;letter-spacing:-.055em;margin:16px 0 10px}
 small{letter-spacing:.29em;font-size:11px;text-transform:uppercase;color:#e7debc}
 p{line-height:1.9;color:#dae3e5;margin:16px 0 24px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
-.wxbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border:1px solid #ffffff38;border-radius:4px;background:#0b1a22b8;backdrop-filter:blur(6px)}
-.wxbar label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#e7debc;display:flex;align-items:center;gap:8px}
-.wxbar input[type=range]{width:140px;accent-color:#f6eedc;cursor:pointer}
-#timeVal{min-width:44px;font-variant-numeric:tabular-nums;color:#fff;letter-spacing:.04em}
 button,select{padding:14px 22px;font:inherit;border:1px solid #ffffff65;border-radius:4px;color:inherit;background:#11232cc4;cursor:pointer}
-.wxbar select{padding:8px 14px;font-size:14px}
 button:hover,select:hover{border-color:white}
 #enter{background:#f6eedc;color:#182a30}
 #enter:disabled{opacity:.5}
 #state{margin-top:12px}
-aside,pre{position:fixed;top:12px;left:14px}
-pre{background:#102128b5;padding:10px;pointer-events:none;max-width:96vw;white-space:pre-wrap}
-#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0b1a22cc;border:1px solid #ffffff45;border-radius:4px;padding:9px 18px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#f6eedc;pointer-events:none;backdrop-filter:blur(6px)}
-aside,.touch{display:none}
-@media(pointer:coarse){aside,.touch{display:block}.desk{display:none}#views{display:inline-block}select{padding:12px 7px}aside button{padding:9px 12px}.wxbar input[type=range]{width:110px}}
+aside{position:fixed;top:10px;left:12px;right:12px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;pointer-events:none}
+aside>*{pointer-events:auto}
+aside button,aside select{padding:8px 12px;font-size:13px;background:#0b1a22cc;backdrop-filter:blur(6px)}
+.wxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 10px;border:1px solid #ffffff45;border-radius:4px;background:#0b1a22cc;backdrop-filter:blur(6px)}
+.wxbar select{padding:4px 8px;border:0;background:#0b1a22;color:#fff}
+.wxbar select option{background:#0b1a22;color:#fff}
+.wxbar label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e7debc;display:flex;align-items:center;gap:6px}
+.wxbar input[type=range]{width:104px;accent-color:#f6eedc;cursor:pointer;margin:0}
+#timeVal{min-width:40px;font-variant-numeric:tabular-nums;color:#fff;font-size:13px}
+pre{position:fixed;top:58px;left:12px;z-index:2;background:#102128b5;padding:10px;pointer-events:none;max-width:calc(100vw - 24px);white-space:pre-wrap;margin:0}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:3;background:#0b1a22cc;border:1px solid #ffffff45;border-radius:4px;padding:9px 18px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#f6eedc;pointer-events:none;backdrop-filter:blur(6px)}
+.touch{display:none}
+@media(pointer:coarse){.touch{display:block}.desk{display:none}#views{display:inline-block}select{padding:12px 7px}aside button{padding:7px 10px}.wxbar input[type=range]{width:84px}}
+@media(max-width:560px){aside{top:8px;left:8px;right:8px;gap:6px}.wxbar input[type=range]{width:80px}pre{top:96px}}
 @media(max-height:500px){h1{font-size:56px}p{margin:6px 0 12px}main{padding:6vw}}
 </style>
 </head>
@@ -42,13 +46,16 @@ aside,.touch{display:none}
 <p class="desk">Move with WASD. Look with the mouse. Use Q and E for height.<br>1–6 &nbsp; Views &nbsp; · &nbsp; T &nbsp; Weather &nbsp; · &nbsp; [ / ] &nbsp; Time &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; H &nbsp; Stats &nbsp; · &nbsp; Esc &nbsp; Menu</p>
 <p class="touch">Drag left to move. Drag right to look.</p>
 <div class="row"><button id="enter" disabled>Explore fjord</button><select id="quality" aria-label="Quality"><option value="0">High</option><option value="1">Medium</option><option value="2">Low</option></select><select id="views" class="touch" aria-label="View"><option value="0">Crossing</option><option value="1">Timber walk</option><option value="2">West falls</option><option value="3">East falls</option><option value="4">The sound</option><option value="5">High pass</option></select></div>
-<div class="wxbar">
-<label>Weather <select id="weather" aria-label="Weather"><option value="0">Clear Alpine</option><option value="1">Sunrise</option><option value="2">Sunset</option><option value="3">Fjord Mist</option><option value="4">Rain</option><option value="5">Blizzard</option></select></label>
-<label>Time <input id="time" type="range" min="5" max="21" step="0.05" value="15.5" aria-label="Time of day"><span id="timeVal">15:30</span></label>
-</div>
 <span id="state">Forming the valley…</span>
 </main>
-<aside><button id="pause">Menu</button> <button id="sound">Sound on</button> <button id="wxBtn">Weather</button></aside>
+<aside id="bar">
+<button id="pause">Menu</button>
+<button id="sound">Sound on</button>
+<div class="wxbar">
+<select id="weather" aria-label="Weather"><option value="0">Clear Alpine</option><option value="1">Sunrise</option><option value="2">Sunset</option><option value="3">Fjord Mist</option><option value="4">Rain</option><option value="5">Blizzard</option></select>
+<label><input id="time" type="range" min="5" max="21" step="0.05" value="15.5" aria-label="Time of day"><span id="timeVal">15:30</span></label>
+</div>
+</aside>
 <pre id="hud" hidden></pre>
 <div id="toast" hidden></div>
 <script>/*APP*/</script>

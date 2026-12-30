@@ -114,16 +114,16 @@ fn sky(v:vec3f)->vec3f{
  let l=U.sun.xyz;
  let mu=max(0.,dot(v,l));
  let h=max(v.y,.0001);
- let lowSun=clamp(1.-U.sun.y*2.1,0.,1.);
+ let lowSun=U.grade.y;
  let overcast=U.grade.x;
  let zenMix=pow(h,mix(.44,.62,overcast));
  var skyCol=mix(U.skyHor.rgb,U.skyZen.rgb,zenMix);
- let horizBand=exp(-h*mix(7.5,3.8,lowSun));
- let sunGlow=pow(max(mu,.0001),mix(4.,2.2,lowSun))*horizBand*(1.-overcast*.78);
- skyCol+=U.sunCol.rgb*sunGlow*mix(.14,.42,lowSun);
+ let horizBand=exp(-h*mix(7.5,3.4,lowSun));
+ let sunGlow=pow(max(mu,.0001),mix(4.,2.0,lowSun))*horizBand*(1.-overcast*.78);
+ skyCol+=U.sunCol.rgb*sunGlow*mix(.14,.46,lowSun);
  let g=.80;
  let hg=(1.-g*g)/pow(max(.001,1.+g*g-2.*mu*g),1.5);
- let mieCol=mix(vec3f(1.,.86,.68),U.sunCol.rgb*.75,.65);
+ let mieCol=mix(vec3f(1.,.86,.68),U.sunCol.rgb*.78,.72);
  let sunVis=1.-overcast*.92;
  let windOff=U.cam.w*(.00055+.00075*U.wx.z);
  let uv=v.xz/(h+.072)*.092+vec2f(windOff,.51+windOff*.28);
@@ -138,14 +138,14 @@ fn sky(v:vec3f)->vec3f{
  let cTowardSun=cloud(uv+sunStep);
  let thickness=clamp((cTowardSun-c)*2.8+.5,0.,1.);
  let beer=exp(-thickness*mix(1.1,2.4,overcast));
- let cloudDark=mix(U.skyHor.rgb*.52,U.fogCol.rgb*.62,overcast);
- let cloudLit=mix(vec3f(1.08,1.08,1.07),U.sunCol.rgb*.85+vec3f(.32,.28,.26),lowSun*.78)*(1.-overcast*.46);
- let silver=pow(max(mu,.0001),6.)*(1.-thickness*.7)*mix(.32,.75,lowSun)*(1.-overcast*.7);
- let cloudCol=mix(cloudDark,cloudLit,beer)+U.sunCol.rgb*silver*.35;
+ let cloudDark=mix(U.skyHor.rgb*.48,U.fogCol.rgb*.62,overcast);
+ let cloudLit=mix(vec3f(1.06,1.06,1.05),U.sunCol.rgb*.82+vec3f(.24,.18,.16),lowSun*.84)*(1.-overcast*.46);
+ let silver=pow(max(mu,.0001),5.5)*(1.-thickness*.7)*U.grade.w*(1.-overcast*.7);
+ let cloudCol=mix(cloudDark,cloudLit,beer)+U.sunCol.rgb*silver*.38;
  var col=mix(skyCol,cloudCol,cloudA);
  let discMask=(1.-cloudA*.86)*sunVis;
  col+=mieCol*(.016*hg*sunVis*(1.-cloudA*.55)+2.8*smoothstep(.99985,.99998,mu)*discMask);
- col=mix(col,U.fogCol.rgb,exp(-h*mix(18.,7.,clamp(U.skyHor.w*.45,0.,1.)))*mix(.35,.85,overcast));
+ col=mix(col,U.fogCol.rgb,exp(-h*mix(18.,7.,clamp(U.skyHor.w*.45,0.,1.)))*mix(.30,.85,overcast));
  return col;
 }
 fn fog(col:vec3f,p:vec3f,v:vec3f,d:f32)->vec3f{
@@ -155,9 +155,9 @@ fn fog(col:vec3f,p:vec3f,v:vec3f,d:f32)->vec3f{
  let dy=max(.01,abs(p.y-abs(U.cam.y)));
  let low=exp(-.082*h)*(1.-exp(-.082*dy))/(dy*.082);
  let t=exp(-(m+r*.30)*(.020+low*.078*U.fogCol.w)*d);
- let s=pow(max(.0001,dot(U.sun.xyz,v)),mix(6.,4.,U.grade.y))*(1.-U.grade.x*.82);
- let nearFog=mix(U.fogCol.rgb*.58,U.fogCol.rgb,smoothstep(45.,520.,d));
- let inscatter=nearFog+U.sunCol.rgb*.24*s;
+ let s=pow(max(.0001,dot(U.sun.xyz,v)),mix(6.,3.6,U.grade.y))*(1.-U.grade.x*.82);
+ let nearFog=mix(U.fogCol.rgb*.56,U.fogCol.rgb,smoothstep(45.,520.,d));
+ let inscatter=nearFog+U.sunCol.rgb*.28*s;
  return col*t+(1.-t)*inscatter;
 }
 fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,sunShad:f32)->vec3f{
@@ -186,7 +186,9 @@ fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,s
  let refDir=reflect(v,n);
  let envCol=mix(U.ambCol.rgb*.8,mix(U.skyHor.rgb,U.skyZen.rgb,clamp(refDir.y*.8+.2,0.,1.)),smoothstep(-.15,.55,refDir.y));
  let specIBL=envCol*envF*mix(.52,.10,r)*(1.-U.grade.x*.25);
- let aoCol=mix(vec3f(occ*occ),albedo*occ*1.35+.12*vec3f(occ),clamp(1.-occ,0.,1.)*.35);
+ // Energy-conserving Jimenez-style multi-bounce cavity AO: equals 1.0 at occ=1, tints crevices without squaring albedo
+ let aoVis=occ*mix(.55,1.,occ);
+ let aoCol=vec3f(aoVis)+albedo*(1.-aoVis)*aoVis*.75;
  let indirect=albedo*(1.-metal)*(hemi+bounce)*aoCol+specIBL*occ;
  return direct+indirect;
 }
@@ -645,9 +647,11 @@ struct WPart{@builtin(position) pos:vec4f,@location(0) uv:vec2f,@location(1) a:f
 fn whash(n:f32)->f32{return fract(sin(n*127.1+311.7)*43758.5453123);}
 @vertex fn vs(@builtin(vertex_index) id:u32,@builtin(instance_index) inst:u32)->WPart{
  let uv=vec2f(select(-1.,1.,id==1u||id==2u||id==4u),select(-1.,1.,id==2u||id>=4u));
- let fi=f32(inst);
- let isSnow=U.wx.y>=U.wx.x;
- let amt=max(U.wx.x,U.wx.y);
+ // Dedicated even/odd instance pools allow smooth pop-free Rain <-> Blizzard crossfades
+ let isSnow=(inst&1u)==1u;
+ let amt=select(U.wx.x,U.wx.y,isSnow);
+ if(amt<.005){return WPart(vec4f(2.,2.,2.,1.),uv,0.,0.);}
+ let fi=f32(inst>>1u);
  let box=vec3f(44.,26.,44.);
  let seed=vec3f(whash(fi+.13),whash(fi*1.71+19.3),whash(fi*2.39+47.1));
  let t=U.cam.w;
@@ -723,7 +727,7 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  let shafts=a.xy/a.z*smoothstep(22.,120.,z);
  var c=textureLoad(hdr,vec2i(i.p.xy),0).rgb;
  let b=textureSample(bloom,samp,i.uv).rgb;
- let bloomAmt=mix(.016,.032,U.grade.y);
+ let bloomAmt=mix(.016,.030,U.grade.y);
  c=mix(c,b,bloomAmt)+b*.006;
  let mistCol=mix(U.fogCol.rgb*.78,U.skyHor.rgb*.62,.35);
  c=mix(c,mistCol,clamp(shafts.y,0.,.82))+U.sunCol.rgb*.48*shafts.x;
@@ -731,7 +735,8 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
  c=mix(c,c*c*(3.-2.*c),.095);
  let y=dot(c,vec3f(.2126,.7152,.0722));
- c=mix(c,vec3f(y),.18*smoothstep(.72,1.,y));
+ c=clamp(mix(vec3f(y),c,1.+U.grade.z*.24),vec3f(0.),vec3f(1.));
+ c=mix(c,vec3f(y),.14*smoothstep(.76,1.,y)*(1.-U.grade.z*.55));
  c=pow(c,vec3f(1./2.2))+(ign(i.p.xy)+ign(i.p.xy+37.)-1.)/255.;
  return vec4f(c,1.);
 }`

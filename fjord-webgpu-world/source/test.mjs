@@ -20,6 +20,10 @@ await p.click('#enter')
 for(let i=1;i<=6&&!errs;i++){
  await p.keyboard.press('Digit'+i);await p.waitForTimeout(350);await p.screenshot({path:'verify_out/check'+i+'.png'})
 }
+for(let w=0;w<6&&!errs;w++){
+ await p.selectOption('#weather',String(w));await p.waitForTimeout(300)
+}
+await p.keyboard.press('BracketLeft');await p.keyboard.press('BracketRight');await p.keyboard.press('KeyT')
 await p.keyboard.press('h');await p.keyboard.press('m');await p.waitForTimeout(550)
 console.log(await p.locator('#hud').textContent(),await p.locator('#sound').textContent())
 await p.keyboard.press('Escape');await p.waitForTimeout(200);console.log('menu',await p.locator('#menu').isVisible())

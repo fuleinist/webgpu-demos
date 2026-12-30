@@ -24,10 +24,19 @@ try{
  assert.equal(await level(),'1');console.log('switch and crash recovery passed')
  }
  await p.click('#enter');await p.waitForTimeout(300)
+ assert(await p.locator('#weather').isVisible())
+ assert(await p.locator('#time').isVisible())
+ await p.selectOption('#weather','1');await p.waitForTimeout(200)
+ assert.equal(await p.locator('#weather').inputValue(),'1')
+ await p.locator('#time').fill('19.5');await p.locator('#time').dispatchEvent('input')
+ assert.equal(await p.locator('#timeVal').textContent(),'19:30')
+ await p.selectOption('#weather','4');await p.waitForTimeout(200)
+ assert.equal(await p.locator('#timeVal').textContent(),'19:30')
  if(!touch){
  console.log('pointer lock',await p.evaluate(()=>!!document.pointerLockElement))
  await p.keyboard.press('Digit2');await p.keyboard.down('w')
  await p.waitForTimeout(1900);await p.keyboard.up('w')
+ await p.keyboard.press('KeyT');await p.keyboard.press('BracketLeft')
  }else{
  const c=await p.context().newCDPSession(p)
  for(const [type,points] of [['touchStart',[{x:110,y:220}]],['touchMove',[{x:115,y:137}]],['touchEnd',[]]]){
@@ -40,7 +49,7 @@ try{
  await p.screenshot({path:'verify_out/'+(touch?'touch':'walking')+'.png'})
  if(touch)await p.tap('#pause');else await p.keyboard.press('Escape')
  await p.waitForSelector('#menu');assert.deepEqual(errors,[])
- console.log(touch?'touch':'keyboard','controls, menu, offline OK')
+ console.log(touch?'touch':'keyboard','controls, weather, menu, offline OK')
  await p.close()
  }
 }finally{await browser.close()}
