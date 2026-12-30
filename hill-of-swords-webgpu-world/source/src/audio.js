@@ -18,7 +18,6 @@ function audioStart(){
  return {f:f.frequency,g:g.gain,q:f.Q}
  }
  const wind=band(210,.84),wash=band(112,1.5),air=band(1410,1.1)
-  const whistle=band(460,18)
  function tone(freq){
   let voice=ac.createOscillator(),g=ac.createGain()
   voice.frequency.value=freq;g.gain.value=0;voice.connect(g);g.connect(master);g.connect(send);voice.start()
@@ -33,7 +32,6 @@ function audioStart(){
     wind.g.setTargetAtTime(.10+.21*gust+.002*y+.007*speed,t,.21)
     air.g.setTargetAtTime((night?.009:.021)+.045*gust+.004*speed,t,.4)
     wash.g.setTargetAtTime(.2+.25*gust,t,.4)
-    whistle.g.setTargetAtTime(.29*gust*exp(-.18*hypot(F[0]+4.4,y-8,F[2])),t,.16)
     if(!night&&t>call){
    call=t+5+rand()*10
    for(let i=0;i<3;i++){

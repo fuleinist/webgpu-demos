@@ -1,75 +1,123 @@
 # Hill of Swords verification
 
-Chromium used the **NVIDIA GeForce RTX 3090** through ANGLE D3D11.
-The browser exposed `nvidia ampere` to WebGPU. The preload read the adapter name from Chromium.
-All profiles ran on this GPU. The laptop and mobile profiles emulate viewports and quality settings.
-They do not measure power, memory limits, drivers or frame times on physical laptops or phones.
+Chromium used an **NVIDIA GeForce RTX 3090** through ANGLE D3D11 on 31 December 2026.
+The preload read the device name from Chromium. WebGPU reported `nvidia ampere`.
+The laptop and mobile profiles emulate viewports, input and quality on that GPU.
+These measurements cannot predict frame times, memory use or battery life on physical laptops and phones.
+
+## Results
+
+GPU timestamps cover the main pass through the final composite. RAF measures browser frame pacing.
+The fixed tour lasts 60 seconds. The mobile runner samples only part of it.
+
+| Pass | Season | Profile | Tier | Viewport | Seconds | Frames | Mean ms | p99 ms | Peak ms | RAF fps |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Summer | Desktop | High | 2560×1440 | 60.0 | 3608 | 4.662 | 9.478 | 12.586 | 60.0 |
+| 1 | Summer | Laptop | Medium | 1920×1080 | 60.0 | 3611 | 3.266 | 9.713 | 16.788 | 60.0 |
+| 1 | Summer | Mobile | Low | 844×390 | 38.9 | 2333 | 3.343 | 12.353 | 17.070 | 60.0 |
+| 1 | Winter | Desktop | High | 2560×1440 | 60.0 | 3614 | 3.563 | 9.672 | 15.587 | 60.0 |
+| 2 | Summer | Desktop | High | 2560×1440 | 60.0 | 3609 | 4.341 | 9.550 | **18.587** | 60.0 |
+| 2 repeat | Summer | Desktop | High | 2560×1440 | 60.0 | 3602 | 4.564 | 9.684 | 16.069 | 60.0 |
+| 2 | Summer | Laptop | Medium | 1920×1080 | 60.0 | 3606 | 2.987 | 8.613 | 16.329 | 60.0 |
+| 2 | Summer | Mobile | Low | 844×390 | 39.4 | 2365 | 3.163 | 11.277 | 20.454 | 60.0 |
+| 2 | Winter | Desktop | High | 2560×1440 | 60.0 | 3605 | 3.596 | 7.468 | 9.737 | 60.0 |
 
 ## Gates
 
-The runner measures GPU time from the main pass to the final composite. RAF measures browser frame pacing.
-The desktop gate limits the mean to 11 ms and the peak to 16.7 ms.
-The laptop gate limits the mean to 16.7 ms and p99 to 20 ms.
-The mobile gate requires at least 30 fps and a mean of at most 33.3 ms without a memory failure.
-The runner also lists peak targets of 22 ms for laptop and 50 ms for mobile.
-
-| Round | Profile | Tier | Pixels | Seconds | Samples | Mean ms | p99 ms | Peak ms | RAF fps |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Desktop | High | 2560×1440 | 60 | 3613 | 4.893 | 5.921 | 11.514 | 60.0 |
-| 1 | Laptop | Medium | 1920×1080 | 60 | 3601 | 3.777 | 8.028 | 14.708 | 60.0 |
-| 1 | Mobile | Low | 844×390 | 38.8 | 2326 | 3.565 | 5.242 | 6.587 | 60.0 |
-| 2 | Desktop | High | 2560×1440 | 60 | 3612 | 4.389 | 8.200 | 16.475 | 60.0 |
-| 2 | Laptop | Medium | 1920×1080 | 60 | 3610 | 3.249 | 10.595 | 16.626 | 60.0 |
-| 2 | Mobile | Low | 844×390 | 38.9 | 2334 | 3.291 | 12.458 | 16.985 | 60.0 |
-
-All six runs met the numeric gates. No run required a retry.
-Each profile captured all six poses and six tour samples in each round.
-The reports show zero page errors, zero WGSL errors and zero WebGPU validation warnings.
-The audit found no black frames. Final mean luminance ranged from 89 to 137 across the profiles.
-
-The mobile runner stops before the full 60-second tour ends. It uses a device pixel ratio of 2.
-The mobile screenshots measure 1688×780. The benchmark fixes the canvas at 844×390.
-
-## Visual review
-
-The same isolated reviewer inspected the reference, six 1600×900 JPEGs and the 1440×1080 strip.
-The reviewer saw no code or performance logs. Each strip shows the poses first and the tour samples last.
-
-| Pass | Critical | Major | Minor | Verdict |
+| Profile | Mean limit | p99 limit | Peak limit | Minimum RAF |
 | --- | --- | --- | --- | --- |
-| 1 | 0 | 3 | 2 | Fail |
-| 2 | 0 | 0 | 2 | Pass |
+| Desktop | 11 ms | — | 16.7 ms | 59.5 fps |
+| Laptop | 16.7 ms | 20 ms | 22 ms | 59.5 fps |
+| Mobile | 33.3 ms | — | 50 ms | 30 fps |
 
-The first pass found three major issues.
+The desktop repeat and both emulated profiles passed. The first desktop peak in pass 2 exceeded its limit.
+The checks require a named hardware GPU and nonzero samples at the requested resolution and tier.
+The runner recorded zero page errors, WGSL errors and WebGPU validation warnings.
+No run reported device loss or a memory failure.
 
-1. The side slopes hid the foothills. The clouds lacked pink openings. I lowered the shoulders and added horizontal breaks in the clouds.
-2. The grass looked like straw over bare dirt. I tapered the blades, increased coverage and added green lower growth.
-3. The mountains looked flat. The hill ended in a dark arc. I added rolling spurs, slope lighting and cooler haze.
+## Scene and controls
 
-The reviewer also found overlaps behind the standard and repeated details on the weapons and tower.
-I shortened markers behind the cloth and varied the tears, pommels, steel finish and masonry joints.
-The first build and its evidence remain in `.tmp/snapshot_v1/`.
+- The field test builds the mesh on level ground. It checks the buried tip, 0.70 m width and 2.85 m height.
+- The mesh must exclude the former material IDs 12–14. The bundle audit checks the menu, scene code and sound.
+- The generator checks clearance at six poses and 600 tour samples. The camera path keeps the original eye at second 36.
+- Pose 3 now looks through the sword field. Pose 4 shows the Dragon Slayer. The other four cameras keep their original coordinates.
+- Summer (`summer`) and Golden hour (`golden`) start on first visit.
+- Winter (`winter`) also supports Dawn (`dawn`), Noon (`noon`), Dusk (`dusk`) and Night (`night`).
+- The tests check T, V, both menus, the HUD, saved choices, URL overrides and invalid values.
+- The tests compare camera coordinates before and after a season change at all six poses.
+- The offline tests cover keyboard and touch movement, quality, load recovery, tour, audio, HUD and menu controls.
 
-## Residuals
+## Evidence
 
-- Poses 2 and 3 show a few bright triangular seed heads that appear separate from their stems.
-- Poses 1 and 4 still show similar faceted pommels and regular bright joints on the tower.
-- The comparison uses a landscape camera with an estimated lens. The painting and the 16:9 captures have different aspect ratios.
-- The grass uses more green and gold than the painted coral slope. The foreground is a little darker.
-- Still images can show aliasing. They cannot exclude shimmer between samples.
+All 56 frames passed. The desktop captures use High at 2560×1440. Each season has six fixed views, six tour frames and four alternate hours.
+The other two profiles each have six views and six tour frames. Mobile uses a pixel ratio of two.
+For each frame, the audit requires mean luminance of at least 5 and standard deviation of at least 4 on a 0–255 scale.
+In each Winter pose, bright neutral or blue pixels below 55% of the image height must cover more than 12% of the frame.
+The gallery includes 18 JPEGs at 1600×900 and two contact sheets at 1440×1080.
+Winter Dawn and Noon remain in the local evidence.
 
-Pillow measured matching regions as fractions of the full frame. The values give mean sRGB bytes.
+## Isolated visual review
 
-| Region | Painting | Final pose 1 |
-| --- | --- | --- |
-| Upper sky | 170.55, 123.80, 149.88 | 194.4, 135.6, 142.8 |
-| Cloud band | 166.60, 139.16, 158.86 | 185.8, 132.9, 144.1 |
-| Middle slope | 124.71, 104.05, 126.41 | 103.0, 96.8, 98.7 |
-| Foreground | 38.00, 66.51, 98.93 | 38.5, 59.2, 86.6 |
+The reviewer used only references and images. Each pass used a fresh reviewer without access to source, logs or earlier findings.
+
+**Pass 1 failed** with zero Critical, one Major and two Minor findings.
+Winter showed a hard shadow boundary, repeated lines and weak contact shading.
+This affected views 1, 2 and 6, tour samples 1 and 4–6, Dusk and Night.
+The revised shader blends light by slope, keeps drift detail in shade and filters shadows from objects.
+A generated contact map darkens the snow around weapons and exposed rocks.
+Minor findings concerned distant frosted steel and bright seed heads in Summer.
+
+**Pass 2 passed** with zero Critical, zero Major and four Minor findings.
+The reviewer saw no remnants of the removed scenery in either season.
+The Dragon Slayer stands alone in view 1. View 4 shows its chipped iron blade, wrapped grip and collar.
+View 3 retains the sword field. Summer shows warm grass above cool shadows.
+Winter shows white drifts, snow on iron and rocks, dense angled snowfall and heavier fog.
+The tour sheets showed no obvious discontinuity.
+
+## Production
+
+Both builds generated byte-identical production HTML. The comparison returned 0.
+The offline production test recorded zero errors and zero network requests.
+All three bundles passed the external reference audit.
+
+| File | Bytes | Gzip bytes | SHA-256 |
+| --- | --- | --- | --- |
+| index.html | 51,044 | 22,421 | `b4ac8e8fc49c54b1a43375768295535002caab2a525ac8e17fadb2462ceeb31e` |
+| dev.html | 63,336 | 25,785 | `0ebdec6695084b7e16e587e91a440df428a402b5f5210d9aab615ad803631e8e` |
+| readable.html | 62,236 | 25,370 | `7223ad26b07ea0264ab4bd43aad5627d6bbac7ef3cc3027ca70b96a7aba0d39e` |
+
+<details>
+<summary>Gallery SHA-256 hashes</summary>
+
+```text
+4b6db84ddc8db8350a2ad615ecf59fb114a876644cdee15763c4499a146197f1  flythrough-strip.jpg
+5870317a88fb7c47e4acb76d5afb4ca5dc5cf303889dc21da1fbfebf5e6e08ab  hour-dawn.jpg
+d424ab4d7e4653a42221bba1b76610b6f831d7d07034ab86f504c48dc7b553ee  hour-dusk.jpg
+4bf84c748a41fc724f70ad555037da6efda00cf9cbbe76609f64478fa4516362  hour-night.jpg
+04bf3a75c90cdb6813f1d8371bfc47ce9bd285ee17523487bec78dd7efd4df13  hour-noon.jpg
+ac0d1cdaa0a309e279f46332a4604ee8bb4979fc832b308bb077dd1a80d9412a  pose_1.jpg
+4a18a6044442f5d6eb08886011c636820bbdbca50335733f62df95b345dc9928  pose_2.jpg
+a83a5c74bdbd7cf9cf25a26d801540fa477611e0eadaa9dfc04da45121997c71  pose_3.jpg
+6f53b7bcf37620a67e0a3539d28ec0d72c8528ca2e79b5e8bb4ca76dec58da10  pose_4.jpg
+d161f5471c5f5f0afd50dadb6a361fa0b624daf95f340af43f6f94ce970e2e6e  pose_5.jpg
+c4545044b4e41f6c877bf1494271bd6c2c42ca05e0fae3d415e4eaa7c6175310  pose_6.jpg
+766a0a2731a292dce781bf1a5f2db951925c77876ceb481b7391f41e24fe3f1b  winter-flythrough-strip.jpg
+dc8491edf873dca160cdd41ac32d3ae048eb44d5159596f8a0c7a80304b0f49f  winter-hour-dusk.jpg
+916a931c61477cdcef5a3acc923a30d077c1c9b9f19da859b72f6167c10f0505  winter-hour-night.jpg
+4a9b934de288272c9fda3140b6c335ca01daf571029a7fc86ce8dbc4cae2ebeb  winter_1.jpg
+4801d6f0a0d61d665913d64d7528c0b5b408ca9eb926fba24eeab130379cb36b  winter_2.jpg
+7d6f6532306d8dc3fea77f19b4a127b472ec5df6a2938488de7e6a8e3223300b  winter_3.jpg
+3915e86b8f648ace402356d4a5c5bf70c14013832d130a9635080cd87d82b541  winter_4.jpg
+8afc958a8723288b63c6107b71465453703a33191a88b16199f30fc02cad5e78  winter_5.jpg
+f41efa342e7c4a42a0a8c3528276583f436058cf0f2c9a18a20afcfdf0f29870  winter_6.jpg
+```
+
+</details>
 
 ## Reproduction
 
-Run these commands in the demo directory. Use the cached browser and the existing dependencies at the root.
+Use the cached Chromium installation and the dependency directory in the parent worktree.
+Run these commands from the demo directory with the local temporary and cache paths.
 
 ```bash
 export HOME="$PWD" MSYS_NO_PATHCONV=1
@@ -80,37 +128,26 @@ export PLAYWRIGHT_BROWSERS_PATH='C:/Users/Nasal/AppData/Local/ms-playwright'
 npm --prefix source run build:dev
 for profile in desktop-gpu laptop mobile
 do
-  dir="verify_out/$profile"
-  NODE_OPTIONS='--import=./source/angle.mjs' node skill/scripts/verify_world.mjs --html dev.html --out "$dir" --profile "$profile" > "$dir/$profile.log" 2>&1
+  NODE_OPTIONS='--import=./source/angle.mjs' node skill/scripts/verify_world.mjs --html dev.html --out "verify_out/$profile" --profile "$profile" > "verify_out/$profile/$profile.log" 2>&1
 done
 node source/hours.mjs
+npm --prefix source run build
+node source/audit.mjs verify_out/desktop-gpu verify_out/laptop verify_out/mobile
+npm --prefix source test
 npm --prefix source run build
 cp index.html .tmp/first.html
 npm --prefix source run build
 cmp .tmp/first.html index.html
-node source/audit.mjs verify_out/desktop-gpu verify_out/laptop verify_out/mobile
-npm --prefix source test
-ffmpeg -v error -y -i verify_out/desktop-gpu/pose_%d.png -vf scale=1600:-2:flags=lanczos -q:v 2 screenshots/pose_%d.jpg
-ffmpeg -v error -y -i verify_out/desktop-gpu/strip.png -q:v 2 screenshots/flythrough-strip.jpg
-for hour in dawn noon dusk night
-do
-  ffmpeg -v error -y -i "verify_out/desktop-gpu/hour-$hour.png" -vf scale=1600:-2:flags=lanczos -q:v 2 "screenshots/hour-$hour.jpg"
-done
 ```
 
-The Windows run used PowerShell equivalents for the environment, loops and redirection.
-Node compared the builds byte by byte. The audit accepts output directories as positional arguments.
-It checks the three HTML files, reads the JSON reports, checks sizes and luminance, and makes the strips.
+## Residuals
 
-## Build and controls
-
-The production build measures 47,407 bytes and 21,061 bytes with gzip at level 9.
-Two builds produced identical bytes. The SHA-256 digest is `4080871ac4631d5c5d8b83c1ffbba76c8fa5db523295c27c48e510addce82bb2`.
-
-The audit found no external references. The offline production test recorded zero errors and zero network requests.
-The controls test passed for keyboard and touch. It checked the six views, movement, tour, menu, mute and HUD.
-It checked the quality switch and simulated an interrupted load.
-The test cycled through all five hours without a reload or a change to the camera coordinates.
-It checked saved choices, all five overrides, an unknown slug and the return to the saved hour.
-The four alternate captures used pose 1 at 2560×1440 on High. The script checked that storage still held Golden hour.
-Pillow verified all eleven JPEG files. The poses and hours measure 1600×900. The strip measures 1440×1080.
+- Pass 2 reached 18.587 ms on desktop. The single repeat reached 16.069 ms. Both means stayed below 11 ms.
+- The repeat supplies the final Summer images. Local files `first.json` and `first.log` retain the initial desktop measurement.
+- The 16:9 framing differs from the painting. The original painting provides no lens data.
+- Six still samples cannot exclude brief shimmer or changes in detail between frames.
+- Winter estimates broad terrain shade from slope. The contact map approximates the amount of exposed rock.
+- Both seasons, views 1–2. Some distant hilts overlap. More horizontal separation would clarify their outlines.
+- Summer, views 3–4. Some bright seed heads look triangular. Narrower tips and stronger stems would reduce this effect.
+- Winter, view 5 and tour samples 2–3. Some sunlit blades merge with the snow. Darker exposed iron would improve separation.
+- Winter, views 1, 5–6 and Night. Long shadows form parallel lines. More softness at distance would reduce their contrast.

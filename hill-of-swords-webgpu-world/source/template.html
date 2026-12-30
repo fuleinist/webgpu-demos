@@ -34,12 +34,13 @@ pre{position:fixed;top:58px;left:12px;z-index:2;background:#102128b5;padding:10p
 <main id="menu">
 <small>In memory of the Band of the Falcon</small>
 <h1>Hill of Swords</h1>
-<p class="desk">Move with WASD. Look with the mouse. Use Q and E for height.<br>1–6 &nbsp; Views &nbsp; · &nbsp; F &nbsp; Tour &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; H &nbsp; HUD &nbsp; · &nbsp; V &nbsp; Hour &nbsp; · &nbsp; Esc &nbsp; Menu</p>
+<p class="desk">Move with WASD. Look with the mouse. Use Q and E for height.<br>1–6 &nbsp; Views &nbsp; · &nbsp; F &nbsp; Tour &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; H &nbsp; HUD &nbsp; · &nbsp; T &nbsp; Season &nbsp; · &nbsp; V &nbsp; Hour &nbsp; · &nbsp; Esc &nbsp; Menu</p>
 <p class="touch">Drag left to move. Drag right to look.</p>
 <div class="row">
+<label>Season <select id="season" disabled><option value="summer">Summer</option><option value="winter">Winter</option></select></label>
 <label>Hour Change <select id="hour" disabled><option value="golden">Golden hour</option><option value="dawn">Dawn</option><option value="noon">Noon</option><option value="dusk">Dusk</option><option value="night">Night</option></select></label>
 <select id="quality" aria-label="Quality"><option value="0">High</option><option value="1">Medium</option><option value="2">Low</option></select>
-<select id="views" aria-label="View"><option value="0">Hollow</option><option value="1">West slope</option><option value="2">Standard</option><option value="3">Summit</option><option value="4">Far ridge</option><option value="5">Above the field</option></select>
+<select id="views" aria-label="View"><option value="0">Hollow</option><option value="1">West slope</option><option value="2">Sword field</option><option value="3">Dragon Slayer</option><option value="4">Far ridge</option><option value="5">Above the field</option></select>
 </div>
 <button id="enter" disabled>Explore the hill</button>
 <span id="state">Planting the swords…</span>

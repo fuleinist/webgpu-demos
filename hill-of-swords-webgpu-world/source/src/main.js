@@ -1,7 +1,7 @@
 const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
-let terrain,hills,works,cells,instances,ambient,birdPipe,birdBG,vapourMap
+let terrain,hills,works,cells,instances,ambient,contacts,birdPipe,birdBG,vapourMap
 let uni,tex,shadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false
@@ -17,19 +17,41 @@ const lightSets=[
  [-32,7, 1.55,.28,.14, .055,.032,.14, .54,.135,.135, .11,.035,.105, .17,.081,.17, .057,.038,.10, .49,.27,.14, .69,.45,.66, .092,.63,.012,.81],
  [17,12, .16,.28,.56, .004,.008,.028, .027,.052,.102, .012,.018,.055, .021,.05,.102, .014,.027,.057, .21,.37,.45, .41,.63,.96, .053,.36,.009,.2]
 ]
+// Winter zenith, horizon, cloud, fog and ambient in linear RGB.
+const snowLight=[
+ [.29,.43,.63, .86,.73,.69, .43,.42,.52, .57,.63,.74, .39,.52,.71],
+ [.26,.38,.61, .79,.69,.67, .39,.39,.51, .55,.59,.72, .35,.46,.66],
+ [.36,.61,.87, .86,.94,1, .54,.68,.85, .68,.82,.97, .56,.69,.86],
+ [.15,.17,.34, .66,.38,.41, .28,.19,.33, .39,.34,.48, .24,.28,.47],
+ [.016,.036,.09, .11,.17,.28, .04,.067,.13, .08,.136,.23, .065,.112,.21]
+]
+function setSeason(cold){
+  winter=cold
+  $('season').value=seasons[+winter]
+  if(ready&&seasonOverride<0)storage('hillSeason',seasons[+winter])
+  updateLight()
+}
 function setHour(index){
   hour=index
   $('hour').value=hours[hour]
+  if(ready&&override<0)storage('hillHour',hours[hour])
+  updateLight()
+}
+function updateLight(){
   const c=lightSets[hour],az=c[0]*PI/180,el=c[1]*PI/180
   UB.set([sin(az)*cos(el),sin(el),-cos(az)*cos(el)],16)
   UB[23]=[1,1,.67,1,1.1][hour]
   for(let k=0;k<8;k++)UB.set(c.slice(2+3*k,5+3*k),24+k*4)
   UB.set(c.slice(26),56)
   UB[61]=hour
-  if(ready){
-    if(override<0)storage('hillHour',hours[hour])
-    bakeLight()
+  UB[62]=+winter
+  if(winter){
+    const palette=snowLight[hour]
+    for(let i=0;i<5;i++)UB.set(palette.slice(i*3,i*3+3),28+i*4)
+    for(let i=24;i<27;i++)UB[i]*=.64
+    UB[56]*=.72;UB[57]*=.55;UB[58]+=.019;UB[59]*=.38
   }
+  if(ready)bakeLight()
 }
 function buffer(a,usage){
  let b=dev.createBuffer({size:a.byteLength,usage:usage|B.COPY_DST});dev.queue.writeBuffer(b,0,a);return b
@@ -122,8 +144,8 @@ function sortCells(){
 function drawCells(p,bake){
  for(let i=0;i<(bake?256:visible);i++){
     let c=cells[bake?i:ord[i]],d=bake?0:ranges[i],lod=d>729?2:d>225?1:0
-    if(c.t)mesh(p,grass[lod],c.t,c.start)
-    if(c.s)mesh(p,stalks[lod],c.s,c.start+c.t)
+    if(!winter&&c.t)mesh(p,grass[lod],c.t,c.start)
+    if(!winter&&c.s)mesh(p,stalks[lod],c.s,c.start+c.t)
     if(c.b)mesh(p,rocks[d>300?1:0],c.b,c.start+c.t+c.s)
  }
 }
@@ -134,7 +156,7 @@ function landscape(enc){
  p.setPipeline(scenePipe);p.setBindGroup(0,sceneBG);drawCells(p,false)
  p.setPipeline(skyPipe);p.setBindGroup(0,skyBG);p.draw(3)
   if(hour!==4){p.setPipeline(birdPipe);p.setBindGroup(0,birdBG);p.draw(6,5)}
-  p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,LV===2?240:720)
+  p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,winter?(LV===2?7200:22000):(LV===2?240:720))
  p.end()
 }
 function timestampSlot(){
@@ -188,8 +210,8 @@ async function bake(){
  cloudPass=screen(sky,cloudPipe,group(cloudPipe,uni,samp,vapourMap))
  sunPass=pass(null,shadow);sunBG=group(shadowPipe,uni)
  bakeLight()
- solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient)
- sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient)
+ solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,contacts)
+ sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,contacts)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
  birdBG=group(birdPipe,uni);seedBG=group(seedPipe,uni)
 }
@@ -199,7 +221,10 @@ function bakeLight(){
  blitPass(enc,cloudPass)
  let p=enc.beginRenderPass(sunPass)
  p.setPipeline(shadowPipe);p.setBindGroup(0,sunBG)
-  p.setVertexBuffer(1,instances);mesh(p,terrain);mesh(p,works)
+  p.setVertexBuffer(1,instances)
+  // Snow uses a soft horizon from the slope. Only props cast sharp shadows.
+  if(!winter)mesh(p,terrain)
+  mesh(p,works)
   if(!LV)drawCells(p,true)
   p.end()
  dev.queue.submit([enc.finish()])
@@ -276,6 +301,8 @@ function pause(){
 }
 function look(x,y){F[3]+=x*.0025;F[4]=clamp(F[4]-y*.0025,-1.48,1.48)}
 function controls(){
+  $('season').value=seasons[+winter]
+  $('season').onchange=e=>setSeason(e.target.value==='winter')
   setHour(hour)
   $('hour').onchange=e=>setHour(hours.indexOf(e.target.value))
  $('quality').value=LV;$('quality').onchange=e=>changeLevel(+e.target.value)
@@ -292,7 +319,8 @@ function controls(){
  if(e.repeat)return
  keys[e.code]=1
  if(e.code==='Escape'&&!paused)pause()
-    if(e.code==='KeyV'&&ready)setHour((hour+1)%hours.length)
+ if(e.code==='KeyT'&&ready)setSeason(!winter)
+ if(e.code==='KeyV'&&ready)setHour((hour+1)%hours.length)
  if(e.code==='KeyM')mute()
  if(e.code==='KeyH'){$('hud').hidden=show;show=!show}
  if(e.code==='KeyF'&&!paused)tourToggle()
@@ -314,7 +342,7 @@ function controls(){
  canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId===left){left=-1;F[11]=F[12]=0}if(e.pointerId===right)right=-1}
  $('views').onchange=e=>pose(+e.target.value);$('pause').onclick=pause;$('sound').onclick=mute
  setInterval(()=>{
-  if(show&&!bench)$('hud').textContent=hourName()+'  '+adapterName+' LV '+LV+'  '+W+' x '+H+'  '+ms.toFixed(2)+' ms  '+Math.round(1000/dtAvg)+' fps  '+F[0].toFixed(1)+', '+F[1].toFixed(1)+', '+F[2].toFixed(1)
+  if(show&&!bench)$('hud').textContent=hourName()+'  '+seasonName()+'  '+adapterName+' LV '+LV+'  '+W+' x '+H+'  '+ms.toFixed(2)+' ms  '+Math.round(1000/dtAvg)+' fps  '+F[0].toFixed(1)+', '+F[1].toFixed(1)+', '+F[2].toFixed(1)
  },350)
 }
 async function start(){
@@ -336,6 +364,6 @@ async function start(){
  if(stamp){query=dev.createQuerySet({type:'timestamp',count:2})
  resolve=dev.createBuffer({size:256,usage:B.QUERY_RESOLVE|B.COPY_SRC});ring=Array.from({length:10},timestampSlot)}
  controls();pose(0);pipelines();await bake()
- ready=true;$('hour').disabled=false;$('enter').disabled=false;$('state').textContent='';requestAnimationFrame(frame)
+ ready=true;$('season').disabled=false;$('hour').disabled=false;$('enter').disabled=false;$('state').textContent='';requestAnimationFrame(frame)
  setTimeout(()=>{if(frameId)clearLoad()},15000);setInterval(()=>{if(!bench)persist()},12000)
 }

@@ -18,7 +18,7 @@ setInterval(()=>{
  let a=samples.slice(0,total).sort()
  const host=window.hostGPU
  let model=host&&host.driverVendor.toLowerCase()===adapterName.split(' ')[0].toLowerCase()?host.deviceString+' / ':''
- endText=hourName()+'  '+model+adapterName+' LV '+LV+' '+W+'x'+H+' '+(stamp?'GPU':'RAF')+' '+min(flyTime,60).toFixed(1)+' s, n='+total+', avg '+(sum/total).toFixed(3)+' ms, p99 '+a[floor(total*.99)].toFixed(3)+' ms, max '+peak.toFixed(3)+' ms, RAF '+((frameId-startFrame)/flyTime).toFixed(1)+' fps'
+ endText=hourName()+'  '+seasonName()+'  '+model+adapterName+' LV '+LV+' '+W+'x'+H+' '+(stamp?'GPU':'RAF')+' '+min(flyTime,60).toFixed(1)+' s, n='+total+', avg '+(sum/total).toFixed(3)+' ms, p99 '+a[floor(total*.99)].toFixed(3)+' ms, max '+peak.toFixed(3)+' ms, RAF '+((frameId-startFrame)/flyTime).toFixed(1)+' fps'
  $('hud').textContent=endText
  }
  if(done){bench=flying=false;console.log(endText)}

@@ -98,26 +98,27 @@ Explore Tianzi Mountain (天子山) in Zhangjiajie in Summer or Winter. Watch mi
 
 ### hill-of-swords-webgpu-world
 
-The [Hill of Swords](https://berserk.fandom.com/wiki/Hill_of_Swords) from Berserk. Swords and spears mark the graves of the fallen Band of the Falcon on a grassy crest. A stone tower stands on the summit. The default hour is Golden hour.
+The [Hill of Swords](https://berserk.fandom.com/wiki/Hill_of_Swords) from Berserk. Swords and spears mark the graves of the fallen Band of the Falcon on a grassy crest. The Dragon Slayer stands above the summit. The default hour is Golden hour and the default season is Summer.
 
 ![Swords on the hill under golden light](hill-of-swords-webgpu-world/screenshots/pose_1.jpg)
 
 - **Run** · Open [hill-of-swords-webgpu-world/index.html](hill-of-swords-webgpu-world/index.html) in Chrome or Edge with WebGPU enabled.
-- **Controls** · Use `WASD` and the mouse or drag on a touch screen. Press `1`–`6` for views or `F` for the tour. Press `V` to change the hour. Press `Esc` for the menu. Use `M` for sound and `H` for the HUD.
+- **Controls** · Use `WASD` and the mouse or drag on a touch screen. Press `1`–`6` for views or `F` for the tour. Press `V` to change the hour and `T` to change the season. Press `Esc` for the menu. Use `M` for sound and `H` for the HUD.
 - **Hour Change** · Select Golden hour, Dawn, Noon, Dusk or Night. The page saves the choice under `hillHour`. Add `?hour=dawn` to the URL to capture one hour.
+- **Season** · Select Summer or Winter. Winter covers the hill in heavy snow and adds falling snow. The page saves the choice under `hillSeason`. Add `?season=winter` or `?season=winter&hour=dusk` to the URL to capture one season.
 - **Docs** · [Project README](hill-of-swords-webgpu-world/README.md) · [WorldSpec](hill-of-swords-webgpu-world/WorldSpec.md) · [Verification report](hill-of-swords-webgpu-world/VERIFY_REPORT.md)
 - **Screenshots** · [screenshots/](hill-of-swords-webgpu-world/screenshots/)
 
 <details>
-<summary>More screenshots</summary>
+<summary>Summer at Golden hour, other hours and Winter</summary>
 
-| West slope | Field standard |
+| West slope | Sword field below the Dragon Slayer |
 |---|---|
-| ![Golden hour on the west slope](hill-of-swords-webgpu-world/screenshots/pose_2.jpg) | ![Field standard among the swords](hill-of-swords-webgpu-world/screenshots/pose_3.jpg) |
+| ![Golden hour on the west slope](hill-of-swords-webgpu-world/screenshots/pose_2.jpg) | ![Sword field below the Dragon Slayer](hill-of-swords-webgpu-world/screenshots/pose_3.jpg) |
 
-| Summit tower | Far ridge |
+| Dragon Slayer at the summit | Far ridge |
 |---|---|
-| ![Summit tower in golden light](hill-of-swords-webgpu-world/screenshots/pose_4.jpg) | ![Far ridge beyond the sword field](hill-of-swords-webgpu-world/screenshots/pose_5.jpg) |
+| ![Dragon Slayer at the summit in golden light](hill-of-swords-webgpu-world/screenshots/pose_4.jpg) | ![Far ridge beyond the sword field](hill-of-swords-webgpu-world/screenshots/pose_5.jpg) |
 
 | Above the field | Tour frames |
 |---|---|
@@ -130,6 +131,22 @@ The [Hill of Swords](https://berserk.fandom.com/wiki/Hill_of_Swords) from Berser
 | Dusk | Night |
 |---|---|
 | ![Dusk with red sidelight and violet clouds](hill-of-swords-webgpu-world/screenshots/hour-dusk.jpg) | ![Night with moonlight, stars and blue clouds](hill-of-swords-webgpu-world/screenshots/hour-night.jpg) |
+
+| Winter · Hollow | Winter · West slope |
+|---|---|
+| ![Snow over the hollow in Winter](hill-of-swords-webgpu-world/screenshots/winter_1.jpg) | ![West slope under snow in Winter](hill-of-swords-webgpu-world/screenshots/winter_2.jpg) |
+
+| Winter · Snow over the sword field | Winter · Snow on the Dragon Slayer |
+|---|---|
+| ![Snow over the sword field in Winter](hill-of-swords-webgpu-world/screenshots/winter_3.jpg) | ![Snow on the Dragon Slayer in Winter](hill-of-swords-webgpu-world/screenshots/winter_4.jpg) |
+
+| Winter · Far ridge | Winter · Above the field |
+|---|---|
+| ![Far ridge under snow in Winter](hill-of-swords-webgpu-world/screenshots/winter_5.jpg) | ![Above the sword field in Winter](hill-of-swords-webgpu-world/screenshots/winter_6.jpg) |
+
+| Winter · Tour frames | Winter · Dusk | Winter · Night |
+|---|---|---|
+| ![Six Winter tour frames](hill-of-swords-webgpu-world/screenshots/winter-flythrough-strip.jpg) | ![Winter at Dusk](hill-of-swords-webgpu-world/screenshots/winter-hour-dusk.jpg) | ![Winter at Night](hill-of-swords-webgpu-world/screenshots/winter-hour-night.jpg) |
 
 </details>
 

@@ -1,6 +1,6 @@
 # Hill of Swords
 
-The field marks the graves of the Band of the Falcon. Use a fixed landscape for all five hours.
+The field marks the graves of the Band of the Falcon. Both seasons use the same cameras and hours.
 
 ## Reference and frame
 
@@ -18,9 +18,9 @@ The last column applies the sRGB transfer function to each mean.
 | Dark pommel | 480,330,513,350 | 27.84,40.05,66.96 | .0115,.0213,.0561 |
 
 The brief used different crops. Its four estimates were 170/129/153, 164/123/138, 76/88/119 and 36/65/99.
-The tower stands at 39.5% of the width. Its base sits at 24% of the height.
+The Dragon Slayer stands at 39.5% of the width. Its base sits near 24% of the height.
 The glow sits above the crest. Three large hilts frame the lower edge.
-Long shadows extend toward the viewer. Keep the grass green and gold under coral light.
+Long shadows extend toward the viewer. In Summer, keep the grass green and gold under coral light.
 Use the same 40.61° vertical field of view at each landscape pose. The painting has no lens data.
 
 ## Geometry and layers
@@ -28,11 +28,18 @@ Use the same 40.61° vertical field of view at each landscape pose. The painting
 1. Sample the signed vertical distance to a rolling plane on a 320 × 64 × 320 grid at 0.5 m intervals.
 2. Add an elliptical bell around the summit and two lower shoulders. Lower the outer ground into a valley.
 3. Add noise at several scales. Remove isolated solids. Build the surface with Surface Nets and retain signed distances in 4³ bricks.
-4. Place a stone obelisk at (−4.4, 0) in XZ. Add a torn pennant, a cairn and a second standard.
+4. Plant the Dragon Slayer at (−4.4, 0) in XZ. Remove both former props, their bases and their collision volumes.
 5. Plant swords and spears from the blue hollow to the ridge. Vary tilt, bevels, grips, guards, broken edges and pommels.
 6. Scatter grass, seed heads and stones in 16 × 16 cells. Reserve space for the cameras and the tour.
 7. Draw distant ridges and a sky with moving bands of cloud. Add wind motion and airborne seeds.
 8. Integrate shafts at half resolution. Filter by depth. Combine six bloom levels with the scene before tone mapping and dithering.
+
+## The Dragon Slayer
+
+The iron slab rises about 2.85 m above the ground, including the grip. Its maximum width is 0.70 m.
+Cut notches into both bevels. Shape a chisel point near the ground and an angular shoulder below the collar.
+Use a dark central ridge, pitted iron faces, worn edges, a wrapped grip and a flared pommel.
+Pose 3 frames the sword field. Pose 4 shows the iron close to the camera.
 
 ## Light
 
@@ -54,9 +61,32 @@ The mask weights are 1, 0.64, 0, 0.81 and 0.2.
 
 The summit bell has radii 13.3 and 12.5 m. Its center is (−1, 0) in XZ.
 Two shoulders at (−14, 3) and (13, −2) raise the sides by 1.23 m each.
-Seed 175 controls masonry and cloth. Seed 934 controls weapons.
+Seed 934 controls the field weapons.
 Seeds 402, 913 and 914 control grass, seed heads and stones. Seed 113 controls sound.
 The generator checks the six poses and 600 samples along the tour for clearance.
+
+## Season
+
+Summer uses the table above. Winter raises the ground into drifts and hides grass and seeds in both render passes.
+Use near-white snow with blue shadows. Apply snow to exposed facets, with broken deposits on blade faces.
+Keep the direction and hue of each key. Soften the disc and widen the shadow filter.
+Replace airborne seeds with wind-driven snow. Increase fog and reduce direct light.
+
+The Winter palette uses linear RGB. The snow albedo starts at .88, .94, .99.
+Scale the key by .64, bloom by .72, shafts by .55 and the cloud mask weight by .38.
+Add .019 per metre to extinction. Keep the Summer exposure.
+The shadow filter uses nine comparison samples for objects. Snow displacement ranges from .023 to .267 m.
+Winter uses the local slope to soften the transition between sunlight and shade.
+A 2048 × 2048 map darkens snow near the bases of weapons and exposed rocks.
+High and Medium draw 22,000 flakes. Low draws 7,200.
+
+| Hour | Zenith | Horizon | Cloud | Fog | Ambient |
+| --- | --- | --- | --- | --- | --- |
+| Golden hour | .29,.43,.63 | .86,.73,.69 | .43,.42,.52 | .57,.63,.74 | .39,.52,.71 |
+| Dawn | .26,.38,.61 | .79,.69,.67 | .39,.39,.51 | .55,.59,.72 | .35,.46,.66 |
+| Noon | .36,.61,.87 | .86,.94,1 | .54,.68,.85 | .68,.82,.97 | .56,.69,.86 |
+| Dusk | .15,.17,.34 | .66,.38,.41 | .28,.19,.33 | .39,.34,.48 | .24,.28,.47 |
+| Night | .016,.036,.09 | .11,.17,.28 | .04,.067,.13 | .08,.136,.23 | .065,.112,.21 |
 
 ## Cameras
 
@@ -67,8 +97,8 @@ The closed Catmull-Rom tour uses ten equally spaced keys. Each segment takes six
 | --- | --- | --- |
 | 1 Hollow | 0,3.05,32 | 0,.42,0 |
 | 2 West slope | −17,5,12 | −3,5,1 |
-| 3 Standard | 9,6.2,11 | 4.4,6.21,6 |
-| 4 Summit | −9.7,8.7,4.6 | −3.1,8.02,0 |
+| 3 Sword field | 6.6,7.65,9.7 | −2.2,6.6,.25 |
+| 4 Dragon Slayer | −3.8,7.65,5.15 | −4,7.68,0 |
 | 5 Far ridge | 18,11,−14 | 0,5,4 |
 | 6 Above the field | 4,18,26 | −1,4.85,6 |
 
@@ -80,14 +110,14 @@ The closed Catmull-Rom tour uses ten equally spaced keys. Each segment takes six
 | 18 | 10,10,−3 | −3,6,1 |
 | 24 | 2,12,−14 | −4,6,3 |
 | 30 | −11,10,−10 | −3,6,1 |
-| 36 | Pose 4 | Pose 4 |
+| 36 | −9.7,8.7,4.6 | −4.4,7.4,0 |
 | 42 | Pose 2 | Pose 2 |
 | 48 | −15,9,22 | 0,4,6 |
 | 54 | −7,7,29 | 0,4,3 |
 
 ## Sound and quality
 
-Generate stereo wind, low gusts, grass rustle, a resonant whistle at the tower and distant bird calls.
+Generate stereo wind, low gusts, air noise and distant bird calls.
 Update gains at 10 Hz from speed, position and hour. Use a three-second convolution response.
 High, Medium and Low keep all markers. Thin scatter by factors of 1, 2 and 4.
 Use 4096, 2048 and 2048 shadow maps. Use 4, 4 and 1 samples per pixel and 34, 24 and 12 shaft samples.

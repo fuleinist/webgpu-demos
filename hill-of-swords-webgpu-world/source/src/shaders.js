@@ -154,7 +154,7 @@ fn sky(v:vec3f)->vec3f{
   let cover=smoothstep(.0,.073,h)*select(.91,.42,night);
   let trans=1.-a.a*cover;
   let glare=U.sunCol.rgb*(.009*mie+.091*exp(-r*5.));
-  let disc=select(U.sunCol.rgb*3.6,vec3f(2.,2.45,3.),night)*(1.-smoothstep(.012,.013,r));
+  let disc=select(U.sunCol.rgb*3.6,vec3f(2.,2.45,3.),night)*(1.-smoothstep(.012-.008*U.wx.z,.013+.034*U.wx.z,r));
   var c=(base+glare+disc)*trans+a.rgb*cover+U.sunCol.rgb*.0028*mie;
   if(night){
     let grid=v*380.;
@@ -163,10 +163,11 @@ fn sky(v:vec3f)->vec3f{
     c+=trans*smoothstep(.97,1.,star)*(1.-smoothstep(.04,.36,d))*smoothstep(.0,.13,h);
   }
   if(U.wx.y==0.){c=mix(c,c*vec3f(.61,.86,1.55)+vec3f(.015,.038,.093),smoothstep(.13,.73,r));}
-  return c;
+  return mix(c,base,.29*U.wx.z);
 }`
 const scene=common+light+dome+/*wgsl*/`
 @group(0) @binding(5) var ambient:texture_3d<f32>;
+@group(0) @binding(6) var contacts:texture_2d<f32>;
 struct VIn{@builtin(instance_index) k:u32,@location(0) p:vec3f,@location(1) n:vec4f,@location(2) obj:vec4f};
 struct Out{@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) @interpolate(flat) id:u32,@location(3) tint:f32};
 fn world(i:VIn)->Out{
@@ -187,11 +188,12 @@ fn world(i:VIn)->Out{
     let xz=rot*p.xz;
     p=i.obj.xyz+vec3f(xz.x,p.y*(.78+seed*.43),xz.y)*i.obj.w*(1.-smoothstep(35.*U.res.z,51.*U.res.z,dp));
     let nn=rot*norm.xz;norm=vec3f(nn.x,norm.y,nn.y);
-  }else if(id==13u){
-    let u=p.x-select(-4.4,5.,p.x>0.);
-    p.z+=u*(.12*sin(u*6.-U.cam.w*4.)+.07*cos(u*11.-U.cam.w*5.1));
-    p.y+=u*.062*sin(u*7.-U.cam.w*3.);
-    norm.x=.79*cos(u*6.-U.cam.w*4.);
+  }else if(id==1u&&U.wx.z>.5){
+    // Distort the long crests along the wind. Use the same displacement in shadowVS.
+    let a=p.z*2.7+.54*p.x+1.5*sin(.81*p.x+.53*p.z);
+    let b=1.08*p.z-.49*p.x;
+    p.y+=.145+.048*sin(a)+.074*sin(b);
+    norm=normalize(norm+vec3f(.036*cos(b)-.04*cos(a),0.,-.123*cos(a)-.08*cos(b)));
   }
   let q=p-U.cam.xyz;
   return Out(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),p,norm,id,tint);
@@ -205,9 +207,16 @@ fn stone(p:vec3f,n:vec3f)->vec4f{
  return w.x*map(p.zy)+w.y*map(p.xz)+w.z*map(p.xy);
 }
 fn pcf(p:vec3f)->f32{
- if(!PCF){return shade(p);}
+ if(!PCF&&U.wx.z<.5){return shade(p);}
  let l=lightuv(p);if(any(abs(l-.5)>vec3f(.499))){return 1.;}
  var v=0.;
+ if(U.wx.z>.5){
+   let step=1.52/vec2f(textureDimensions(shadow));
+   for(var x=-1;x<=1;x++){for(var y=-1;y<=1;y++){
+     v+=textureSampleCompareLevel(shadow,comp,l.xy+step*vec2f(f32(x),f32(y)),l.z-.00023);
+   }}
+   return v/9.;
+ }
  // Four bilinear comparison taps cover the centre and adjacent texels.
  for(var x=-1;x<=1;x+=2){for(var y=-1;y<=1;y+=2){
   v+=textureSampleCompareLevel(shadow,comp,l.xy+.75*vec2f(f32(x),f32(y))/vec2f(textureDimensions(shadow)),l.z-.00015);
@@ -228,7 +237,8 @@ fn surface(i:Out)->vec4f{
     let slope=amb*(.29+.56*normal.y)+key*.093*lit;
     let mist=clamp(1.-exp(-max(0.,d-24.)*.006)+.23*(1.-smoothstep(-5.,12.,p.y))+.18*(f.r-.5),0.,.94);
     let ridge=mix(slope*(.21+.95*f.g),blue,mist)+.21*U.skyHor.rgb*smoothstep(126.,243.,d);
-    return vec4f(ridge,1.);
+    let frost=mix(slope*(.68+.67*f.g),U.fogCol.rgb,.43+.55*mist);
+    return vec4f(mix(ridge,frost,U.wx.z),1.);
   }
   let broad=map(p.xz*.013);
   let pool=length((p.xz-vec2f(-1.,1.))*vec2f(.079,.071))+.94*(broad.x-.49)+.26*(broad.g-.58);
@@ -236,7 +246,19 @@ fn surface(i:Out)->vec4f{
   let ao=textureSampleLevel(ambient,samp,(p+vec3f(80.,17.,80.))/vec3f(160.,32.,160.),0.).r;
   let facing=max(0.,dot(normal,sun));
   var c=vec3f(0.);
-  if(id==1u||id==3u||id==4u){
+  if(id==1u&&U.wx.z>.5){
+    let ripple=map(p.xz*vec2f(.047,.19)+broad.r*.15);
+    let drift=map(p.xz*vec2f(.021,.078)+.049*ripple.r);
+    let n=normalize(normal+vec3f(drift.r-.5,0.,ripple.g-.5)*.26);
+    let vis=pcf(p+vec3f(0.,.064,0.));
+    let slope=dot(n,sun);
+    let horizon=smoothstep(-.18,.35,slope);
+    let fill=amb*(.45+.53*n.y)*(1.-(.11+.16*horizon)*(1.-vis))*(.8+.2*horizon);
+    let direct=key*(.14+.79*max(0.,slope))*(.19+.81*vis)*(.37+.63*opening)*horizon;
+    let ice=vec3f(.88,.94,.99)*(.61+.44*drift.r+.25*ripple.g+.08*ripple.b);
+    let contact=textureSampleLevel(contacts,samp,clamp(p.xz/112.+.5,vec2f(.001),vec2f(.999)),0.).r;
+    c=ice*(fill+direct)*(.77+.23*ao)*(1.-.74*contact);
+  }else if(id==1u||id==3u||id==4u){
     let blade=id!=1u;
     let vis=shade(p+vec3f(0.,.043,0.));
     let clump=map(p.xz*.11);
@@ -268,12 +290,22 @@ fn surface(i:Out)->vec4f{
     let patina=.46*s.r+.54*t.g;
     let grain=.44+.84*patina+.29*t.b;
     let rim=pow(1.-abs(dot(normal,v)),3.);
-    if(id==7u||id==12u||id==14u){
+    if(id==7u){
       let seam=smoothstep(.0,.078,s.a);
       c=(amb*(.38+.59*max(0.,normal.y))+key*facing*vis*(.23+.28*opening))*grain*ao;
-      c*=select(.63+.37*seam,.24,id==14u);
-    }else if(id==13u){
-      c=vec3f(.39,.084,.078)*(amb*1.6+key*(.068+.31*max(0.,normal.x)+.34*abs(normal.y)))*grain*(.56+.62*s.g+.23*t.g);
+      c*=.63+.37*seam;
+    }else if(id==15u||id==16u){
+      let bevel=id==16u;
+      let pit=smoothstep(.68,.91,t.b)*smoothstep(.37,.62,t.r);
+      let rust=smoothstep(.55,.78,patina);
+      let reflectY=reflect(-v,normal).y;
+      let polish=select(.22,.68,bevel);
+      let iron=mix(vec3f(.32,.39,.49),vec3f(.46,.207,.084),rust*.54);
+      let mirror=mix(amb,U.skyHor.rgb,smoothstep(-.38,.52,reflectY));
+      let gloss=pow(max(0.,dot(normal,normalize(sun+v))),58.+14.*patina);
+      c=iron*(mirror*polish+amb*.27+key*vis*(facing*.46+gloss));
+      c+=key*(.22+.78*vis)*(rim*.57+select(.0,.104+.19*facing,bevel));
+      c*=grain*(1.-.72*pit);
     }else{
       let edge=id==9u;
       let leather=id==8u||id==11u;
@@ -291,6 +323,13 @@ fn surface(i:Out)->vec4f{
       if(leather){c=(amb*.28+key*light*facing*.19)*vec3f(.97,.55,.44)*select(.71,1.35,id==11u);}
       c*=grain*ao*(.64+.32*t.g+.29*s.r+.13*t.b);
     }
+    if(U.wx.z>.5){
+      let cap=smoothstep(.025,.38,normal.y+.14*(s.g-.5));
+      let steel=id==5u||id==9u||id==15u||id==16u;
+      let frost=select(0.,smoothstep(.61,.79,patina+.04*t.b)*.46,steel);
+      let ice=vec3f(.88,.94,.99)*(amb+key*(.14+.75*facing)*vis)*(.83+.26*t.r);
+      c=mix(c,ice,max(cap,frost));
+    }
   }
   let haze=1.-exp(-U.effect.z*max(0.,d-5.)*(.18+smoothstep(26.,81.,d)));
   let air=mix(U.fogCol.rgb,vec3f(.144,.241,.37),smoothstep(22.,56.,d)*U.effect.w*.8);
@@ -302,15 +341,22 @@ struct Flake{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) al
 @vertex fn vs(@builtin(vertex_index) id:u32,@builtin(instance_index) k:u32)->Flake{
  let j=f32(k);let t=U.cam.w;
  let r=fract(vec3f(.75487766,.56984029,.41937)*j);
- let wind=vec3f(.72*t+.47*sin(j+t),-.17*t+.35*sin(t+j),.19*t+.31*cos(j+t*.62));
+ var wind=vec3f(.72*t+.47*sin(j+t),-.17*t+.35*sin(t+j),.19*t+.31*cos(j+t*.62));
+ if(U.wx.z>.5){
+   wind=vec3f(1.42*t+.46*sin(j+1.8*t)+.62*sin(.81*t),-(1.09+.78*r.x)*t+.11*sin(t+j),.32*t+.4*cos(j+t));
+ }
  let q=fract(r+(wind-U.cam.xyz)/28.+.5)*28.-14.;
  let d=length(q);let z=dot(q,U.f.xyz);
  let a=array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(-1,1),vec2f(-1,1),vec2f(1,-1),vec2f(1,1))[id];
- let xy=vec2f(dot(q,U.r.xyz),dot(q,U.u.xyz))+a*max(.006+r.y*.009,.00085*d);
- return Flake(vec4f(xy/vec2f(U.r.w,U.u.w),.1,z),a,.39*smoothstep(.42,2.,d)*(1.-smoothstep(7.,14.,d)));
+ var span=a*max(.006+r.y*.009,.00085*d);
+ if(U.wx.z>.5){
+   span=vec2f(a.x-.35*a.y,1.3*a.y)*max(.007+.016*r.z,.00093*d);
+ }
+ let xy=vec2f(dot(q,U.r.xyz),dot(q,U.u.xyz))+span;
+ return Flake(vec4f(xy/vec2f(U.r.w,U.u.w),.1,z),a,(.39+.48*U.wx.z)*smoothstep(.42,2.,d)*(1.-smoothstep(7.,14.,d)));
 }
 @fragment fn fs(i:Flake)->@location(0) vec4f{
- return vec4f(U.sunCol.rgb,i.alpha*max(0.,1.-dot(i.uv,i.uv)));
+ return vec4f(mix(U.sunCol.rgb,U.ambCol.rgb*2.6+U.sunCol.rgb*.39,U.wx.z),i.alpha*max(0.,1.-dot(i.uv,i.uv)));
 }`
 const birds=common+/*wgsl*/`
 @vertex fn vs(@builtin(vertex_index) id:u32,@builtin(instance_index) k:u32)->@builtin(position) vec4f{

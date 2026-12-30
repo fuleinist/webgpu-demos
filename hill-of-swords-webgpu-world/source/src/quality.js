@@ -13,6 +13,11 @@ function clearLoad(){storage('hillLoad',null)}
 persist();storage('hillLoad','1');addEventListener('pagehide',clearLoad)
 function changeLevel(l){LV=l;pix=det=0;persist();clearLoad();location.reload()}
 const hours=['golden','dawn','noon','dusk','night']
-const override=hours.indexOf(new URLSearchParams(location.search).get('hour'))
+const params=new URLSearchParams(location.search)
+const override=hours.indexOf(params.get('hour'))
+const seasons=['summer','winter']
+const seasonOverride=seasons.indexOf(params.get('season'))
+let winter=seasonOverride>=0?seasonOverride===1:storage('hillSeason')==='winter'
+const seasonName=()=>$('season').selectedOptions[0].text
 let hour=override>=0?override:Math.max(0,hours.indexOf(storage('hillHour')))
 const hourName=()=>$('hour').selectedOptions[0].text
