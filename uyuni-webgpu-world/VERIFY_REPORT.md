@@ -68,7 +68,7 @@ Mobile met the 33.3 ms average and 30 fps targets. The mobile verifier sampled p
   It also passed tier switching and crash recovery.
 - `source/audit.mjs` exited 1 solely because of the desktop peak. All 36 frames passed the brightness and contrast checks.
 - The lead repeated `source/test.mjs index.html` and `source/controls.mjs` on the final build. Both passed with zero errors.
-- The lead rebuilt all three HTML files and confirmed identical MD5 hashes.
+- The lead rebuilt all three HTML files and measured identical MD5 hashes.
 - FFmpeg converted the six desktop poses to 1600×900 JPEGs. It converted `verify_out/strip.png` to the 1440×1080 JPEG strip.
   FFprobe checked the dimensions of all seven files.
 
