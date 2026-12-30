@@ -75,7 +75,10 @@ const detail=noiseLib+/*wgsl*/`
 }
 `
 const common=/*wgsl*/`
-struct Uniforms {cam:vec4f,r:vec4f,u:vec4f,f:vec4f,sun:vec4f,res:vec4f};
+struct Uniforms {
+ cam:vec4f,r:vec4f,u:vec4f,f:vec4f,sun:vec4f,res:vec4f,
+ sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,fogCol:vec4f,ambCol:vec4f,wx:vec4f,grade:vec4f
+};
 @group(0) @binding(0) var<uniform> U:Uniforms;
 fn ign(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711056,.00583715))));}
 fn ray(uv:vec2f)->vec3f{return U.f.xyz+(2.*uv.x-1.)*U.r.xyz*U.r.w+(1.-2.*uv.y)*U.u.xyz*U.u.w;}
@@ -91,9 +94,10 @@ struct Screen{@builtin(position) p:vec4f,@location(0) uv:vec2f};
 `
 const waves=common+/*wgsl*/`
 @fragment fn wave(i:Screen)->@location(0) vec4f{
+ let spd=.82+U.wx.z*.38;
  var d=vec2f(0.);for(var j=0;j<10;j++){
  let k=f32(j);let v=round(vec2f(cos(2.399*k+.3),sin(2.399*k+.3))*(2.+k*1.9+k*k*.55));
- d+=normalize(v)*cos(dot(i.uv,v)*6.283185+U.cam.w*(.9+k*.57))*.072;
+ d+=normalize(v)*cos(dot(i.uv,v)*6.283185+U.cam.w*spd*(.9+k*.57))*.072;
  }return vec4f(.5+d,0.,1.);
 }`
 const light=/*wgsl*/`
@@ -105,24 +109,88 @@ fn shade(p:vec3f)->f32{
  let l=lightuv(p);return textureSampleCompareLevel(shadow,comp,l.xy,l.z-.0005);
 }
 fn map(p:vec2f)->vec4f{return textureSampleLevel(tex,samp,p,0.);}
-fn cloud(p:vec2f)->f32{return map(p).r*.62+map(p*3.72).r*.26+map(p*9.9).r*.12;}
+fn cloud(p:vec2f)->f32{return map(p).r*.58+map(p*3.72).r*.27+map(p*9.9).r*.15;}
 fn sky(v:vec3f)->vec3f{
- let mu=max(0.,dot(v,U.sun.xyz));let g=.78;
- let hg=(1.-g*g)/pow(1.+g*g-2.*mu*g,1.5);
- let h=max(v.y,0.);
- let uv=v.xz/(h+.065)*.095+vec2f(.0006*U.cam.w,.51);
- let c=cloud(uv);let a=smoothstep(.51,.73,c);
- let b=mix(vec3f(.74,.93,1.13),vec3f(.065,.22,.44),pow(h,.54));
- return mix(b,mix(vec3f(.68,.78,.89),vec3f(1.16,1.17,1.16),smoothstep(.38,.68,c+.06*mu)),a)
- +vec3f(1.,.81,.56)*(.023*hg+2.6*smoothstep(.99987,.99998,mu));
+ let l=U.sun.xyz;
+ let mu=max(0.,dot(v,l));
+ let h=max(v.y,.0001);
+ let lowSun=U.grade.y;
+ let overcast=U.grade.x;
+ let zenMix=pow(h,mix(.44,.62,overcast));
+ var skyCol=mix(U.skyHor.rgb,U.skyZen.rgb,zenMix);
+ let horizBand=exp(-h*mix(7.5,3.4,lowSun));
+ let sunGlow=pow(max(mu,.0001),mix(4.,2.0,lowSun))*horizBand*(1.-overcast*.78);
+ skyCol+=U.sunCol.rgb*sunGlow*mix(.14,.46,lowSun);
+ let g=.80;
+ let hg=(1.-g*g)/pow(max(.001,1.+g*g-2.*mu*g),1.5);
+ let mieCol=mix(vec3f(1.,.86,.68),U.sunCol.rgb*.78,.72);
+ let sunVis=1.-overcast*.92;
+ let windOff=U.cam.w*(.00055+.00075*U.wx.z);
+ let uv=v.xz/(h+.072)*.092+vec2f(windOff,.51+windOff*.28);
+ let c1=cloud(uv);
+ let c2=cloud(uv*1.85+vec2f(-windOff*.4,.23));
+ let c=c1*.68+c2*.32;
+ let cover=U.skyZen.w;
+ let cLo=mix(.64,.16,cover);
+ let cHi=mix(.84,.58,cover);
+ let cloudA=smoothstep(cLo,cHi,c)*smoothstep(.0,.12,h+.04);
+ let sunStep=l.xz/(max(l.y,.25)+.4)*.018;
+ let cTowardSun=cloud(uv+sunStep);
+ let thickness=clamp((cTowardSun-c)*2.8+.5,0.,1.);
+ let beer=exp(-thickness*mix(1.1,2.4,overcast));
+ let cloudDark=mix(U.skyHor.rgb*.48,U.fogCol.rgb*.62,overcast);
+ let cloudLit=mix(vec3f(1.06,1.06,1.05),U.sunCol.rgb*.82+vec3f(.24,.18,.16),lowSun*.84)*(1.-overcast*.46);
+ let silver=pow(max(mu,.0001),5.5)*(1.-thickness*.7)*U.grade.w*(1.-overcast*.7);
+ let cloudCol=mix(cloudDark,cloudLit,beer)+U.sunCol.rgb*silver*.38;
+ var col=mix(skyCol,cloudCol,cloudA);
+ let discMask=(1.-cloudA*.86)*sunVis;
+ col+=mieCol*(.016*hg*sunVis*(1.-cloudA*.55)+2.8*smoothstep(.99985,.99998,mu)*discMask);
+ col=mix(col,U.fogCol.rgb,exp(-h*mix(18.,7.,clamp(U.skyHor.w*.45,0.,1.)))*mix(.30,.85,overcast));
+ return col;
 }
 fn fog(col:vec3f,p:vec3f,v:vec3f,d:f32)->vec3f{
- let r=vec3f(.0058,.0135,.0331);let m=vec3f(.021);
- let h=max(0.,min(p.y,abs(U.cam.y)));let dy=max(.01,abs(p.y-abs(U.cam.y)));
- let low=exp(-.085*h)*(1.-exp(-.085*dy))/(dy*.085);
- let t=exp(-(m+r*.32)*(.022+low*.076)*d);
- let s=pow(max(0.,dot(U.sun.xyz,v)),6.);
- return col*t+(1.-t)*(mix(vec3f(.175,.264,.31),vec3f(.56,.68,.79),smoothstep(70.,610.,d))+vec3f(.58,.42,.26)*s);
+ let r=vec3f(.0052,.0128,.0315);
+ let m=vec3f(.020)*U.skyHor.w;
+ let h=max(0.,min(p.y,abs(U.cam.y)));
+ let dy=max(.01,abs(p.y-abs(U.cam.y)));
+ let low=exp(-.082*h)*(1.-exp(-.082*dy))/(dy*.082);
+ let t=exp(-(m+r*.30)*(.020+low*.078*U.fogCol.w)*d);
+ let s=pow(max(.0001,dot(U.sun.xyz,v)),mix(6.,3.6,U.grade.y))*(1.-U.grade.x*.82);
+ let nearFog=mix(U.fogCol.rgb*.56,U.fogCol.rgb,smoothstep(45.,520.,d));
+ let inscatter=nearFog+U.sunCol.rgb*.28*s;
+ return col*t+(1.-t)*inscatter;
+}
+fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,sunShad:f32)->vec3f{
+ let r=clamp(roughIn,.06,1.);
+ let a=r*r;let a2=a*a;
+ let viewDir=-v;
+ let ndl=max(0.,dot(n,l));
+ let ndv=max(.001,dot(n,viewDir));
+ let h=normalize(l+viewDir);
+ let ndh=max(0.,dot(n,h));
+ let vdh=max(0.,dot(viewDir,h));
+ let f0=mix(vec3f(.04),albedo,metal);
+ let fres=f0+(1.-f0)*pow(clamp(1.-vdh,0.,1.),5.);
+ let denom=ndh*ndh*(a2-1.)+1.;
+ let D=a2/(3.1415926*denom*denom+.0001);
+ let k=(r+1.)*(r+1.)*.125;
+ let G=(ndv/(ndv*(1.-k)+k))*(ndl/(ndl*(1.-k)+k));
+ let spec=D*G*fres/(4.*ndv*ndl+.001);
+ let kD=(1.-fres)*(1.-metal);
+ let direct=(kD*albedo/3.1415926+spec)*U.sunCol.rgb*ndl*sunShad;
+ let skyUp=clamp(.5+.5*n.y,0.,1.);
+ let hemi=mix(U.ambCol.rgb,mix(U.skyHor.rgb*.62,U.skyZen.rgb*.78,skyUp),skyUp);
+ let bounceDir=normalize(vec3f(-l.x,.26,-l.z));
+ let bounce=max(0.,dot(n,bounceDir))*U.sunCol.rgb*mix(.065,.025,U.grade.x);
+ let envF=f0+(max(vec3f(1.-r),f0)-f0)*pow(clamp(1.-ndv,0.,1.),5.);
+ let refDir=reflect(v,n);
+ let envCol=mix(U.ambCol.rgb*.8,mix(U.skyHor.rgb,U.skyZen.rgb,clamp(refDir.y*.8+.2,0.,1.)),smoothstep(-.15,.55,refDir.y));
+ let specIBL=envCol*envF*mix(.52,.10,r)*(1.-U.grade.x*.25);
+ // Energy-conserving Jimenez-style multi-bounce cavity AO: equals 1.0 at occ=1, tints crevices without squaring albedo
+ let aoVis=occ*mix(.55,1.,occ);
+ let aoCol=vec3f(aoVis)+albedo*(1.-aoVis)*aoVis*.75;
+ let indirect=albedo*(1.-metal)*(hemi+bounce)*aoCol+specIBL*occ;
+ return direct+indirect;
 }
 `
 const scene=common+light+/*wgsl*/`
@@ -146,8 +214,10 @@ fn world(i:VIn)->Out{
   let width=.72+.58*s3;
   let lean=(s4-.5)*.085*i.p.y;
   let rot=mat2x2f(ca,sa,-sa,ca)*(i.p.xz*width);
-  let sway=sin(U.cam.w*1.15+i.obj.x*.37+i.obj.z*.29)*.065*i.p.y*i.p.y;
-  p=i.obj.xyz+i.obj.w*vec3f(rot.x+lean+sway,i.p.y,rot.y+lean*.6);
+  let windAmt=U.wx.z;
+  let gust=sin(U.cam.w*(1.05+windAmt*.65)+i.obj.x*.37+i.obj.z*.29)+.35*sin(U.cam.w*(2.3+windAmt)+i.obj.x*.19);
+  let sway=gust*.055*windAmt*i.p.y*i.p.y;
+  p=i.obj.xyz+i.obj.w*vec3f(rot.x+lean+sway,i.p.y,rot.y+lean*.6+sway*.42);
   inst=vec4f(floor(s1*8.),s4,.72+.56*s3,i.p.y);
   if(m==6.){
    let flip=select(-1.,1.,s2>.5);
@@ -184,14 +254,30 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let v=normalize(p-U.cam.xyz);let d=distance(p,U.cam.xyz);
  var n=normalize(i.n);let l=U.sun.xyz;
  var diffuse=vec3f(.15,.15,.14);var occ=1.;var alpha=1.;
+ var roughMat=.78;var metalMat=0.;
+ let wetness=U.sunCol.w;
+ let freshSnow=U.ambCol.w;
  var sun=1.;
  if(m!=8.){
- let bias=select(.17,.34,m==1.||m==7.);sun=shade(p+n*bias);
- if(PCF&&m!=6.){
- let t=1./f32(textureDimensions(shadow).x);let uv=lightuv(p+n*bias);
- sun=0.;for(var x=-1;x<=1;x++){for(var y=-1;y<=1;y++){
- sun+=textureSampleCompareLevel(shadow,comp,uv.xy+vec2f(f32(x),f32(y))*t,uv.z-.0005)/9.;}}
- }
+  let ndlBase=max(0.,dot(n,l));
+  let bias=select(.16,.36,m==1.||m==7.)*(1.+.75*(1.-ndlBase));
+  sun=shade(p+n*bias);
+  if(PCF&&m!=6.){
+   let t=mix(1.1,2.2,U.grade.x)/f32(textureDimensions(shadow).x);
+   let uv=lightuv(p+n*bias);
+   let ang=ign(i.clip.xy)*6.283185;
+   let cs=cos(ang);let sn=sin(ang);
+   let rot=mat2x2f(cs,-sn,sn,cs);
+   var off=array<vec2f,9>(
+    vec2f(0.,0.),vec2f(.85,.15),vec2f(-.82,-.22),vec2f(.22,.88),vec2f(-.26,-.85),
+    vec2f(.62,-.64),vec2f(-.66,.60),vec2f(.45,.42),vec2f(-.42,-.46)
+   );
+   sun=0.;
+   for(var k=0;k<9;k++){
+    sun+=textureSampleCompareLevel(shadow,comp,uv.xy+(rot*off[k])*t,uv.z-.00055)/9.;
+   }
+  }
+  sun=mix(sun,.42+.58*sun,U.grade.x*.55);
  }
  if(m==1.||m==7.||m==8.){
  let g=normalize(cross(dpdy(p),dpdx(p)));
@@ -202,7 +288,6 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let b=rocktex(p*vec3f(.098,.185,.125)+a.r*.089+warp*.21,nBase);
  let h=rocktex(p*.24+a.rgb*.18,nBase);
  let micro=rocktex(p*.42+b.rgb*.14,nBase);
- // Two-scale tilted metamorphic strata bands + stepped ledge edges
  let bed=p.y*.52+(p.x*.065-p.z*.048)+warp.r*6.2+a.r*3.7+b.r*.48;
  let bf=fract(bed);
  let strata=smoothstep(.0,.22,bf)-smoothstep(.68,.92,bf)*.52;
@@ -214,7 +299,6 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let jointUV=vec2f(.38*(p.x+p.z)+p.y*.116,p.y*.034)+.061*a.r+.041*b.g;
  let score=map(jointUV);
  let joints=map(vec2f((p.x+p.z)*.009+p.y*.006,p.y*.018)+.035*b.r+.014*h.r+.04*warp.r);
- // Multi-scale Voronoi fracture crack masks (macro joints, mid splits, fine & micro fissures)
  let fracture=smoothstep(.47,.68,.64*warp.r+.36*a.r);
  let crackMacro=mix(1.,smoothstep(.02,.12,joints.a+.024*(b.r-.5)),fracture);
  let crackMid=mix(1.,smoothstep(.025,.14,b.a+.02*(h.r-.5)),.68*fracture*nearDetail);
@@ -222,28 +306,24 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let crackMicro=smoothstep(.03,.18,micro.a);
  let seam=smoothstep(.10,.42,score.r+.08*h.g);
  let stria=sin(p.y*2.0+p.x*.82+p.z*.26+7.5*b.r+2.0*h.r);
- // Scale-invariant screen-space height-gradient bump from two-scale strata + cracks + near micro-relief
  let hMacro=strata*.44+strata2*.26*nearDetail+a.r*.20+b.g*.28+crackMacro*.44+crackMid*.30+crackFine*.22*nearDetail+h.g*.16+micro.g*.12*nearDetail;
  let dPdx=dpdx(p);let dPdy=dpdy(p);
  let r1=cross(dPdy,nBase);let r2=cross(nBase,dPdx);
  let detN=dot(dPdx,r1);
- // Evaluate both fine derivatives before the determinant guard. Limit the tilt smoothly.
  let slope=dpdxFine(hMacro)*r1+dpdyFine(hMacro)*r2;
- let bumpStr=mix(.075,.019,smoothstep(32.,220.,d));
+ let bumpStr=mix(.078,.020,smoothstep(32.,220.,d));
  if(abs(detN)>1e-5){
   let sGrad=slope*sign(detN)*inverseSqrt(detN*detN+.18*dot(slope,slope));
   n=normalize(nBase-sGrad*bumpStr+.20*(b.rgb-.5)+.10*(h.rgb-.5)+.06*(micro.rgb-.5)*nearDetail);
  }
  let veins=smoothstep(.28,.62,b.g+.095*stria);
  let rough=clamp((.24+.52*crackMid+.28*veins)*(.32+.88*b.r+.28*h.r+.16*micro.g+.04*stria),.18,1.52);
- // Rich fractured gneiss/schist colour variation with two-scale strata and recessed cracks
  let toneA=vec3f(.046,.054,.062);
  let toneB=vec3f(.230,.218,.200);
  let toneWarm=vec3f(.255,.228,.194);
  diffuse=mix(toneA,mix(toneB,toneWarm,strata*.40+strata2*.24*nearDetail),smoothstep(.20,.78,a.r*.56+b.r*.28+micro.r*.16));
  diffuse*=rough*(.46+.54*seam)*(.68+.58*score.g)*(.82+.14*strataLip+.20*strata)*(.88+.22*micro.b);
  diffuse*=mix(.61,1.,crackMacro)*mix(.76,1.,crackMid)*mix(.91,1.,crackFine)*mix(1.,mix(.94,1.,crackMicro),fracture*nearDetail);
- // Moss with depth: soft edge AO shadow, velvety normal map, and rich multi-tone color variation
  let mNoise=a.g*.40+b.r*.28+h.g*.22+score.r*.10;
  let mossEdge=nBase.y+(mNoise-.54)*.98-(1.-crackMid)*.12;
  let moss=smoothstep(.52,.74,mossEdge)*smoothstep(.36,.56,nBase.y)*(1.-smoothstep(42.,84.,p.y))*smoothstep(.4,3.2,p.y);
@@ -254,7 +334,6 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let mossCol=mix(mix(mDeep,mMid,smoothstep(.15,.55,mBlend)),mTip,smoothstep(.52,.92,mBlend))*(.72+.52*micro.r);
  diffuse*=mossRimAO;
  diffuse=mix(diffuse,mossCol,mossAmt);
- // Velvety tuft normal perturbation inside moss patches
  let mossN=normalize(nBase+vec3f((h.r-.5)*.58+(micro.r-.5)*.34,.18,(h.g-.5)*.58+(micro.g-.5)*.34));
  n=normalize(mix(n,mossN,mossAmt*.82));
  let fissure=smoothstep(.16,.50,joints.g+.10*h.g);
@@ -262,21 +341,29 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let inFall=smoothstep(22.,30.,abs(p.x))*(1.-smoothstep(78.,90.,abs(p.x)))*(1.-smoothstep(77.,86.,p.y));
  let wetCore=(1.-smoothstep(3.5,9.5,nearFall+2.*b.r))*inFall;
  let wetFlank=(1.-smoothstep(7.,16.5,nearFall+2.5*b.r))*inFall;
- let wet=max(wetCore,wetFlank*.55);
+ let wet=max(max(wetCore,wetFlank*.55),wetness*smoothstep(.08,.65,nBase.y+.35));
  let splash=1.-smoothstep(.4,4.2,p.y);
  diffuse*=mix(.48,1.,fissure)*(.80+.34*score.r)*mix(1.,.24,wetCore)*mix(1.,.58,wetFlank*(1.-wetCore));
- let snow=smoothstep(89.,157.,p.y+88.*(a.r-.5)+50.*(warp.g-.58))*smoothstep(.34,.84,nBase.y+.88*(b.r-.5)+.36*(.5-score.r)+.68*(.29-joints.a));
- diffuse=mix(diffuse,vec3f(.93,.97,1.)*(.74+.38*b.r),snow);
+ diffuse*=mix(1.,.56,wetness*(1.-wetCore)*.75);
+ let snowLine=mix(89.,3.,freshSnow);
+ let snowHi=mix(157.,22.,freshSnow);
+ let snowSlope=smoothstep(mix(.34,.18,freshSnow),mix(.84,.58,freshSnow),nBase.y+.88*(b.r-.5)+.36*(.5-score.r)+.68*(.29-joints.a)+freshSnow*.28);
+ let snow=smoothstep(snowLine,snowHi,p.y+88.*(a.r-.5)+50.*(warp.g-.58))*snowSlope;
+ let snowCol=vec3f(.88,.94,1.)*(.78+.32*b.r);
+ diffuse=mix(diffuse,snowCol,snow);
  diffuse*=.28+.72*smoothstep(.4,2.8,p.y+1.4*(h.r-.5));
- // Subtle quartz/mica micro-sparkle on fractured rock + wet rock sheen near falls
- let rockGlint=smoothstep(.68,.92,micro.b)*(1.-mossAmt)*(1.-snow)*pow(max(0.,dot(reflect(v,n),l)),28.)*.12*sun;
- diffuse+=vec3f(.72,.68,.62)*rockGlint;
- if(wet>.01||splash>.01){
-  let wetAmt=max(wet,splash*.45);
-  let wetSpec=pow(max(0.,dot(reflect(v,n),l)),mix(22.,48.,wetCore))*.42*sun+pow(1.-max(0.,dot(-v,n)),4.)*.06;
-  diffuse+=vec3f(.45,.52,.58)*wetAmt*wetSpec;
- }
+ roughMat=mix(.84,.94,mossAmt);
+ roughMat=mix(roughMat,.22,clamp(max(wet,splash*.48),0.,1.));
+ roughMat=mix(roughMat,.46,snow);
  if(m!=8.){occ=textureSampleLevel(ao,samp,clamp((p+nBase*2.+vec3f(168,6,300))/vec3f(336,168,480),vec3f(.01),vec3f(.99)),0.).r;}
+ var radiance=pbrLight(diffuse,n,v,l,roughMat,0.,occ,sun);
+ let glint=smoothstep(.68,.92,micro.b)*(1.-mossAmt)*pow(max(.0001,dot(reflect(v,n),l)),mix(28.,64.,snow))*mix(.12,.45,snow)*sun;
+ radiance+=U.sunCol.rgb*glint*.45;
+ if(snow>.02){
+  let sss=pow(max(.0001,dot(v,l)),3.)*.22*sun+(.12*(1.-sun))*U.skyZen.rgb;
+  radiance+=vec3f(.12,.22,.34)*snow*(1.-sun)*.14*occ+U.sunCol.rgb*sss*snow*.25;
+ }
+ return vec4f(fog(radiance,p,v,d),alpha);
  }else if(m==6.){
   let vi=round(i.inst.x);let col=vi-4.*floor(vi*.25);let row=floor(vi*.25);
   let u=clamp(i.aux.y,.02,.98);let tv=clamp(i.aux.z,.016,.98);
@@ -292,15 +379,17 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
   let coreShade=mix(.30,1.10,a.r);
   let boughShade=mix(.50,1.18,a.g);
   diffuse=spCol*coreShade*boughShade*mix(.52,1.16,hGrad)*br;
+  let pineSnow=freshSnow*smoothstep(.35,.85,a.g)*smoothstep(.15,.75,hGrad)*.72;
+  diffuse=mix(diffuse,vec3f(.78,.86,.94),pineSnow);
+  diffuse*=mix(1.,.74,wetness*(1.-pineSnow));
   n=normalize(n+.48*(map(p.xy*.19+p.z*.12).rgb-.5));
   let wrap=clamp((dot(n,l)+.55)/1.55,0.,1.);
-  let backLit=pow(max(0.,dot(v,l)),3.)*a.r*(.35+.65*hGrad)*sun;
+  let backLit=pow(max(.0001,dot(v,l)),3.5)*a.r*(.35+.65*hGrad)*sun*(1.-U.grade.x*.75);
   occ=mix(.32,1.,hGrad)*mix(.45,1.,a.r);
   let distSoft=smoothstep(55.,190.,d);
-  let ambF=mix(vec3f(.12,.17,.20),vec3f(.48,.61,.73),clamp(.45+.55*n.y,0.,1.));
-  var colF=diffuse*(ambF*occ+vec3f(2.1,1.76,1.32)*wrap*sun*(.55+.45*a.r)+vec3f(.38,.50,.22)*backLit);
-  // Soften distant conifer silhouettes gently into valley haze
-  colF=mix(colF,mix(vec3f(.19,.28,.33),vec3f(.48,.60,.71),smoothstep(65.,260.,d)),distSoft*.11);
+  let ambF=mix(U.ambCol.rgb*.85,mix(U.skyHor.rgb*.55,U.skyZen.rgb*.75,.5),clamp(.45+.55*n.y,0.,1.));
+  var colF=diffuse*(ambF*occ+U.sunCol.rgb*wrap*sun*(.55+.45*a.r)+U.sunCol.rgb*vec3f(.22,.34,.12)*backLit);
+  colF=mix(colF,U.fogCol.rgb*.62,distSoft*.11);
   return vec4f(fog(colF,p,v,d),alpha);
  }else if(m==11.){
   let hGrad=clamp(i.inst.w,0.,1.);
@@ -308,12 +397,13 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
   let cBase=mix(vec3f(.015,.042,.034),vec3f(.055,.088,.032),tint);
   let tex=map(p.xz*.23+p.y*.29).g;
   diffuse=mix(cBase*.55,cBase*1.45,tex)*mix(.42,1.12,hGrad)*br;
+  diffuse=mix(diffuse,vec3f(.75,.84,.92),freshSnow*hGrad*.65);
   occ=.36+.56*hGrad;
+  roughMat=.86;
  }else if(m==12.){
   let t=U.cam.w;
   let drop=min(abs(p.y-46.),min(abs(p.y-22.),abs(p.y)));
   let boil=exp(-drop*.34);
-  // Stronger breakup below each shelf ledge (46m, 22m)
   let ledgeBreak=max(smoothstep(0.,1.,(1.-smoothstep(0.,12.,abs(p.y-42.)))),smoothstep(0.,1.,(1.-smoothstep(0.,11.,abs(p.y-18.)))));
   let q=vec2f(p.z*.62+i.n.z*.55,p.y*.016+t*1.05);
   let f1=map(q*vec2f(1.4,1.0));
@@ -322,13 +412,14 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
   let chuteEdge=1.-smoothstep(.30,.98,abs(i.n.z));
   let rib=sin(p.z*3.6+f1.r*6.0+ledgeBreak*2.8*f2.g)*.5+.5;
   let streak=clamp((.34*f1.g+.30*f2.r+.28*f3.g+.20*rib-.18)+.15*boil+.20*ledgeBreak*(f2.r-.3),0.,1.);
-  let streakP=pow(streak,1.42);
+  let streakP=pow(max(streak,.0001),1.42);
   let ridgeN=normalize(n+vec3f(0.,(f2.r-.5)*.32,(f1.g-.5)*.72));
   let lamW=max(0.,dot(ridgeN,l));
-  let deepC=vec3f(.09,.139,.151);let midC=vec3f(.29,.38,.41);let brightC=vec3f(.94,.99,1.03);
+  let deepC=vec3f(.08,.13,.15);let midC=vec3f(.28,.37,.41);let brightC=vec3f(.94,.98,1.02);
   let foamAmt=smoothstep(.18,.78,streakP)*(.48+.52*chuteEdge);
   let wCol=mix(mix(deepC,midC,smoothstep(.08,.44,foamAmt)),brightC,smoothstep(.32,.84,foamAmt));
-  let base=wCol*(.54+.42*max(sun,lamW*.68)+.06*boil+.12*ledgeBreak*f3.g);
+  let lightW=U.skyHor.rgb*.48+U.sunCol.rgb*.28*(.35+.65*max(sun,lamW*.68));
+  let base=wCol*lightW*(.82+.10*boil+.14*ledgeBreak*f3.g);
   let churn=(1.-smoothstep(.0,6.,p.y))*(.68+.95*(f2.g-.5)+.72*(f3.r-.5));
   let gaps=.84*smoothstep(.51,.80,f1.r*.52+f3.g*.48)+.24*(1.-streak);
   let coverage=1.-smoothstep(.50,.99,gaps+churn+abs(i.n.z)+.46*(f2.r-.5)+.38*(f3.g-.5)+.20*(.5-rib)+.18*smoothstep(.87,.98,i.inst.w));
@@ -346,59 +437,69 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
   let b=map(q*vec2f(1.12,.030)+vec2f(a.r*.30,t*.16));
   let h=map(q*vec2f(1.95,.14)+vec2f(.18*b.r,.88*t));
   let ridge=map(vec2f(p.z*.28,p.y*.009)).g;
-  // Uneven rocky notch mask breaks straight top lips cleanly
   let topMask=1.-smoothstep(74.0+2.6*a.r+1.8*sin(p.z*.75),79.2,p.y);
   let foam=clamp(.38*b.g+.36*h.r+.26*a.g+.44*impact+.24*ledgeFan*h.r,0.,1.);
   let curtain=map(vec2f(p.z*.32+.11*wind.r,p.y*.009+layer*.09));
   let gap=smoothstep(.40,.74,.22*wind.r+.26*a.r+.18*b.g+.12*ridge+.22*curtain.r+.10*ledgeFan);
   let veil=1.-smoothstep(.44+ledgeFan*.14,.99,side+.62*(h.r-.5)+.38*(a.g-.5));
   let powder=smoothstep(.18,.76,foam);
-  let base=mix(vec3f(.11,.19,.23),vec3f(.98,1.05,1.10),powder*powder)*(.54+.42*sun);
+  let fallLit=U.skyHor.rgb*.50+U.sunCol.rgb*.28*(.30+.70*sun);
+  let base=mix(vec3f(.12,.20,.24),vec3f(.98,1.02,1.06),powder*powder)*fallLit;
   let spine=map(vec2f(p.z*.22+.18*wind.r,p.y*.012+.09*sin(p.z*.62))).r;
   let channels=smoothstep(.42,.74,spine+.32*(ridge-.5)+.14*ledgeFan*(b.r-.5));
   let alpha=veil*topMask*clamp((.05+.95*channels)*gap*(.26+.64*powder)+.31*impact*(.24+1.14*h.r),.01,.72)*smoothstep(-.9,3.6,p.y+4.*(h.r-.5));
   if(alpha<.02){discard;}
   return vec4f(fog(base,p,v,d),alpha);
- }else if(m==10.){diffuse=vec3f(.154,.131,.10)*(.36+.89*map(p.xy*1.9).g)+vec3f(.35,.34,.32)*pow(max(0.,dot(reflect(v,n),l)),17.);}
- else if(m==4.||m==9.){
- let strand=.77+.165*sin(6.*atan2(n.z,n.x)+p.y*83.)+.22*map(p.zy*1.4).r;
- diffuse=vec3f(.104,.096,.089)*strand;
- if(m==4.){diffuse+=vec3f(.21,.17,.12)*pow(max(0.,dot(reflect(v,n),l)),18.);}
+ }else if(m==10.){
+  diffuse=vec3f(.24,.21,.18)*(.48+.72*map(p.xy*1.9).g);
+  roughMat=mix(.42,.20,wetness);
+  metalMat=.82;
+ }else if(m==4.||m==9.){
+  let strand=.77+.165*sin(6.*atan2(n.z,n.x)+p.y*83.)+.22*map(p.zy*1.4).r;
+  diffuse=vec3f(.16,.15,.14)*strand;
+  roughMat=select(.72,mix(.38,.18,wetness),m==4.);
+  metalMat=select(0.,.78,m==4.);
+ }else{
+  var q=p.xy;if(m==2.){q=vec2f(p.z,p.x+p.y);}else if(abs(n.y)<.5){q=vec2f(p.y,p.x+p.z);}
+  let grain=map(q*vec2f(.18,1.41)+map(q*.39).r*.16+.38*floor(p.x/.34)*select(0.,1.,m==2.));
+  let board=floor((p.x+.01)/.34);let plank=fract(board*.618);
+  diffuse=mix(vec3f(.043,.025,.016),vec3f(.285,.173,.105),smoothstep(.19,.8,grain.r*.75+.19*grain.b+.185*plank));
+  let patina=map(vec2f(q.x*.094,.171*board)+grain.g*.029);
+  diffuse=mix(diffuse,vec3f(.159,.135,.107)*(.47+grain.g),.56*smoothstep(.27,.75,patina.r));
+  if(m==2.){
+   diffuse*=.78+.22*smoothstep(.002,.034,min(fract(p.x/.34),1.-fract(p.x/.34))*.34);
+   diffuse*=.7+.37*patina.g;
+   let joint=length(vec2f(p.x-2.*round(p.x*.5),abs(p.z)-1.42));
+   diffuse*=.41+.59*smoothstep(.056,.35,joint);
+   diffuse*=.59+.41*smoothstep(.04,.55,1.61-abs(p.z));
+  }
+  let puddle=smoothstep(.42,.74,patina.g)*wetness*smoothstep(.5,.9,n.y);
+  diffuse*=mix(1.,.55,wetness*.8);
+  let bridgeSnow=freshSnow*smoothstep(.45,.88,n.y)*smoothstep(.25,.72,patina.r+.35)*.82;
+  diffuse=mix(diffuse,vec3f(.84,.90,.96),bridgeSnow);
+  roughMat=mix(.74,.14,max(puddle,wetness*.65));
+  roughMat=mix(roughMat,.48,bridgeSnow);
  }
- else{
- var q=p.xy;if(m==2.){q=vec2f(p.z,p.x+p.y);}else if(abs(n.y)<.5){q=vec2f(p.y,p.x+p.z);}
- let grain=map(q*vec2f(.18,1.41)+map(q*.39).r*.16+.38*floor(p.x/.34)*select(0.,1.,m==2.));
- let board=floor((p.x+.01)/.34);let plank=fract(board*.618);
- diffuse=mix(vec3f(.043,.025,.016),vec3f(.285,.173,.105),smoothstep(.19,.8,grain.r*.75+.19*grain.b+.185*plank));let patina=map(vec2f(q.x*.094,.171*board)+grain.g*.029);
- diffuse=mix(diffuse,vec3f(.159,.135,.107)*(.47+grain.g),.56*smoothstep(.27,.75,patina.r));
- if(m==2.){diffuse*=.78+.22*smoothstep(.002,.034,min(fract(p.x/.34),1.-fract(p.x/.34))*.34);diffuse*=.7+.37*patina.g;
- let joint=length(vec2f(p.x-2.*round(p.x*.5),abs(p.z)-1.42));
- diffuse*=.41+.59*smoothstep(.056,.35,joint);
- diffuse*=.59+.41*smoothstep(.04,.55,1.61-abs(p.z));}
- }
- let lam=max(0.,dot(n,l));
- let amb=mix(vec3f(.126,.163,.193),vec3f(.46,.582,.702),clamp(.48+.52*n.y,0.,1.));
  if(m==2.||m==3.||m==4.||m==10.){
- let brace=2.*round(p.x*.5);let dz=abs(abs(p.z)-1.42);
- let y=p.y-14.-3.42*pow(min(abs(p.x),46.)/46.,2.);
- let ox=abs(p.x-brace);
- let ground=1.-smoothstep(.0,.23,length(vec2f(ox,dz)));
- let edge=1.-smoothstep(.018,.039,.34*min(fract(p.x/.34),1.-fract(p.x/.34)));
- let clampAO=1.-smoothstep(.05,.19,abs(y-1.11));
- diffuse*=1.-.46*ground*clampAO-.48*ground*(1.-smoothstep(.06,.43,abs(y)));
- if(m==2.){diffuse*=1.-.31*edge;}
- if(m==3.&&abs(p.x)>43.){diffuse*=1.22;}
+  let brace=2.*round(p.x*.5);let dz=abs(abs(p.z)-1.42);
+  let y=p.y-14.-3.42*pow(min(abs(p.x),46.)/46.,2.);
+  let ox=abs(p.x-brace);
+  let ground=1.-smoothstep(.0,.23,length(vec2f(ox,dz)));
+  let edge=1.-smoothstep(.018,.039,.34*min(fract(p.x/.34),1.-fract(p.x/.34)));
+  let clampAO=1.-smoothstep(.05,.19,abs(y-1.11));
+  occ*=1.-.46*ground*clampAO-.48*ground*(1.-smoothstep(.06,.43,abs(y)));
+  if(m==2.){occ*=1.-.31*edge;}
+  if(m==3.&&abs(p.x)>43.){diffuse*=1.16;}
  }
  if(m==2.){
- // Project the sun-facing railing onto the planks.
- let drop=p.z+1.42;
- let postDist=abs((p.x-drop)-round((p.x-drop)*.5)*2.);
- let postShadow=(1.-smoothstep(.055,.111,postDist))*smoothstep(-.04,.022,drop)*(1.-smoothstep(.82,.96,drop));
- let rail=1.-smoothstep(.035,.098,min(abs(drop-.84),abs(drop-.321)));
- sun*=1.-max(rail,postShadow);
- diffuse*=.82+.28*map(p.xz*vec2f(.63,.025)).r;
+  let drop=p.z+1.42;
+  let postDist=abs((p.x-drop)-round((p.x-drop)*.5)*2.);
+  let postShadow=(1.-smoothstep(.055,.111,postDist))*smoothstep(-.04,.022,drop)*(1.-smoothstep(.82,.96,drop));
+  let rail=1.-smoothstep(.035,.098,min(abs(drop-.84),abs(drop-.321)));
+  sun*=1.-max(rail,postShadow)*.85;
+  diffuse*=.82+.28*map(p.xz*vec2f(.63,.025)).r;
  }
- let radiance=diffuse*(amb*occ*occ+vec3f(2.1,1.76,1.32)*lam*sun);
+ let radiance=pbrLight(diffuse,n,v,l,roughMat,metalMat,occ,sun);
  return vec4f(fog(radiance,p,v,d),alpha);
 }`
 const lake=common+light+/*wgsl*/`
@@ -414,26 +515,35 @@ struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
 @fragment fn waterFS(i:LakeV)->@location(0) vec4f{
  let p=i.p;let v=normalize(p-U.cam.xyz);let d=distance(p,U.cam.xyz);
  let uv=i.pos.xy/U.res.xy;let t=U.cam.w;
- // Plunge pool distances (west falls at -34.5,-54; east falls at +34.5,-107)
+ let wind=U.wx.z;let rain=U.wx.x;
  let dWv=p.xz-vec2f(-34.5,-54.);
  let dEv=p.xz-vec2f(34.5,-107.);
  let rW=max(.5,length(dWv));let rE=max(.5,length(dEv));
  let pool=min(length(dWv*vec2f(1.,.78)),length(dEv*vec2f(1.,.78)));
  let poolProx=1.-smoothstep(6.,38.,pool);
- // Domain-warped irrational-scale scrolling ripple layers (zero grid/moire tiling)
  let rot1=mat2x2f(.7986,-.6018,.6018,.7986);
  let rot2=mat2x2f(-.3907,.9205,-.9205,-.3907);
- let uvWarp=(map(p.xz*.017+vec2f(t*.009,-t*.006)).rg-.5)*.34;
- let gust=smoothstep(.25,.80,map(p.xz*.013+vec2f(t*.012,t*.007)).r);
- let lay1=textureSample(ripple,samp,rot1*p.xz*.039+uvWarp+vec2f(t*.026,t*.014)).rg-.5;
- let lay2=textureSample(ripple,samp,rot2*p.xz*.097-uvWarp*.7+vec2f(-t*.038,t*.044)).rg-.5;
- let cap=map(p.xz*.14+uvWarp*.5+vec2f(t*.061,-t*.048)).rg-.5;
- let fine=map(rot1*p.xz*.21+vec2f(-t*.072,t*.064)).rg-.5;
+ let uvWarp=(map(p.xz*.017+vec2f(t*.009,-t*.006)*wind).rg-.5)*.34;
+ let gust=smoothstep(.25,.80,map(p.xz*.013+vec2f(t*.012,t*.007)*wind).r);
+ let lay1=textureSample(ripple,samp,rot1*p.xz*.039+uvWarp+vec2f(t*.026,t*.014)*wind).rg-.5;
+ let lay2=textureSample(ripple,samp,rot2*p.xz*.097-uvWarp*.7+vec2f(-t*.038,t*.044)*wind).rg-.5;
+ let cap=map(p.xz*.14+uvWarp*.5+vec2f(t*.061,-t*.048)*wind).rg-.5;
+ let fine=map(rot1*p.xz*.21+vec2f(-t*.072,t*.064)*wind).rg-.5;
  let fadeMid=1.-smoothstep(28.,115.,d);
  let fadeNear=1.-smoothstep(18.,85.,d);
- let amp=mix(.26,.135,smoothstep(12.,185.,d))*mix(.76,1.40,gust)+.09*poolProx;
+ let chop=mix(.78,1.55,clamp((wind-.5)*.5,0.,1.));
+ let amp=mix(.25,.135,smoothstep(12.,185.,d))*mix(.76,1.40,gust)*chop+.09*poolProx;
  var w=(lay1*.62+lay2*.44+cap*.24*fadeMid+fine*.16*fadeNear)*amp;
- // Outward radial gravity ripple waves from both plunge pools
+ if(rain>.02&&d<95.){
+  let rp=p.xz*.55;
+  let cell=floor(rp);let fr=fract(rp)-.5;
+  let rnd=fract(sin(dot(cell,vec2f(127.1,311.7)))*43758.5453);
+  let phase=fract(t*1.65+rnd);
+  let distR=length(fr-(vec2f(rnd,fract(rnd*13.7))-.5)*.45);
+  let ring=sin((distR-phase*.52)*34.)*exp(-abs(distR-phase*.52)*14.)*(1.-phase);
+  let dirR=normalize(fr+vec2f(.0001));
+  w+=dirR*ring*rain*(1.-smoothstep(12.,90.,d))*.26;
+ }
  let a=map(p.xz*.095+vec2f(t*.018,-t*.011));
  let flowEdge=map(p.xz*.13+vec2f(-t*.017,t*.023));
  let wAmpW=exp(-rW*.044)*smoothstep(2.5,6.5,rW);
@@ -443,13 +553,11 @@ struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
  w+=(dWv/rW)*rwW*.19+(dEv/rE)*rwE*.19;
  let n=normalize(vec3f(w.x,1.,w.y));
  let ndv=max(.001,abs(dot(n,v)));
- // Surface roughness rises with wind gusts, view distance, and waterfall churn
- let rough=clamp(.14+.26*gust+.24*smoothstep(24.,155.,d)+.42*poolProx,0.,.86);
- let graz=pow(1.-ndv,3.2);
- let f=mix(.06+.92*graz,.28,rough*.24);
- // 9-tap anisotropic reflection blur scales with distance, falls proximity, and roughness
+ let rough=clamp(.12+.24*gust+.22*smoothstep(24.,155.,d)+.42*poolProx+.18*rain+.14*U.wx.y,0.,.90);
+ let graz=pow(clamp(1.-ndv,0.,1.),3.6);
+ let f=mix(.03+.95*graz,.26,rough*.24);
  let at=clamp(uv+w*vec2f(.14,.32),vec2f(.008),vec2f(.992));
- let blurAmt=mix(.0032,.0115,clamp(smoothstep(14.,130.,d)*.52+poolProx*.65+gust*.32,0.,1.));
+ let blurAmt=mix(.0028,.0125,clamp(smoothstep(14.,130.,d)*.52+poolProx*.65+gust*.32+rain*.35,0.,1.));
  let ox=blurAmt;let oy=blurAmt*1.6;
  var refl=textureSampleLevel(mirror,samp,at,0.).rgb*.20;
  refl+=textureSampleLevel(mirror,samp,clamp(at+vec2f(ox,0.),vec2f(.008),vec2f(.992)),0.).rgb*.11;
@@ -460,9 +568,7 @@ struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
  refl+=textureSampleLevel(mirror,samp,clamp(at+vec2f(-ox,oy)*.7,vec2f(.008),vec2f(.992)),0.).rgb*.085;
  refl+=textureSampleLevel(mirror,samp,clamp(at+vec2f(ox,-oy)*.7,vec2f(.008),vec2f(.992)),0.).rgb*.085;
  refl+=textureSampleLevel(mirror,samp,clamp(at+vec2f(-ox,-oy)*.7,vec2f(.008),vec2f(.992)),0.).rgb*.085;
- // Higher-contrast grazing sky reflection tint
- refl*=mix(1.0,1.26,graz);
- // Noise-feathered plunge pool foam + bright radial outflow streaks (no smooth disc)
+ refl*=mix(1.0,1.24,graz);
  let sprayNoise=map(p.xz*.46+vec2f(-t*.11,t*.065)).g;
  let fineFoam=map(p.xz*1.15+vec2f(t*.085,-t*.092)).r;
  let ang=select(atan2(dWv.y,dWv.x),atan2(dEv.y,dEv.x),rE<rW);
@@ -478,18 +584,19 @@ struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
  let edge=textureSampleLevel(shore,samp,(p.xz+vec2f(168,300))/vec2f(336,480),0.).r;
  let shoreFoam=smoothstep(.92,.995,edge)*smoothstep(.72,.97,a.r+.24*sprayNoise)*.08*poolProx;
  let foamMask=clamp((boil+foamRing+outStreak*.55+rippleArc+shoreFoam)*(1.-smoothstep(190.,380.,d)),0.,1.);
- // Shore-to-shoal-to-centre teal variation + aerated plunge pool turquoise
  let deepCol=vec3f(.004,.022,.044);
  let midCol=vec3f(.010,.066,.082);
  let shoalCol=vec3f(.032,.148,.134)*(.80+.35*a.r);
  let basin=mix(deepCol,midCol,smoothstep(.08,.58,edge));
  var body=mix(basin,shoalCol,smoothstep(.64,.98,edge));
  body=mix(body,vec3f(.042,.182,.192),(1.-smoothstep(6.,24.,pool))*.64);
- body*=.62+.38*shade(p);
- let specExp=mix(260.,34.,rough);
- let glitter=pow(max(0.,dot(reflect(v,n),U.sun.xyz)),specExp)*mix(1.25,.50,rough);
+ let sunLit=shade(p);
+ body*=(U.skyHor.rgb*.65+U.sunCol.rgb*.22*sunLit);
+ let specExp=mix(340.,36.,rough);
+ let glitter=pow(max(.0001,dot(reflect(v,n),U.sun.xyz)),specExp)*mix(1.45,.42,rough)*(1.-U.grade.x*.85);
+ let foamLit=U.skyHor.rgb*.55+U.sunCol.rgb*.26*(.35+.65*sunLit);
  let reflMix=clamp(mix(f*.78,f*1.12,graz)*(1.-rough*.28),0.12,0.88)*(1.-foamMask*.72);
- let c=mix(fog(body,p,v,d),refl,reflMix)+vec3f(.82,.92,.96)*foamMask*(.29+.62*fineFoam)+vec3f(.82,.72,.58)*glitter;
+ let c=mix(fog(body,p,v,d),refl,reflMix)+foamLit*foamMask*(.29+.62*fineFoam)+U.sunCol.rgb*.48*glitter;
  return vec4f(c,1.);
 }`
 const spray=common+/*wgsl*/`
@@ -526,13 +633,58 @@ struct Particle{@builtin(position) pos:vec4f,@location(0) uv:vec2f,@location(1) 
 @fragment fn fs(i:Particle)->@location(0) vec4f{
  let r2=dot(i.uv,i.uv);
  if(r2>1.){discard;}
+ let lit=U.skyHor.rgb*.58+U.sunCol.rgb*.24;
  if(i.kind>.5){
   let dotA=(1.-r2)*(1.-r2);
-  return vec4f(.90,.96,1.,i.a*dotA);
+  return vec4f(lit*1.12,i.a*dotA);
  }
  let a=textureSample(tex,samp,i.uv*.42+vec2f(U.cam.w*.055,-U.cam.w*.07)).g;
- let col=mix(vec3f(.52,.66,.74),vec3f(.86,.93,.98),smoothstep(-.5,.7,i.uv.y+.3*U.sun.y));
+ let col=mix(U.fogCol.rgb*.75,lit*1.05,smoothstep(-.5,.7,i.uv.y+.3*U.sun.y));
  return vec4f(col,i.a*(1.-r2)*smoothstep(.45,.85,a));
+}`
+const weather=common+/*wgsl*/`
+struct WPart{@builtin(position) pos:vec4f,@location(0) uv:vec2f,@location(1) a:f32,@location(2) mode:f32};
+fn whash(n:f32)->f32{return fract(sin(n*127.1+311.7)*43758.5453123);}
+@vertex fn vs(@builtin(vertex_index) id:u32,@builtin(instance_index) inst:u32)->WPart{
+ let uv=vec2f(select(-1.,1.,id==1u||id==2u||id==4u),select(-1.,1.,id==2u||id>=4u));
+ // Dedicated even/odd instance pools allow smooth pop-free Rain <-> Blizzard crossfades
+ let isSnow=(inst&1u)==1u;
+ let amt=select(U.wx.x,U.wx.y,isSnow);
+ if(amt<.005){return WPart(vec4f(2.,2.,2.,1.),uv,0.,0.);}
+ let fi=f32(inst>>1u);
+ let box=vec3f(44.,26.,44.);
+ let seed=vec3f(whash(fi+.13),whash(fi*1.71+19.3),whash(fi*2.39+47.1));
+ let t=U.cam.w;
+ let wind=U.wx.z;
+ let vel=select(vec3f(wind*2.6,-24.-seed.x*6.,wind*1.3),vec3f(wind*3.2,-3.2-seed.x*1.8,wind*1.5),isSnow);
+ var drift=vec3f(0.);
+ if(isSnow){
+  drift=vec3f(sin(t*1.6+fi*.73)*1.1,cos(t*1.1+fi*.41)*.35,cos(t*1.4+fi*.57)*1.1);
+ }
+ let worldPos=fract((seed*box+vel*t+drift-U.cam.xyz)/box)*box-box*.5+U.cam.xyz;
+ let dist=distance(worldPos,U.cam.xyz);
+ let fade=smoothstep(1.2,4.2,dist)*(1.-smoothstep(16.,24.,dist))*amt;
+ let rDir=U.r.xyz;
+ let uDir=select(normalize(vel),U.u.xyz,isSnow);
+ let szX=select(.014,.045+seed.y*.045,isSnow);
+ let szY=select(.48+seed.z*.28,szX,isSnow);
+ let p=worldPos+rDir*(uv.x*szX)+uDir*(uv.y*szY);
+ let q=p-U.cam.xyz;
+ return WPart(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),uv,fade*select(.26,.72,isSnow),select(0.,1.,isSnow));
+}
+@fragment fn fs(i:WPart)->@location(0) vec4f{
+ if(i.a<.005){discard;}
+ if(i.mode>.5){
+  let r2=dot(i.uv,i.uv);
+  if(r2>1.){discard;}
+  let soft=(1.-r2)*(1.-r2);
+  let col=mix(U.fogCol.rgb,vec3f(.92,.96,1.),.72)*(U.skyHor.rgb*.55+U.sunCol.rgb*.22+vec3f(.38));
+  return vec4f(col,i.a*soft);
+ }
+ let sx=1.-abs(i.uv.x);
+ let sy=1.-abs(i.uv.y);
+ let col=U.skyHor.rgb*.75+U.sunCol.rgb*.25+vec3f(.25);
+ return vec4f(col,i.a*sx*sx*sy);
 }`
 const rays=common+light+/*wgsl*/`
 @group(0) @binding(5) var depth:DEPTH;
@@ -542,18 +694,19 @@ fn zAt(p:vec2i)->f32{return .1/max(.00006,textureLoad(depth,clamp(p,vec2i(0),vec
  let step=min(252.,z*l)/STEPS;let dir=v/l;let dv=step*dir;
  let j=ign(i.p.xy);var p=vec3f(U.cam.x,abs(U.cam.y),U.cam.z)+dv*j;
  var lit=0.;var mist=0.;
+ let mistScale=U.fogCol.w;
  for(var k=0;k<NSTEPS;k++){
  let s=shade(p);
- let c=map(p.xz*.0037+vec2f(.0019*U.cam.w,p.y*.006)).r;
+ let c=map(p.xz*.0037+vec2f(.0019*U.cam.w*U.wx.z,p.y*.006)).r;
  let cloudiness=smoothstep(.34,.71,c);
- let drift=map(p.xz*.006+U.cam.w*.00073).g;
+ let drift=map(p.xz*.006+U.cam.w*.00073*U.wx.z).g;
  let layer=1.63*exp(-abs(p.y-1.-10.*c*drift)*.33)+.42*exp(-abs(p.y-12.-28.*drift)*.18);
- let rho=cloudiness*layer*smoothstep(29.,112.,step*f32(k))*(.11+1.13*smoothstep(.39,.64,map(p.xz*.012+p.y*.003+U.cam.w*.001).r));
+ let rho=cloudiness*layer*mistScale*smoothstep(24.,108.,step*f32(k))*(.11+1.13*smoothstep(.39,.64,map(p.xz*.012+p.y*.003+U.cam.w*.001).r));
  mist+=rho*(.58+.42*s);
- lit+=s*(.11+1.55*rho)*exp(-f32(k)*step*.007);p+=dv;
+ lit+=s*(.12+1.65*rho)*exp(-f32(k)*step*.0065);p+=dv;
  }
- let phase=.11+.86*pow(max(0.,dot(dir,U.sun.xyz)),5.);
- return vec4f(lit*step*.0031*phase,1.-exp(-mist*step*.011),0.,z);
+ let phase=.10+.90*pow(max(.0001,dot(dir,U.sun.xyz)),5.);
+ return vec4f(lit*step*.0032*phase*U.wx.w,1.-exp(-mist*step*.011),0.,z);
 }
 @group(0) @binding(6) var fogmap:texture_2d<f32>;
 fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(textureDimensions(fogmap))-1),0);}
@@ -571,15 +724,19 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  for(var x=0;x<2;x++){for(var y=0;y<2;y++){
  let t=readFog(vec2i(floor(p))+vec2i(x,y));let w=1.-abs(f-vec2f(f32(x),f32(y)));
  a+=vec3f(t.rg,1.)*(w.x*w.y/(.03+abs(t.a-z)/z));}}
- let shafts=a.xy/a.z*smoothstep(26.,125.,z);
+ let shafts=a.xy/a.z*smoothstep(22.,120.,z);
  var c=textureLoad(hdr,vec2i(i.p.xy),0).rgb;
  let b=textureSample(bloom,samp,i.uv).rgb;
- c=mix(c,b,.011)+b*.005;
- c=mix(c,vec3f(.36,.47,.53),shafts.y)+vec3f(1.,.83,.6)*shafts.x;
- let v=i.uv-.5;c*=.87-.48*dot(v,v);
+ let bloomAmt=mix(.016,.030,U.grade.y);
+ c=mix(c,b,bloomAmt)+b*.006;
+ let mistCol=mix(U.fogCol.rgb*.78,U.skyHor.rgb*.62,.35);
+ c=mix(c,mistCol,clamp(shafts.y,0.,.82))+U.sunCol.rgb*.48*shafts.x;
+ let v=i.uv-.5;c*=(.92-.44*dot(v,v))*U.res.w;
  c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
- c=mix(c,c*c*(3.-2.*c),.105);
- let y=dot(c,vec3f(.2126,.7152,.0722));c=mix(c,vec3f(y),.21*smoothstep(.7,1.,y));
+ c=mix(c,c*c*(3.-2.*c),.095);
+ let y=dot(c,vec3f(.2126,.7152,.0722));
+ c=clamp(mix(vec3f(y),c,1.+U.grade.z*.24),vec3f(0.),vec3f(1.));
+ c=mix(c,vec3f(y),.14*smoothstep(.76,1.,y)*(1.-U.grade.z*.55));
  c=pow(c,vec3f(1./2.2))+(ign(i.p.xy)+ign(i.p.xy+37.)-1.)/255.;
  return vec4f(c,1.);
 }`
