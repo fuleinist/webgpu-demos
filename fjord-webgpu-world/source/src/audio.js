@@ -15,15 +15,19 @@ function audioStart(){
  let voice=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain()
  voice.loop=true;voice.buffer=noise;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;g.gain.value=0
  voice.connect(f).connect(g);g.connect(master);g.connect(send);voice.start(0,rand()*5)
- return {f:f.frequency,g:g.gain}
+ return {f:f.frequency,g:g.gain,q:f.Q}
  }
- const wind=band(210,.84),water=band(1460,1.3),fall=band(580,.54),wood=band(340,26)
+ const wind=band(210,.84),water=band(1460,1.3),fall=band(580,.54),wood=band(340,26),rainBand=band(3200,.72)
  setInterval(()=>{
  let t=ac.currentTime,x=F[0],y=F[1],z=F[2],speed=hypot(F[8],F[9],F[10])
  let d=min(hypot(x+44,z+54,y*.4),hypot(x-44,z+107,y*.4))
- wind.f.setTargetAtTime(210+57*sin(t*.37)+43*sin(t*.23),t,.22)
- wind.g.setTargetAtTime(.19+speed*.012+y*.002+.08*cos(t*.5),t,.21)
- water.g.setTargetAtTime(.21/(1+y*.18),t,.22);fall.g.setTargetAtTime(.64/(1+d*d*.0018),t,.2)
+ let wxW=curWx.wind,wxR=curWx.rain,wxS=curWx.snow
+ wind.f.setTargetAtTime(190+wxW*72+57*sin(t*.37)+43*sin(t*.23)+wxS*140*sin(t*.61),t,.22)
+ wind.q.setTargetAtTime(.84+wxS*2.1,t,.25)
+ wind.g.setTargetAtTime((.16+speed*.012+y*.002+.08*cos(t*.5))*(.55+wxW*.55)+wxS*.14,t,.21)
+ water.g.setTargetAtTime(.21/(1+y*.18),t,.22)
+ fall.g.setTargetAtTime(.64/(1+d*d*.0018),t,.2)
+ rainBand.g.setTargetAtTime(wxR*.34,t,.25)
  if(abs(z)<2&&abs(x)<48&&abs(y-deck(x))<3&&rand()<.011*speed){
  wood.f.setValueAtTime(270+90*rand(),t);wood.f.linearRampToValueAtTime(185,t+.24)
  wood.g.setTargetAtTime(1.3,t,.023);wood.g.setTargetAtTime(0,t+.064,.09)

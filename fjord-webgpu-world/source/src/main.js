@@ -1,13 +1,95 @@
-const F=new Float64Array(32),UB=new Float32Array(60),keys=Object.create(null)
+const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
-let dev,ctx,fmt,stamp,scenePipe,reflectionPipe,skyPipe,reflectSky,shadowPipe,waterPipe,sprayPipe,wavePipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
-let fallPipe,fallRef,fallBG,fallRefBG
+let dev,ctx,fmt,stamp,scenePipe,reflectionPipe,skyPipe,reflectSky,shadowPipe,waterPipe,sprayPipe,weatherPipe,wavePipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
+let fallPipe,fallRef,fallBG,fallRefBG,shadowBG,weatherBG,shadowPassDesc
 let terrain,hills,span,cascadeCore,cascade,birds,sprays,flock,drops,cells,instances,ambient,coast
 let uni,refUni,tex,pine,shadow,samp,comp,border,water,sceneBG,refBG,skyBG,refSkyBG,sprayBG
 let drawMain,drawReflect,backMain,backReflect,waterBG,wavePass,mainPass,refPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,activePose=0,flying=false,bench=false,flyTime=0,hook=null,show=false
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,prev=0,frameId=0,gpuTime=0
 const trees=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
+const WX_COUNT=[2400,1400,700][LV]
+const PRESETS=[
+ {name:'Clear Alpine',time:15.5,cloud:.28,fog:.68,mist:.85,rain:0,snow:0,wind:.75,wet:0,snowCov:0,overcast:.08,shafts:1.05,exp:1.02},
+ {name:'Sunrise',time:6.15,cloud:.38,fog:.95,mist:1.55,rain:0,snow:0,wind:.48,wet:.16,snowCov:0,overcast:.10,shafts:1.75,exp:1.12},
+ {name:'Sunset',time:19.8,cloud:.48,fog:.88,mist:1.10,rain:0,snow:0,wind:.65,wet:.06,snowCov:0,overcast:.12,shafts:1.85,exp:1.14},
+ {name:'Fjord Mist',time:9.5,cloud:.74,fog:2.05,mist:2.60,rain:0,snow:0,wind:.38,wet:.34,snowCov:0,overcast:.58,shafts:1.45,exp:1.08},
+ {name:'Rain',time:13.5,cloud:.92,fog:1.55,mist:1.35,rain:1,snow:0,wind:1.95,wet:.95,snowCov:0,overcast:.86,shafts:.28,exp:1.18},
+ {name:'Blizzard',time:12.0,cloud:.96,fog:2.35,mist:1.85,rain:0,snow:1,wind:2.75,wet:.20,snowCov:.90,overcast:.90,shafts:.22,exp:1.15}
+]
+let wxIdx=0,targetTime=15.5,curTime=15.5,shadowDirty=true,lastSunX=0,lastSunY=0,lastSunZ=0,toastTimer=0
+const curWx={cloud:.28,fog:.68,mist:.85,rain:0,snow:0,wind:.75,wet:0,snowCov:0,overcast:.08,shafts:1.05,exp:1.02}
+let tgtWx={...PRESETS[0]}
+function formatTime(h){let hr=floor(h),mn=floor((h-hr)*60);return String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0')}
+function showToast(msg){
+ let el=$('toast');if(!el)return
+ el.textContent=msg;el.hidden=false
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,2200)
+}
+function setWeather(idx,quiet=false){
+ wxIdx=(idx%PRESETS.length+PRESETS.length)%PRESETS.length
+ let p=PRESETS[wxIdx]
+ tgtWx={...p};targetTime=p.time
+ if($('weather'))$('weather').value=String(wxIdx)
+ if($('time'))$('time').value=String(targetTime)
+ if($('timeVal'))$('timeVal').textContent=formatTime(targetTime)
+ if(!quiet)showToast(p.name+' · '+formatTime(targetTime))
+}
+function setTimeOfDay(h,quiet=false){
+ targetTime=clamp(h,5,21)
+ if($('time'))$('time').value=String(targetTime)
+ if($('timeVal'))$('timeVal').textContent=formatTime(targetTime)
+ if(!quiet)showToast(PRESETS[wxIdx].name+' · '+formatTime(targetTime))
+}
+function updateAtmosphere(dt){
+ let k=dt>0?1-exp(-2.8*dt):1
+ curTime=mix(curTime,targetTime,k)
+ for(let key of ['cloud','fog','mist','rain','snow','wind','wet','snowCov','overcast','shafts','exp']){
+  curWx[key]=mix(curWx[key],tgtWx[key],k)
+ }
+ // Nordic high-latitude solar arc (~61 deg N) from East (+X,-Z) through North to West (-X,-Z)
+ let u=clamp((curTime-5)/16,0,1)
+ let arc=max(0,sin(u*PI))
+ let alt=mix(.14,.84,Math.pow(arc,.76))
+ let az=mix(1.18,-1.18,u)
+ let sx=sin(az)*cos(alt),sy=sin(alt),sz=-cos(az)*cos(alt)
+ if(hypot(sx-lastSunX,sy-lastSunY,sz-lastSunZ)>.005){
+  lastSunX=sx;lastSunY=sy;lastSunZ=sz;shadowDirty=true
+ }
+ // Physically-inspired solar & sky color temperature from sun elevation + weather overcast
+ let elev=clamp((sy-.14)/.65,0,1)
+ let low=1-elev,ov=curWx.overcast,bliz=curWx.snow
+ let sunLow=[3.4,1.32,.52],sunHigh=[2.55,2.28,1.92]
+ let sR=mix(sunLow[0],sunHigh[0],Math.pow(elev,.62))*(1-ov*.78)
+ let sG=mix(sunLow[1],sunHigh[1],Math.pow(elev,.62))*(1-ov*.78)
+ let sB=mix(sunLow[2],sunHigh[2],Math.pow(elev,.62))*(1-ov*.76)
+ // Sky zenith & horizon colors shift from deep twilight/rose-gold to crisp alpine blue to storm slate
+ let zDay=[.075,.21,.46],zLow=[.08,.11,.24],zStorm=[.16,.20,.25],zBliz=[.30,.36,.44]
+ let hDay=[.64,.82,1.02],hLow=[.96,.52,.30],hStorm=[.27,.33,.39],hBliz=[.52,.59,.68]
+ let zR=mix(mix(zLow[0],zDay[0],Math.pow(elev,.55)),mix(zStorm[0],zBliz[0],bliz),ov)
+ let zG=mix(mix(zLow[1],zDay[1],Math.pow(elev,.55)),mix(zStorm[1],zBliz[1],bliz),ov)
+ let zB=mix(mix(zLow[2],zDay[2],Math.pow(elev,.55)),mix(zStorm[2],zBliz[2],bliz),ov)
+ let hR=mix(mix(hLow[0],hDay[0],Math.pow(elev,.65)),mix(hStorm[0],hBliz[0],bliz),ov)
+ let hG=mix(mix(hLow[1],hDay[1],Math.pow(elev,.65)),mix(hStorm[1],hBliz[1],bliz),ov)
+ let hB=mix(mix(hLow[2],hDay[2],Math.pow(elev,.65)),mix(hStorm[2],hBliz[2],bliz),ov)
+ // Atmospheric fog/mist inscatter color & bounce ambient
+ let fR=mix(hR*.68+.06,mix(.24,.56,bliz),ov*.65)
+ let fG=mix(hG*.74+.06,mix(.29,.63,bliz),ov*.65)
+ let fB=mix(hB*.80+.08,mix(.35,.72,bliz),ov*.65)
+ let aR=mix(.11,.17,elev)*(1-ov*.3)+bliz*.14
+ let aG=mix(.12,.21,elev)*(1-ov*.25)+bliz*.17
+ let aB=mix(.16,.25,elev)*(1-ov*.2)+bliz*.22
+ // Pack into Uniforms buffer (UB[16..51])
+ UB[16]=sx;UB[17]=sy;UB[18]=sz;UB[19]=elev
+ UB[23]=curWx.exp
+ UB[24]=sR;UB[25]=sG;UB[26]=sB;UB[27]=curWx.wet
+ UB[28]=zR;UB[29]=zG;UB[30]=zB;UB[31]=curWx.cloud
+ UB[32]=hR;UB[33]=hG;UB[34]=hB;UB[35]=curWx.fog
+ UB[36]=fR;UB[37]=fG;UB[38]=fB;UB[39]=curWx.mist
+ UB[40]=aR;UB[41]=aG;UB[42]=aB;UB[43]=curWx.snowCov
+ UB[44]=curWx.rain;UB[45]=curWx.snow;UB[46]=curWx.wind;UB[47]=curWx.shafts
+ UB[48]=ov;UB[49]=low;UB[50]=0;UB[51]=wxIdx
+}
 function buffer(a,usage){
  let b=dev.createBuffer({size:a.byteLength,usage:usage|B.COPY_DST});dev.queue.writeBuffer(b,0,a);return b
 }
@@ -52,6 +134,7 @@ function pipelines(){
  fallPipe=pipeline(sc,'fs',hdr,'vs',layouts,AA,true,{color:over,alpha:over})
  fallRef=pipeline(sc,'fs',hdr,'vs',layouts,1,true,{color:over,alpha:over})
  sprayPipe=pipeline(module(spray),'fs',hdr,'vs',[instanceDesc],AA,true,{color:over,alpha:over})
+ weatherPipe=pipeline(module(weather),'fs',hdr,'vs',[],AA,true,{color:over,alpha:over})
  wavePipe=pipeline(module(waves),'wave','rgba8unorm')
  rayPipe=pipeline(ra,'march');blurPipe=pipeline(ra,'blur');postPipe=pipeline(ra,'post',fmt)
  karisPipe=pipeline(bl,'karis');downPipe=pipeline(bl,'tent')
@@ -116,7 +199,12 @@ function landscape(enc,ref){
  if(!ref){p.setPipeline(waterPipe);p.setBindGroup(0,waterBG);p.draw(6)}
  p.setPipeline(ref?reflectSky:skyPipe);p.setBindGroup(0,ref?refSkyBG:skyBG);p.draw(3)
  p.setPipeline(ref?fallRef:fallPipe);p.setBindGroup(0,ref?fallRefBG:fallBG);p.setVertexBuffer(1,instances);mesh(p,cascade)
- if(!ref){p.setPipeline(sprayPipe);p.setBindGroup(0,sprayBG);p.setVertexBuffer(0,sprays);p.draw(6,drops)}
+ if(!ref){
+  p.setPipeline(sprayPipe);p.setBindGroup(0,sprayBG);p.setVertexBuffer(0,sprays);p.draw(6,drops)
+  if(curWx.rain>.01||curWx.snow>.01){
+   p.setPipeline(weatherPipe);p.setBindGroup(0,weatherBG);p.draw(6,WX_COUNT)
+  }
+ }
  p.end()
 }
 function timestampSlot(){
@@ -140,6 +228,12 @@ function render(){
  dev.queue.writeBuffer(refUni,0,UB)
  sortCells()
  let enc=dev.createCommandEncoder()
+ if(shadowDirty){
+  let sp=enc.beginRenderPass(shadowPassDesc)
+  sp.setPipeline(shadowPipe);sp.setBindGroup(0,shadowBG)
+  sp.setVertexBuffer(1,instances);mesh(sp,terrain);mesh(sp,span);drawCells(sp,true,false);sp.end()
+  shadowDirty=false
+ }
  blitPass(enc,wavePass)
  landscape(enc,true);landscape(enc,false)
  blitPass(enc,rayPass);blitPass(enc,blurPass)
@@ -173,19 +267,21 @@ async function bake(){
  }
  pine=t.createView()
  shadow=image(SHADOW,SHADOW,depth,1,true)
- UB[4]=1;UB[16]=-.52;UB[17]=.68;UB[18]=-.52
+ shadowPassDesc=pass(null,shadow)
+ shadowBG=group(shadowPipe,uni,samp,null,null,null,null,pine)
+ updateAtmosphere(0)
  dev.queue.writeBuffer(uni,0,UB)
- let desc=pass(null,shadow)
- enc=dev.createCommandEncoder();let p=enc.beginRenderPass(desc)
- p.setPipeline(shadowPipe);p.setBindGroup(0,group(shadowPipe,uni,samp,null,null,null,null,pine))
+ enc=dev.createCommandEncoder();let p=enc.beginRenderPass(shadowPassDesc)
+ p.setPipeline(shadowPipe);p.setBindGroup(0,shadowBG)
  p.setVertexBuffer(1,instances);mesh(p,terrain);mesh(p,span);drawCells(p,true,false);p.end()
- dev.queue.submit([enc.finish()])
+ dev.queue.submit([enc.finish()]);shadowDirty=false
  fallBG=group(fallPipe,uni,samp,tex,shadow,comp,ambient,pine)
  fallRefBG=group(fallRef,refUni,samp,tex,shadow,comp,ambient,pine)
  sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,pine)
  refBG=group(reflectionPipe,refUni,samp,tex,shadow,comp,ambient,pine)
  skyBG=group(skyPipe,uni,samp,tex);refSkyBG=group(reflectSky,refUni,samp,tex)
  sprayBG=group(sprayPipe,uni,samp,tex)
+ weatherBG=group(weatherPipe,uni)
  water=image(WATER,WATER,'rgba8unorm',1,true)
  wavePass=screen(water,wavePipe,group(wavePipe,uni))
 }
@@ -244,7 +340,9 @@ function frame(now){
  let dt=last?(now-last)*.001:.016;last=now
  dtAvg+=.06*(dt*1000-dtAvg)
  if(!stamp){ms=dtAvg;if(hook)hook(dt*1000)}
- elapsed+=min(dt,.1)
+ let step=min(dt,.1)
+ elapsed+=step
+ updateAtmosphere(step)
  move(flying?dt:min(.06,dt));render()
  if(++count>=60){count=0;tune()}
  requestAnimationFrame(frame)
@@ -258,6 +356,9 @@ function pause(){
 function look(x,y){F[3]+=x*.0025;F[4]=clamp(F[4]-y*.0025,-1.48,1.48)}
 function controls(){
  $('quality').value=LV;$('quality').onchange=e=>changeLevel(+e.target.value)
+ if($('weather')){$('weather').value='0';$('weather').onchange=e=>setWeather(+e.target.value)}
+ if($('time')){$('time').oninput=e=>setTimeOfDay(+e.target.value,true)}
+ if($('wxBtn')){$('wxBtn').onclick=()=>setWeather(wxIdx+1)}
  $('enter').onclick=()=>{
  if(!ready)return
  paused=false;menu.hidden=true;canvas.classList.remove('soft')
@@ -266,11 +367,14 @@ function controls(){
  }
  document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused)pause()})
  addEventListener('keydown',e=>{
- if(e.repeat)return
+ if(e.repeat&&e.code!=='BracketLeft'&&e.code!=='BracketRight')return
  keys[e.code]=1
  if(e.code==='Escape'&&!paused)pause()
  if(e.code==='KeyM')mute()
  if(e.code==='KeyH'){$('hud').hidden=show;show=!show}
+ if(e.code==='KeyT')setWeather(wxIdx+1)
+ if(e.code==='BracketLeft')setTimeOfDay(targetTime-.35)
+ if(e.code==='BracketRight')setTimeOfDay(targetTime+.35)
  if(+e.key>=1&&+e.key<=6)pose(+e.key-1)
  })
  addEventListener('keyup',e=>keys[e.code]=0)
@@ -288,7 +392,7 @@ function controls(){
  }
  canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId===left){left=-1;F[11]=F[12]=0}if(e.pointerId===right)right=-1}
  $('views').onchange=e=>pose(+e.target.value);$('pause').onclick=pause;$('sound').onclick=mute
- setInterval(()=>{if(show&&!bench)$('hud').textContent=adapterName+'  •  '+W+' × '+H+'  •  '+ms.toFixed(2)+' ms  •  '+Math.round(1000/dtAvg)+' fps'},350)
+ setInterval(()=>{if(show&&!bench)$('hud').textContent=adapterName+'  •  '+W+' × '+H+'  •  '+ms.toFixed(2)+' ms  •  '+Math.round(1000/dtAvg)+' fps  •  '+PRESETS[wxIdx].name+' '+formatTime(curTime)},350)
 }
 async function start(){
  if(!navigator.gpu)throw Error('This browser needs WebGPU.')
