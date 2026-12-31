@@ -331,13 +331,21 @@ function car(m,x,y,z,truck,dir=1,yaw=0,tilt=0){
     m.sweep(c0,c1,.76,.62,17)
    }
   }
-  // Heavy circumferential steel rib bands and side truss rails along the pod.
+   // Heavy circumferential steel rib bands and side truss rails along the pod.
   for(let k=0;k<6;k++){
    let t=k/5,cx=mix(b0[0],b1[0],t),cy=mix(b0[1],b1[1],t)
    m.sweep([cx-ux*.13,cy-uy*.13,z-1.22],[cx+ux*.13,cy+uy*.13,z-1.22],.12,2.08,18)
    m.sweep([cx-ux*.13,cy-uy*.13,z+1.22],[cx+ux*.13,cy+uy*.13,z+1.22],.12,2.08,18)
    m.sweep([cx-nx*1.04*dir,cy-ny*1.04*dir,z-1.2],[cx-nx*1.04*dir,cy-ny*1.04*dir,z+1.2],.16,.18,17)
    m.sweep([cx+nx*1.04*dir,cy+ny*1.04*dir,z-1.2],[cx+nx*1.04*dir,cy+ny*1.04*dir,z+1.2],.16,.18,17)
+  }
+  // Cab side mirror brackets, rear deck grab rails and twin tactical whip antennas.
+  for(let side of [-1,1]){
+   box(3.38,2.02,side*(d*.50+.18),.08,.44,.08,17)
+   box(3.38,2.24,side*(d*.50+.08),.06,.06,.22,18)
+   box(3.38,1.80,side*(d*.50+.08),.06,.06,.22,18)
+   m.tube([x+1.15*dir,y+2.20,z+side*d*.34],[x+1.28*dir,y+3.85,z+side*d*.34],.025,18,5,.01)
+   m.sweep([x+.2*dir,y+1.22,z+side*d*.51],[x+1.3*dir,y+1.22,z+side*d*.51],.045,.045,18)
   }
   rotCar();return
  }
@@ -402,6 +410,26 @@ function memorial(m,D){
   let gy=max(abs(x),abs(z))<77?ground(D,x,z):22
   car(m,x,gy-.02,z,false,1,yw)
  }
+ // Cast-iron and timber memorial benches seated cleanly along the outer plaza curve.
+ for(let [ang,rad] of [[1.02,16.1],[-.58,16.1]]){
+  let bx=rad*sin(ang),bz=rad*cos(ang),by=max(abs(bx),abs(bz))<77?ground(D,bx,bz):22
+  let tx=cos(ang),tz=-sin(ang),nx=sin(ang),nz=cos(ang)
+  for(let s of [-.86,.86]){
+   let lx=bx+tx*s,lz=bz+tz*s
+   m.sweep([lx-nx*.24,by-.05,lz-nz*.24],[lx-nx*.24,by+.46,lz-nz*.24],.08,.08,17)
+   m.sweep([lx+nx*.24,by-.05,lz+nz*.24],[lx+nx*.24,by+.46,lz+nz*.24],.08,.08,17)
+   m.sweep([lx-nx*.26,by+.46,lz-nz*.26],[lx+nx*.26,by+.46,lz+nz*.26],.08,.08,17)
+   m.sweep([lx+nx*.22,by+.46,lz+nz*.22],[lx+nx*.32,by+.92,lz+nz*.32],.07,.07,17)
+   // Curved armrest bar.
+   m.sweep([lx-nx*.22,by+.66,lz-nz*.22],[lx+nx*.26,by+.66,lz+nz*.26],.055,.055,17)
+  }
+  for(let p of [-.18,0,.18]){
+   m.sweep([bx-tx*.98+nx*p,by+.49,bz-tz*.98+nz*p],[bx+tx*.98+nx*p,by+.49,bz+tz*.98+nz*p],.12,.05,9)
+  }
+  for(let h of [.66,.84]){
+   m.sweep([bx-tx*.98+nx*.27,by+h,bz-tz*.98+nz*.27],[bx+tx*.98+nx*.27,by+h,bz+tz*.98+nz*.27],.05,.12,9)
+  }
+ }
 }
 // The streets rise toward the citadel so the inner roofs clear the parapet gently.
 function town(ch){
@@ -429,7 +457,7 @@ function town(ch){
   if(ch===0&&z>-245&&z<-180&&x>25&&x<45)continue
   if(ch===4&&hash(i,j,33)<.16)continue
   let y=street(r),w=(ch===1?6.2+hash(i,j,23)*5.8:8+rand()*2.5),d=(ch===1?6.2+hash(i,j,24)*5.8:8+rand()*2.5)
-  let h=y+(ch===1?3.5+hash(i,j,25)*9.8:6+rand()*9)+4*sin(i*.7+j*.15)+2*cos(j*.7)
+  let h=y+(ch===1?3.2+hash(i,j,25)*11.2:6+rand()*9)+4*sin(i*.7+j*.15)+2*cos(j*.7)
   let gateCorridor=ch===0&&z>-360&&z<-180&&x>12&&x<92
   let detailRoll=r<=260&&!gateCorridor?rand():1
   if(ch<2){
@@ -440,8 +468,10 @@ function town(ch){
     m.sweep([x,y-4,z],[x,h,z],d,w)
     roof(m,x,h,z,w*.53,d*.53,2.2+hash(i,j,26)*2.4)
     m.sweep([x+2,h,z-1],[x+2,h+4,z-1],.8,.8,12)
-    if(detailRoll<.016){
-     h+=9+rand()*15
+    let addSpire=detailRoll<.016||(ch===1&&r<=310&&hash(i,j,29)<.018)
+    if(addSpire){
+     let sh=ch===1?10+hash(i,j,30)*18:9+rand()*15
+     h+=sh
      m.sweep([x,y,z],[x,h,z],6,6,15)
      m.sweep([x,h-1,z],[x,h,z],6.8,6.8,12)
      m.tube([x,h,z],[x,h+12,z],4.8,14,4,.1)
@@ -518,6 +548,13 @@ function ruins(m,D){
    // Thick ruined concrete wall pier + window bay lintel + sill.
    m.sweep([x,y-.9,z],[x+.62*sa,y+h,z-.62*ca],1.05,.92,24)
    m.sweep([x-.85*ca,y+.45,z-.85*sa],[x+1.35*ca,y+.3,z+1.35*sa],1.25,.55,24)
+   // Stepped broken parapet shard or diagonal gable remnant for richer silhouette variety.
+   if(i%3===2){
+    let sh=.55+hash(i,N,46)*.95
+    m.sweep([x-.22*ca+.55*sa,y+h-.1,z-.22*sa-.55*ca],[x+.48*ca+.72*sa,y+h+sh,z+.48*sa-.72*ca],.68,.52,24)
+   }else if(i===0&&N>=4){
+    m.sweep([x-.95*ca,y+h-.35,z-.95*sa],[x+.15*ca,y+h+.75,z+.15*sa],.78,.46,24)
+   }
    if(i<N-1){
     let nx=x+1.85*ca,nz=z+1.85*sa,ny=ground(D,nx,nz)
     // Heavy upper lintel bridging two piers over a recessed dark window bay.
@@ -586,14 +623,14 @@ function city(D,ch){
   for(let j=0;j<6;j++)for(let k=0;k<8;k++){
    let side=j<3?-1:1,lane=j%3
    let x=side*(28+k*10+lane*10),y=64+k*3.0+lane*4.2,z=-92-k*24-lane*12
-   m.sweep([x,y,z-2.5],[x,y,z+2.5],.74,.65,25)
+   m.sweep([x,y,z-2.9],[x,y,z+2.9],.82,.68,25)
    for(let d of [-1,1]){
-    m.sweep([x,y,z+.42],[x+d*3.2,y+.22,z-1.2],1.1,.28,25)
-    m.sweep([x,y,z-1.5],[x+d*1.25,y+.15,z-2.2],.6,.22,25)
+    m.sweep([x,y,z+.55],[x+d*3.8,y+.24,z-1.45],1.22,.30,25)
+    m.sweep([x,y,z-1.65],[x+d*1.52,y+.18,z-2.55],.68,.24,25)
    }
    for(let s=1;s<=4;s++){
-    let cz=z-4.5-s*5.2,cy=y-s*.35
-    m.sweep([x,cy,cz],[x,cy,cz-3.0],.24,.18,26)
+    let cz=z-4.8-s*5.5,cy=y-s*.36
+    m.sweep([x,cy,cz],[x,cy,cz-3.4],.28,.20,26)
    }
   }
  }
@@ -623,20 +660,22 @@ function city(D,ch){
    let y=max(abs(x),abs(z))<77?ground(D,x,z):0,h=ch===4?(k<240?14:5)+rand()*14:3.0+rand()*4.2
    if((ch===1&&z<0&&abs(x)<36)||(ch===4&&x>0&&abs(z)<16)||nearPose(x,y+h*.5,z,h*.5+1)||nearFly(x,y+h*.5,z,h*.5+1))continue
    let leanX=(hash(k,1,7)-.5)*h*.09,leanZ=(hash(k,2,7)-.5)*h*.09
-   m.tube([x,y-.6,z],[x+leanX*.72,y+h*.72,z+leanZ*.72],h*.024,9,5,h*.01)
-   for(let j=0;j<6;j++){
-    let ft=.17+j*.125,Y=y+h*ft,ox=x+leanX*ft,oz=z+leanZ*ft
-    let w=h*(ch===1?.24-.025*j:.19-.021*j)
+   m.tube([x,y-.6,z],[x+leanX*.78,y+h*.78,z+leanZ*.78],h*.024,9,5,h*.009)
+   const tiers=ch===4?7:6
+   for(let j=0;j<tiers;j++){
+    let ft=.16+j*(ch===4?.115:.125),Y=y+h*ft,ox=x+leanX*ft,oz=z+leanZ*ft
+    let w=h*(ch===1?.24-.025*j:.205-.021*j)*(.90+.20*hash(k,j,51))
+    let droop=.045+.038*hash(k,j,52)
     for(let sub=0;sub<2;sub++){
-     let sy=Y-sub*h*.042,sw=w*(sub?.78:1.),rotOff=j*.9+sub*1.57
+     let sy=Y-sub*h*.038,sw=w*(sub?.78:1.),rotOff=j*.9+sub*1.57+hash(k,j,53)*.6
      let segs=sub?6:10
      for(let i=0;i<segs;i++){
       let n=m.n
       for(let l of [i,i+1]){
        let b=l*tau/segs+rotOff,scale=1-.38*(l%2)+.12*(noise(x,j+sub*7,l)-.5)
-       m.add(ox+sw*scale*sin(b),sy-h*(.048+.042*noise(x,j,l))*(1-l%2*.6),oz+sw*scale*cos(b),sin(b),.42,cos(b),23)
+       m.add(ox+sw*scale*sin(b),sy-h*(droop+.040*noise(x,j,l))*(1-l%2*.6),oz+sw*scale*cos(b),sin(b),.42,cos(b),23)
       }
-      m.tri(n,n+1,m.add(ox,sy+h*(sub?.11:.17),oz,0,1,0,23))
+      m.tri(n,n+1,m.add(ox,sy+h*(sub?.105:.165),oz,0,1,0,23))
      }
     }
    }

@@ -27,7 +27,7 @@ Use the same 40.61° vertical field of view in landscape. The sources give no le
 4. Draw the wall only in `ch1`. Keep the summit at `(0, 22, 0)`.
 5. Sort grass, flowers and stones in 16 × 16 cells. Reserve all 30 camera positions and all 3,000 tour samples.
 6. Remove the old near-hill building ring for `extra1` to `extra3`. Keep the chapter props at the hill.
-7. Add the paved road, 14 m iron fence with post and picket finials, hedges, lamps and vintage cars for `extra1`.
+7. Add the paved road, 14 m iron fence with post and picket finials, hedges, lamps, memorial benches and vintage cars for `extra1`.
 8. Keep exposed roots, two tilted launcher trucks, two swept aircraft formations with contrail dashes, rubble, fires and embers for `extra2`.
 9. Add valley smoke columns and fire flares across `(0, -700)` in the `extra2` particle shader.
 10. Keep broken walls, lintels, fallen roof beams, moss, ivy, rubble and conifers for `extra3`. Omit aircraft, fires and smoke.
@@ -63,7 +63,7 @@ In `extra3`, collapsed mossy blocks sit 0.8 to 16.3 m high with irregular spacin
 | Chapter | Town buildings | Centroid XZ | Distance from (0, −700) | Town vertices | Town triangles |
 |---|---|---|---|---|---|
 | ch1 | 3082 | (−0.28, −698.68) | 1.35 m | 148517 | 77784 |
-| ch139 | 3637 | (−3.68, −701.06) | 3.83 m | 173415 | 90118 |
+| ch139 | 3656 | (−1.57, −700.55) | 1.66 m | 174649 | 90756 |
 | extra1 | 3757 | (0.62, −683.87) | 16.14 m | 217717 | 118408 |
 | extra2 | 3198 | (0.58, −700.91) | 1.08 m | 104793 | 59364 |
 | extra3 | 3136 | (1.42, −700.10) | 1.42 m | 163137 | 88536 |
