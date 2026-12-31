@@ -7,7 +7,7 @@ let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
-let cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
+let flightPipe,flightBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
 // Directions, eight RGB triples, bloom, shafts, extinction, cloud gap and exposure.
 const lightSets=[[-93,25,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.258],
 [22,19,2.45,2.02,1.22,0.06,0.105,0.135,0.34,0.44,0.48,0.15,0.19,0.23,0.34,0.40,0.36,0.26,0.33,0.30,0.125,0.23,0.078,1.00,1.01,0.92,0.056,2.2,0.00088,0.16,0.48],
@@ -83,6 +83,7 @@ function pipelines(){
  closeSunPipe=pipeline(sc,'shadowFS',null,'closeShadowVS',layouts,1,true)
  skyPipe=pipeline(sc,'back',hdr,'full',[],AA,true)
  let seedBlend={srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'}
+ flightPipe=pipeline(module(airborne),'fs',hdr,'vs',layouts,AA,true,{color:seedBlend,alpha:{}})
  seedPipe=pipeline(module(motes),'fs',hdr,'vs',[],AA,true,{color:seedBlend,alpha:{}})
  rayPipe=pipeline(ra,'march');blurPipe=pipeline(ra,'blur');postPipe=pipeline(ra,'post',fmt)
  karisPipe=pipeline(bl,'karis');downPipe=pipeline(bl,'tent')
@@ -150,7 +151,12 @@ function landscape(enc){
   scenery(p);mesh(p,farHills)
  p.setPipeline(scenePipe);p.setBindGroup(0,sceneBG);drawCells(p,false)
  p.setPipeline(skyPipe);p.setBindGroup(0,skyBG);p.draw(3)
-  if(chapter===3){p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,3800)}
+ let air=cities[chapter].flight
+ if(air){
+  p.setPipeline(flightPipe);p.setBindGroup(0,flightBG);p.setVertexBuffer(1,air.lanes)
+  mesh(p,air.model,air.count)
+ }
+ if(chapter===3){p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,3800)}
  p.end()
 }
 function timestampSlot(){
@@ -211,6 +217,7 @@ async function bake(){
  solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow)
  sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
+ flightBG=group(flightPipe,uni)
  seedBG=group(seedPipe,uni)
 }
 function bakeLight(){

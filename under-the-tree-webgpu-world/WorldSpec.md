@@ -17,7 +17,21 @@ Pillow measured four horizontal bands of equal height in each source. Each cell 
 
 The map places the hill outside the central district. The seventh image sets the framing for ch1.
 View 1 frames each chapter against its reference image: `ref1` for `ch1`, `ref2` for `ch139`, `ref3` for `extra1`, `ref4` for `extra2` and `ref5` for `extra3`.
+Use `ref8` for the carriers and `ref9` for the arch and flock. Omit the figure.
 Use the same 40.61° vertical field of view in landscape. The sources give no lens data.
+
+### Rendered palette baseline
+
+The source table describes the reference art. The approved v4 renders give the following mean RGB values for the same four bands.
+Compare each channel with the approved render at a tolerance of 10 units. Retain the source measurements for comparison.
+
+| Chapter | Top | Upper middle | Lower middle | Bottom |
+|---|---|---|---|---|
+| ch1 | 53.61/94.40/115.68 | 79.06/122.99/156.63 | 41.23/66.05/67.60 | 22.13/39.89/18.03 |
+| ch139 | 104.04/106.44/79.90 | 86.24/86.92/64.19 | 77.09/79.87/45.28 | 61.76/76.55/22.30 |
+| extra1 | 166.37/179.44/161.35 | 171.01/174.67/167.96 | 150.35/154.20/135.19 | 159.37/164.07/134.38 |
+| extra2 | 38.78/33.08/42.28 | 48.68/30.25/30.73 | 74.64/41.44/28.91 | 39.46/36.38/45.10 |
+| extra3 | 221.65/224.56/222.58 | 214.86/217.85/215.35 | 198.91/203.22/199.10 | 90.90/103.53/83.66 |
 
 ## Geometry and layers
 
@@ -27,7 +41,7 @@ Use the same 40.61° vertical field of view in landscape. The sources give no le
 4. Draw the wall only in `ch1`. Keep the summit at `(0, 22, 0)`.
 5. Sort grass, flowers and stones in 16 × 16 cells. Reserve all 30 camera positions and all 3,000 tour samples.
 6. Remove the old near-hill building ring for `extra1` to `extra3`. Keep the chapter props at the hill.
-7. Add the paved road, 14 m iron fence with post and picket finials, hedges, lamps, memorial benches and vintage cars for `extra1`.
+7. Add a paved road and a 14 m iron fence with finials for `extra1`. Add hedges, lamps, memorial benches and vintage cars.
 8. Keep exposed roots, two tilted launcher trucks, two swept aircraft formations with contrail dashes, rubble, fires and embers for `extra2`.
 9. Add valley smoke columns and fire flares across `(0, -700)` in the `extra2` particle shader.
 10. Keep broken walls, lintels, fallen roof beams, moss, ivy, rubble and conifers for `extra3`. Omit aircraft, fires and smoke.
@@ -72,12 +86,35 @@ In `extra3`, collapsed mossy blocks sit 0.8 to 16.3 m high with irregular spacin
 The full scatter starts with 102000 grass samples, 26000 flower samples and 1020 stones.
 Reject flowers beyond 45 m. Keep about one flower in eight for the late sun.
 
+### War at night
+
+Only `extra2` draws the bomber mesh. Six straight lanes carry eight swept-wing aircraft each at Y = 91 to 110 m.
+The two formations cross 1,800 m in 60 s at 30 m/s. The XZ directions use unit vectors from (±1, −0.27), (±1, −0.06) and (±1, 0.15).
+Each aircraft releases three bombs from its belly every 60 s. Releases within a group differ by 0.72 s.
+Groups start 1.25 s apart. Each bomb follows a parabola at constant horizontal speed and falls at 9.81 m/s².
+The shader sets the horizontal speed for each bomb to hit the same roof at 2 m intervals.
+The impact produces a 0.42 s flash, eight sparks for 1.1 s and a rising smoke puff for 3.6 s.
+The vertex shader uses the camera clock and fixed instance data for each aircraft and bird.
+
+Each carrier has four axles and eight tyres with tread and hubs. Three tiers each hold two box pods with ribs, end hatches and rails.
+Two hydraulic rams support the rack above a training cradle. Four outriggers brace the chassis.
+The cab has narrow glazing, mirrors, a hatch and stowage. Fuel tanks and exhaust stacks flank the deck.
+The front bumper carries tow hooks.
+
 ## Summit tree
 
 Anchor the trunk at `(0, 22, 0)`. Flute the bark and widen the root collar.
 Extend 15 roots across the paving. Split 23 primary limbs three times and add leaf sprays at their tips.
-Normalize the highest leaf to 20 m before the vertex shader scales to 18, 20, 20 and 26 m for `ch1` to `extra2`.
-For `extra3`, build a separate un-warped `redwood()` mesh 42 m tall with a fluted columnar trunk, 15 buttress roots and eight tiered spreading bough whorls.
+Normalize the highest leaf to 20 m. The vertex shader scales the tree to 18, 20, 20 and 26 m from `ch1` to `extra2`.
+The separate `extra3` mesh reaches Y = 64 m, or 42 m above the hill. Eight tiers of boughs form the crown.
+The v4 trunk had a nominal base diameter of 5.26 m and no opening.
+The flared collar leaves a 6.60 m cut with a 6.41 m rise after height adjustment.
+The inner edges of the paired roots leave about 6.27 m clear at ground level. The rim rises about 6.21 m inside the arch.
+A concave wall extends 4.3 m into the collar. The shade fades across the terrain at the threshold.
+Fifteen roots spread around the back. Eight twisting ridges join the collar to the trunk.
+Only `extra3` draws the 20 birds. They circle the crown every 60 s at radii of 24.39 to 35.29 m.
+Their mean heights range from 9.34 to 19.47 m above the crown. Each bird has a small body and two wing quads.
+The wings beat every 0.5 s with a separate phase for each bird.
 Apply only gentle wind sway to `extra3` foliage in the vertex shader so leaves do not stretch. Apply the same transform to the shadows.
 
 ## Light

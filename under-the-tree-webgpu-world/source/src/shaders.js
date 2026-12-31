@@ -204,6 +204,7 @@ fn world(i:VIn)->Out{
    if(id==10u){p.x+=.052*sin(p.z*1.3+U.cam.w*1.8)+.024*sin(p.x*4.+U.cam.w*3.);tint=t;}
   }
  }
+ if(U.wx.y==4.&&id==3u&&length(i.obj.xz)<5.8){p=vec3f(0.,20.,0.);}
  let q=p-U.cam.xyz;
  return Out(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),p,norm,id,tint);
 }
@@ -446,8 +447,6 @@ fn surface(i:Out)->vec4f{
   }
   if(ch==2.){ao*=.56+.44*smoothstep(21.95,22.55,p.y);}
  }
- else if(id==25u){return vec4f(.028,.026,.038,1.)+vec4f(.09,.026,.012,0.)*max(0.,-n.y)*smoothstep(22.,120.,p.y);}
- else if(id==26u){return vec4f(.36,.38,.46,1.);}
  else if(id==18u){col=vec3f(.6,.51,.32);}
  else if(id==19u){col=vec3f(.94,.72,.36);glow=col*.81;}
  else if(id==20u){col=vec3f(.065,.096,.104);ao*=.62+.38*smoothstep(22.0,22.8,p.y);}
@@ -498,9 +497,21 @@ fn surface(i:Out)->vec4f{
   if(id==8u||id==9u){c*=.46;}
   if(id==10u){c*=.48;}
   if(id==24u||id==16u){c*=.46;}
-  if(id==1u){c*=.45+.55*smoothstep(1.,7.,r);}
+  let recess=dot(p.xz,vec2f(.444,.896));
+  if(id==25u){
+   let edge=smoothstep(-1.3,3.1,recess);
+   return vec4f(vec3f(.002,.001,.0007)+vec3f(.21,.14,.082)*edge*edge*(.32+g.b),1.);
+  }
+  if((id==1u||id==7u)&&r<7.){
+   c*=.45+.55*smoothstep(1.,7.,r);
+   let lip=smoothstep(1.6,5.8,recess+.52*g.b);
+   c*=.012+.988*max(lip,smoothstep(3.4,5.,r));
+  }
  }
  if(ch==3.){
+  if(id==20u||id==22u||id==18u){
+   c+=col*(vec3f(.24,.29,.44)*(.66+.33*n.y)+vec3f(.72,.24,.07)*max(0.,-n.x*sign(p.x)));
+  }
   let fVec=vec3f(p.x*1.15,-6.,-185.)-p;
   let fDir=normalize(fVec);
   let fNorm=select(smoothstep(-.18,.72,dot(n,fDir)),smoothstep(-.12,.68,dot(n,fDir))*.55+.12,id==22u||id==20u);
@@ -515,6 +526,69 @@ fn surface(i:Out)->vec4f{
 @fragment fn fs(i:Out)->@location(0) vec4f{return surface(i);}
 @fragment fn foliageFS(i:Out)->@location(0) vec4f{return surface(i);}
 `
+const airborne=common+/*wgsl*/`
+struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) uv:vec2f};
+@vertex fn vs(@location(0) p:vec3f,@location(1) n:vec4f,@location(2) lane:vec4f,@builtin(instance_index) j:u32)->Air{
+ let t=U.cam.w;
+ var pos:vec3f;
+ var uv=vec2f(0.);
+ var color=vec4f(.001,.001,.002,1.);
+ if(U.wx.y==4.){
+  let a=(t+lane.w)*.104719755;
+  let radial=vec3f(sin(a),0.,cos(a));
+  let beat=sin(12.56637*t+lane.z);
+  pos=radial*(lane.x+p.z*(.91-.13*beat*beat))+vec3f(cos(a),0.,-sin(a))*p.x;
+  pos.y=lane.y+p.y+.42*sin(3.*a+lane.z)+abs(p.z)*(.14+.52*beat);
+ }else{
+  let part=u32(round(n.w*127.));
+  let row=f32((j%6u)/2u);
+  let along=normalize(vec3f(sign(lane.x),0.,-.27+.21*row));
+  let across=vec3f(-along.z,0.,along.x);
+  let up=vec3f(0.,1.,0.);
+  let altitude=91.+6.*row+f32(j%8u);
+  let fall=sqrt((altitude-1.-lane.y)/4.905);
+  let drop=select(round(n.x*127.),0.,part<2u||part==14u);
+  let age=60.*(fract((t-lane.w)/60.+.5)-.5)-drop*.72;
+  let speed=30.-drop*19.6/fall;
+  let hit=lane.xyz+along*(drop*2.-2.);
+  let center=vec3f(hit.x,altitude,hit.z)+along*(speed*(age-fall));
+  if(part<2u||part==14u){
+   pos=center+along*p.x+up*(p.y+p.z*.36*sign(lane.x))+across*p.z;
+   if(part==1u){color=vec4f(.35,.31,.35,.64);}
+   if(part==14u){color=vec4f(.82,.39,.23,1.);}
+  }else if(part<4u){
+   if(age<0.||age>fall){return Air(vec4f(0.,0.,-1.,1.),color,uv);}
+   let axis=normalize(along*speed-up*(9.81*age));
+   pos=center-up*(1.+4.905*age*age)+axis*p.x+cross(across,axis)*p.y+across*p.z;
+   if(part==3u){color=vec4f(8.,2.7,.32,1.);}
+  }else{
+   let dt=age-fall;
+   let life=select(select(1.1,.42,part==4u),3.6,part==5u);
+   if(dt<0.||dt>life){return Air(vec4f(0.,0.,-1.,1.),color,uv);}
+   let f=dt/life;
+   uv=p.xy;
+   pos=hit;
+   var size=16.+f*12.;
+   color=vec4f(15.,4.2,.47,1.-f);
+   if(part==5u){
+    pos+=vec3f(2.,7.,0.)*dt;
+    size=6.+f*11.;
+    color=vec4f(.045,.035,.042,.85*(1.-f));
+   }else if(part>5u){
+    let a=f32(part)*2.4+lane.w;
+    pos+=dt*vec3f(15.*cos(a),13.+f32(part%3u)*5.-14.*dt,15.*sin(a));
+    size=1.6-f;
+   }
+   pos+=size*(uv.x*U.r.xyz+uv.y*U.u.xyz);
+  }
+ }
+ let q=pos-U.cam.xyz;
+ return Air(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),color,uv);
+}
+@fragment fn fs(i:Air)->@location(0) vec4f{
+ let fade=max(0.,1.-dot(i.uv,i.uv));
+ return vec4f(i.color.rgb,i.color.a*fade*fade);
+}`
 const motes=common+/*wgsl*/`
 struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) life:f32,@location(2) @interpolate(flat) kind:u32};
 @vertex fn vs(@builtin(vertex_index) v:u32,@builtin(instance_index) j:u32)->Spark{

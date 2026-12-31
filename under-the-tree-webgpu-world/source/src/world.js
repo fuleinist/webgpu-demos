@@ -147,23 +147,71 @@ function redwood(){
  const m=new Mesh(8),K=36
  const cx=y=>.24*sin(y*.14)+.09*sin(y*.37)
  const cz=y=>.16*cos(y*.12)-.12
- // Tall straight fluted redwood column tapering cleanly over 42 m above y=22.
- for(let i=0;i<=48;i++){
-  let y=i*(42/48)-.5,u=clamp(y/41.5)
-  let r=1.48*(1-.86*u**1.15)+1.15*exp(-max(0,y)*.42)
-  let ox=cx(y),oz=cz(y)
-  for(let j=0;j<K;j++){
-   let a=j*tau/K
-   let flute=1+.095*exp(-max(0,y)*.18)*sin(9*a+y*.12)+.055*cos(5*a-y*.21)+.03*sin(13*a)
-   let R=r*flute
-   let k=m.add(ox+R*sin(a),22+y,oz+R*cos(a),sin(a),.06+exp(-max(0,y)*.7),cos(a))
-   let q=j===K-1?k+1-K:k+1
-   if(i)m.quad(k,q,q-K,k-K)
+ // Cut the front sector out of each collar ring. Join the two edges
+ // through the trunk with a continuous, concave inner wall.
+ const az=.46,sa=sin(az),ca=cos(az)
+ const collar=h=>1.48*(1-.86*(h/41.5)**1.15)+3.15*max(0,1-h/15)**1.7
+ function ring(y){
+  let h=max(0,y),v=clamp(h/6.5)
+  let width=3.3*sqrt(1-v*v)*(1-.24*v)
+  let r=collar(h)
+  let cut=Math.asin(width/r),base=m.n
+  for(let j=0;j<=2*K;j++){
+   let a=cut+(tau-2*cut)*j/(2*K),b=a+az
+   let edge=min(j,2*K-j),fade=clamp(edge*.3+max(0,h-6.5)*.5)
+   let flute=.09*sin(9*b+h*.26)+.055*cos(5*b-h*.21)+.03*sin(13*b)
+   let R=r*(1+fade*flute*(.55+.45*exp(-h*.18)))
+   let k=m.add(cx(h)+R*sin(b),22+y,cz(h)+R*cos(b),sin(b),.06+.42*exp(-h*.18),cos(b))
+   if(j&&base)m.quad(k-1,k,k-2*K-1,k-2*K-2)
   }
  }
- // 15 prominent buttress roots emerging cleanly around the flared collar.
+ ring(-.5)
+ for(let i=0;i<=32;i++)ring(6.5*sin(i*PI/64))
+ for(let i=9;i<=48;i++)ring(i*(42/48)-.5)
+ for(let i=0;i<=32;i++){
+  let edge=(i+1)*(2*K+1)*4
+  let x=m.v[edge],y=m.v[edge+1],z=m.v[edge+2]
+  let width=(x-cx(y-22))*ca-(z-cz(y-22))*sa
+  for(let j=0;j<=K;j++){
+   let a=j*PI/K,dx=width*(cos(a)-1),dz=-4.3*sin(a)
+   let k=m.add(x+dx*ca+dz*sa,y-.02*sin(a),z-dx*sa+dz*ca,-cos(a+az),-.2,sin(a+az),25)
+   if(i&&j)m.quad(k-1,k,k-K-1,k-K-2)
+  }
+ }
+ // Paired buttresses follow the spring of the arch and merge above it.
+ for(let side of [-1,1]){
+  for(let i=0;i<=48;i++){
+   let a=i*PI/96,h=6.5*sin(a),w=3.3*cos(a)*(1-.24*sin(a))
+   let r=collar(h)
+   for(let j=0;j<16;j++){
+    let b=j*tau/16,d=(.69+.23*cos(a))*(1+.085*sin(4*b+side*a*3))
+    let x=side*(w+cos(a)*(.8+d*cos(b)))
+    let z=sqrt(r*r-w*w)+(.18+.19*sin(6*a+side))*cos(a)+d*sin(b)
+    let k=m.add(cx(h)+x*ca+z*sa,22+h+sin(a)*(.55+d*cos(b))-.28*cos(a),cz(h)-x*sa+z*ca,
+     side*cos(a)*cos(b)*ca+sa*sin(b),sin(a)*cos(b),ca*sin(b)-side*cos(a)*cos(b)*sa)
+    let q=j===15?k-15:k+1
+    if(i)m.quad(k,q,q-16,k-16)
+   }
+  }
+ }
+ // Twist ridges down from the shaft into the flared roots.
+ for(let side of [-1,1])for(let j=0;j<4;j++){
+  for(let i=0;i<=52;i++){
+   let f=i/52,h=16-(16.45*f),r=collar(max(0,h))
+   let a=az+side*(.93+j*.34-.63*(1-f)+.16*sin(h*.56+j))
+   let d=(.24+.59*f)*(1-exp(-f*9)),R=r-.24+.98*f**12
+   for(let k=0;k<12;k++){
+    let b=a+tau*k/12
+    let q=m.add(cx(h)+R*sin(a)+d*sin(b),22+h,cz(h)+R*cos(a)+d*cos(b),sin(b),.31,cos(b))
+    let t=k===11?q-11:q+1
+    if(i)m.quad(q,t,t-12,q-12)
+   }
+  }
+ }
+ // Keep the original random stream for the crown. Spread roots around the back.
  for(let j=0;j<15;j++){
-  let a=tau*j/15+.06*(rand()-.5),p=[cx(2.2)+.82*sin(a),24.65,cz(2.2)+.82*cos(a)],r=.82,d=1.05
+  let a=az+1.36+(tau-2.72)*j/14+.06*(rand()-.5),d=3.54,r=.62
+  let p=[sin(a)*d,23.62,cos(a)*d]
   for(let k=1;k<=9;k++){
    a+=.09*(rand()-.5);d+=.42+rand()*.52
    let q=[sin(a)*d,21.68+2.95*exp(-k*.58),cos(a)*d]
@@ -287,76 +335,89 @@ function car(m,x,y,z,truck,dir=1,yaw=0,tilt=0){
   }
  }
  if(truck){
-  const l=7.6,d=2.65
-  // Heavy 6x6 military carrier chassis, armoured cab and flatbed deck.
-  box(0,.78,0,l,.52,d*.88,20)
-  box(0,1.08,0,l*.98,.18,d,17)
-  // Forward armoured cab (flat nose, recessed dark windshield, roof hatch).
-  box(2.45,1.88,0,2.15,1.42,d*.9,22)
-  box(2.45,2.63,0,2.2,.14,d*.94,20)
-  box(2.15,2.76,0,.7,.14,.7,17)
-  box(3.55,1.95,0,.1,.48,d*.76,17)
-  box(3.56,1.35,0,.12,.42,d*.68,18)
-  for(let j=-3;j<=3;j++)box(3.62,1.35,j*.18,.04,.38,.04,17)
-  box(3.62,1.0,0,.36,.24,d+0.08,17)
-  box(-3.62,.92,0,.32,.26,d+0.04,17)
-  for(let side of [-1,1]){
-   box(3.62,1.12,side*d*.34,.1,.16,.24,19)
-   box(2.5,1.18,side*d*.49,1.8,.12,.22,18)
-   // Rear equipment cabinets between cab and turntable.
-   box(.75,1.68,side*d*.34,.92,1.06,.72,20)
-   // Splayed stabilizer outrigger arms and ground pads.
-   let rx=-2.85*dir,pz=side*d*.52,gz=side*2.15
-   m.sweep([x+rx,y+.88,z+pz],[x+rx,y+.18,z+gz],.22,.22,17)
-   m.sweep([x+rx,y+.12,z+gz],[x+rx,y+.12,z+gz+side*.08],.62,.12,18)
-   m.sweep([x+.8*dir,y+.88,z+pz],[x+.8*dir,y+.18,z+gz*.92],.2,.2,17)
-   m.sweep([x+.8*dir,y+.12,z+gz*.92],[x+.8*dir,y+.12,z+gz*.92+side*.06],.56,.12,18)
+  const pt=(a,b,c)=>[x+dir*a,y+b,z+c]
+  // Armoured cab, vision slit, hatch, split bumper and tow hooks.
+  box(0,.91,0,9,.52,2.18,17)
+  box(0,1.34,0,9.1,.18,3.04,20)
+  box(3.14,1.96,0,2.58,1.04,2.85,22)
+  box(3.15,2.66,0,2.38,.36,2.72,17)
+  box(3.14,2.92,0,2.56,.19,2.91,22)
+  box(3.24,2.51,0,2.54,.07,2.91,18)
+  box(4.37,2.65,0,.12,.36,.12,20)
+  box(4.46,1.87,0,.08,.76,1.68,17)
+  for(let j=-4;j<=4;j++)box(4.52,1.87,j*.17,.06,.64,.052,18)
+  box(4.56,1.12,0,.34,.33,3.16,20)
+  box(-4.53,1.1,0,.28,.29,3.12,20)
+  m.pin(pt(3,3,0),pt(3,3.15,0),.6,20,12)
+  box(3,3.2,0,.46,.09,.09,18)
+  for(let s of [-1,1]){
+   for(let a of [2.12,3.65,4.22])box(a,2.65,1.37*s,.14,.38,.12,22)
+   box(3,2,s*1.44,1.5,.87,.055,20)
+   box(3,2,s*1.48,1.39,.76,.04,22)
+   box(2.55,2.23,s*1.53,.28,.06,.11,18)
+   box(4.15,2.79,s*1.61,.075,.07,.55,18)
+   box(4.15,2.59,s*1.87,.14,.48,.22,20)
+   box(4.48,1.69,s*1.14,.14,.18,.34,19)
+   box(-4.7,1.15,s*1.21,.04,.12,.27,19)
+   for(let b of [.94,1.21])box(4.79,b,s*.88,.34,.075,.095,18)
+   box(4.94,1.03,s*.88,.09,.19,.1,18)
+   box(1.08,1.97,s*.98,1.16,1.06,.9,20)
+   box(1.08,2.52,s*.98,1.22,.09,.98,22)
+   for(let a of [.74,1.42])box(a,2.35,s*1.46,.11,.28,.08,18)
+   m.pin(pt(1.63,1.42,s*.56),pt(1.63,3.45,s*.56),.13,17)
+   m.pin(pt(1.63,1.58,s*.56),pt(1.63,2.68,s*.56),.19,18)
   }
-  // Six large rugged military tires.
-  for(let ax of [2.55,-1.25,-2.68]){
-   for(let j of [-1,1]){
-    let p=[x+ax*dir,y+.62,z+j*d*.46]
-    m.pin(p,[p[0],p[1],p[2]+j*.34],.62,17,14)
-    m.pin(p,[p[0],p[1],p[2]+j*.37],.28,18,10)
+  // Running gear, fenders and tanks.
+  for(let s of [-1,1]){
+   for(let ax of [-3.52,-2.06,1.97,3.43]){
+    const hub=(d,r,id,k)=>m.pin(pt(ax,.67,s*1.06),pt(ax,.67,s*d),r,id,k)
+    hub(1.63,.64,17,18);hub(1.66,.37,18,12);hub(1.71,.27,20,10);hub(1.75,.14,18,8)
+    for(let k=0;k<16;k++){
+     let a=k*tau/16
+     m.sweep(pt(ax+.64*sin(a),.67+.64*cos(a),s*1.12),
+      pt(ax+.64*sin(a+.1),.67+.64*cos(a+.1),s*1.64),.14,.1,17)
+    }
+    box(ax,1.42,s*1.43,1.46,.1,.68,22)
    }
+   for(let ax of [-4.24,-1.34,1.25,4.15])box(ax,1.1,s*1.42,.09,.62,.62,17)
+   m.pin(pt(-1.08,.89,s*1.24),pt(.55,.89,s*1.24),.38,22,12)
+   for(let a of [-.82,.29])m.pin(pt(a,.89,s*1.24),pt(a+.09,.89,s*1.24),.4,18,12)
   }
-  // Turntable pedestal and dual hydraulic lift cylinders.
-  box(-1.65,1.34,0,2.2,.36,2.15,17)
-  box(-1.95,1.68,0,1.4,.32,1.65,20)
-  for(let j of [-1,1]){
-   m.tube([x-.65*dir,y+1.26,z+j*.86],[x-1.75*dir,y+4.15,z+j*.86],.13,18,8)
-   m.tube([x-.45*dir,y+1.26,z+j*.56],[x-1.45*dir,y+3.35,z+j*.56],.09,17,8)
-  }
-  // Solid Patriot-style 4-canister launcher pod tilted up at ~56 degrees.
-  let b0=[x-3.0*dir,y+2.05,z],b1=[x+(.55+tilt*.7)*dir,y+7.35-tilt*.6,z]
-  let podLen=hypot(b1[0]-b0[0],b1[1]-b0[1]),ux=(b1[0]-b0[0])/podLen,uy=(b1[1]-b0[1])/podLen
-  let nx=-uy*dir,ny=ux*dir
-  for(let row of [-.52,.52]){
-   for(let col of [-.62,.62]){
-    let p0=[b0[0]+nx*row*dir,b0[1]+ny*row*dir,b0[2]+col]
-    let p1=[b1[0]+nx*row*dir,b1[1]+ny*row*dir,b1[2]+col]
-    m.sweep(p0,p1,1.02,.88,22)
-    // Recessed dark tube cap at upper launch face.
-    let c0=[p1[0]-ux*.12,p1[1]-uy*.12,p1[2]]
-    let c1=[p1[0]+ux*.06,p1[1]+uy*.06,p1[2]]
-    m.sweep(c0,c1,.76,.62,17)
+  // Outriggers, turntable and telescopic rams.
+  m.pin(pt(-2,1.43,0),pt(-2,1.69,0),1.35,17,16)
+  m.pin(pt(-2,1.69,0),pt(-2,1.86,0),1.22,18,16)
+  box(-2.42,1.98,0,2.93,.25,2.1,20)
+  for(let s of [-1,1]){
+   for(let ax of [-4.34,.84]){
+    m.sweep(pt(ax,1.31,s*1.12),pt(ax,.56,s*2.32),.24,.24,22)
+    m.pin(pt(ax,.11,s*2.32),pt(ax,1.02,s*2.32),.115,18)
+    box(ax,.08,s*2.32,.77,.16,.66,20)
    }
+   box(-3,2.22,s*.96,1.19,.55,.27,22)
+   m.pin(pt(-3,2.38,0),pt(-3,2.38,s*1.52),.25,18,12)
+   let p=pt(-.39,1.46,s*.91),q=pt(-1.82,4.02,s*.91)
+   m.pin(p,q,.112,18);m.pin(p,p.map((v,i)=>mix(v,q[i],.61)),.196,20)
   }
-   // Heavy circumferential steel rib bands and side truss rails along the pod.
-  for(let k=0;k<6;k++){
-   let t=k/5,cx=mix(b0[0],b1[0],t),cy=mix(b0[1],b1[1],t)
-   m.sweep([cx-ux*.13,cy-uy*.13,z-1.22],[cx+ux*.13,cy+uy*.13,z-1.22],.12,2.08,18)
-   m.sweep([cx-ux*.13,cy-uy*.13,z+1.22],[cx+ux*.13,cy+uy*.13,z+1.22],.12,2.08,18)
-   m.sweep([cx-nx*1.04*dir,cy-ny*1.04*dir,z-1.2],[cx-nx*1.04*dir,cy-ny*1.04*dir,z+1.2],.16,.18,17)
-   m.sweep([cx+nx*1.04*dir,cy+ny*1.04*dir,z-1.2],[cx+nx*1.04*dir,cy+ny*1.04*dir,z+1.2],.16,.18,17)
-  }
-  // Cab side mirror brackets, rear deck grab rails and twin tactical whip antennas.
-  for(let side of [-1,1]){
-   box(3.38,2.02,side*(d*.50+.18),.08,.44,.08,17)
-   box(3.38,2.24,side*(d*.50+.08),.06,.06,.22,18)
-   box(3.38,1.80,side*(d*.50+.08),.06,.06,.22,18)
-   m.tube([x+1.15*dir,y+2.20,z+side*d*.34],[x+1.28*dir,y+3.85,z+side*d*.34],.025,18,5,.01)
-   m.sweep([x+.2*dir,y+1.22,z+side*d*.51],[x+1.3*dir,y+1.22,z+side*d*.51],.045,.045,18)
+  // Six sealed pods share one inclined frame.
+  let dx=3.55+tilt*.7,dy=5.3-tilt*.6,len=hypot(dx,dy)
+  const rack=(u,v,w)=>pt(-3+(dx*u-dy*v)/len,2.38+(dy*u+dx*v)/len,w)
+  const rail=(a,b,v,w,d,h,id)=>m.sweep(rack(a,v,w),rack(b,v,w),d,h,id)
+  for(let s of [-1,1]){
+   for(let row of [-.79,0,.79]){
+    rail(0,len,row,.69*s,1.32,.72,22)
+    for(let end of [0,len]){
+     rail(end-.07,end+.07,row,.69*s,1.29,.7,17)
+     rail(end-.09,end+.09,row,.69*s,1.13,.54,20)
+     rail(end-.11,end+.11,row,.69*s,.91,.32,22)
+    }
+    for(let k=0;k<8;k++){
+     let a=.14+k*(len-.28)/7
+     rail(a-.05,a+.05,row,.69*s,1.4,.78,18)
+    }
+   }
+   for(let v of [-1.18,-.395,.395,1.18])rail(0,len,v,s*1.4,.13,.11,20)
+   for(let a of [.16,len*.5,len-.16])m.sweep(rack(a,-1.24,s*1.46),rack(a,1.24,s*1.46),.095,.13,18)
+   rail(-.06,len*.77,-1.29,s*.9,.22,.18,17)
   }
   rotCar();return
  }
@@ -443,7 +504,7 @@ function memorial(m,D){
  }
 }
 // The streets rise toward the citadel so the inner roofs clear the parapet gently.
-function town(ch){
+function town(ch,roofs){
  const m=new Mesh(13),radius=ch?470:460
  const street=r=>(ch?34:44)*max(0,1-(r/radius)**(ch?2:3))
  rseed(306)
@@ -527,6 +588,7 @@ function town(ch){
    // Extra 2: ruined burning town with broken towers and tilted slabs.
    let lean=(hash(i,j,3)-.5)*3.4,h3=y+12+hash(i,j,4)*28+(r<260?hash(i,j,5)*14:0)
    m.sweep([x,y-6,z],[x+lean,h3,z],d,w,16)
+   if(roofs)roofs.push([x+lean,h3,z])
    if(r<=260&&hash(i,j,6)<.65){
     let s1=hash(i,j,7)*3.2,s2=(hash(i,j,8)-.5)*4
     m.sweep([x+lean-w*.45,h3-1.2,z],[x+lean+w*.45+s2,h3+s1,z],d*.8,.9,24)
@@ -551,7 +613,7 @@ function town(ch){
 }
 function ruins(m,D){
  // Larger collapsed architectural wall bays, lintels, fallen roofs, ivy and moss.
- for(let [X,Z,N,ang] of [[11,-8,5,.45],[6,14,4,-.3],[-16,10,5,.55],[-21,-8,6,-.2],[2,34,4,.15],[-9,38,3,-.5]]){
+ for(let [X,Z,N,ang] of [[11,-8,5,.45],[5,14,4,-.3],[-16,10,5,.55],[-21,-8,6,-.2],[2,34,4,.15],[-9,38,3,-.5]]){
   let ca=cos(ang),sa=sin(ang)
   for(let i=0;i<N;i++){
    let x=X+i*1.85*ca,z=Z+i*1.85*sa,y=ground(D,x,z)
@@ -599,7 +661,8 @@ function ruins(m,D){
  }
 }
 function city(D,ch){
- let m=town(ch)
+ const roofs=ch===3?[]:null
+ let m=town(ch,roofs)
  rseed(306)
  if(ch===2)memorial(m,D)
  if(ch===3){
@@ -629,20 +692,6 @@ function city(D,ch){
    m.pin([ex+dx*.22,lensY+.22,ez],[ex+dx*.30,lensY+.30,ez],.74,17,12)
    m.pin([ex+dx*.28,lensY+.28,ez],[ex+dx*.36,lensY+.36,ez],.56,19,12)
    m.tube([ex+dx*.28,lensY+.28,ez],tip,.70,17,12,.73)
-  }
-  // Two swept stealth aircraft formations high in the night sky with contrail dashes.
-  for(let j=0;j<6;j++)for(let k=0;k<8;k++){
-   let side=j<3?-1:1,lane=j%3
-   let x=side*(28+k*10+lane*10),y=64+k*3.0+lane*4.2,z=-92-k*24-lane*12
-   m.sweep([x,y,z-2.9],[x,y,z+2.9],.82,.68,25)
-   for(let d of [-1,1]){
-    m.sweep([x,y,z+.55],[x+d*3.8,y+.24,z-1.45],1.22,.30,25)
-    m.sweep([x,y,z-1.65],[x+d*1.52,y+.18,z-2.55],.68,.24,25)
-   }
-   for(let s=1;s<=4;s++){
-    let cz=z-4.8-s*5.5,cy=y-s*.36
-    m.sweep([x,cy,cz],[x,cy,cz-3.4],.28,.20,26)
-   }
   }
  }
  if(ch===4)ruins(m,D)
@@ -692,7 +741,64 @@ function city(D,ch){
    }
   }
  }
- return upload(m)
+ const cityMesh=upload(m)
+ if(ch>=3)cityMesh.flight=flight(roofs)
+ return cityMesh
+}
+// The instance attribute stores a roof or orbit, plus the time offset in seconds.
+function flight(roofs){
+ const m=new Mesh(0),data=[]
+ if(roofs){
+  // Swept, sawtooth trailing edges, a deep centre keel and twin exhaust trails.
+  for(let side of [-1,1]){
+   let edge=[[8,0],[-6,14],[-4,7],[-1,4],[-3,4],[-1,2],[-3,0]]
+   for(let i=1;i<edge.length;i++){
+    let n=m.add(1,-1,0,0,-1,0)
+    for(let j of [i-1,i])m.add(edge[j][0],0,edge[j][1]*side,0,-1,0)
+    m.tri(n,n+1,n+2)
+   }
+   m.sweep([8,0,0],[-6,0,14*side],.32,.38,14)
+   m.sweep([-3.3,0,side*1.5],[-3,0,side*1.5],1.32,.58,1)
+   m.sweep([-3,0,side*1.5],[2,0,side*1.5],1.5,1,0)
+   for(let j=0;j<2;j++)m.sweep([-5-j*6,0,side*1.5],[-9-j*6,0,side*1.5],.52,.4,1)
+  }
+  // Bomb local X points along its velocity. The tail glows against the skyline.
+  for(let drop=0;drop<3;drop++){
+   let first=m.n
+   m.pin([-1,0,0],[1,0,0],.74,2,8)
+   m.tube([1,0,0],[1.9,0,0],.74,2,8,.06)
+   m.tube([-1,0,0],[-2,0,0],.32,3,8,.72)
+   m.sweep([-2,0,0],[-5,0,0],.8,.8,3)
+   // Camera-facing flash, smoke and eight sparks.
+   for(let k=4;k<14;k++){
+    let n=m.n
+    for(let [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]])m.add(a,b,0,0,1,0,k)
+    m.quad(n,n+1,n+2,n+3)
+   }
+   // Flight vertices use the packed normal X byte for the release phase.
+   for(let k=first;k<m.n;k++)m.b[16*k+12]=drop
+  }
+  for(let j=0;j<48;j++){
+   let lane=j%6,side=j%2?1:-1
+   let x=side*(195+12*floor(lane/2)+12*(floor(j/6)%4)),z=-385-155*floor(lane/2)-36*floor(j/24)
+   // Select a prominent nearby roof without consuming the town RNG.
+   let best=Infinity,hit
+   for(let p of roofs){
+    let score=hypot(x-p[0],z-p[2])-.86*p[1]
+    if(score<best){best=score;hit=p}
+   }
+   data.push(...hit,(j*1.25+1.45)%60)
+  }
+ }else{
+  m.pin([-.36,0,0],[.36,0,0],.095,0,5)
+  for(let side of [-1,1]){
+   let n=m.n
+   for(let [x,z] of [[.22,0],[.02,.85],[-.28,1.08],[-.17,0]])m.add(x,0,z*side,0,1,0)
+   m.quad(n,n+1,n+2,n+3)
+  }
+  for(let i=0;i<20;i++)data.push(24+12*hash(i,1,9),73+12*hash(i,2,9),hash(i,3,9)*tau,(i%10-5)*1.32+floor(i/10)*30+25)
+ }
+ return {model:upload(m),lanes:buffer(new Float32Array(data),B.VERTEX),count:data.length/4}
 }
 function bloomMesh(lod){
  let m=new Mesh(4),k=lod?3:6
