@@ -94,13 +94,13 @@ export function checkTerrainParity(rootDir=process.cwd()){
   mathSrc+'\n'+worldSrc+'\n'+sceneryFn+'\n'+landscapeFn+'\n'+
   `const _spine=spine
    const _D=null
-   let terrain,valley,farHills,works,rampart,cities
+   let terrain,valley,farHills,works,giantTree,rampart,cities
    function initTerrain(D){
     clean(D)
     terrain=upload(surfaceNets(D));terrain._role='terrain'
     valley=foothills();valley._role='valley'
     farHills=mountains(true);farHills._role='farHills'
-    works={_role:'works'};rampart={_role:'rampart'}
+    works={_role:'works'};giantTree={_role:'giantTree'};rampart={_role:'rampart'}
     cities=chapters.map((_,k)=>({_role:'city_'+k}))
     return {terrain,valley,farHills}
    }
