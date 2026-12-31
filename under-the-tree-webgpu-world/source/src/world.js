@@ -247,6 +247,17 @@ function wall(){
   let a=j*tau/N
   m.sweep(at(a,0),at(a,54),12,14,12);m.sweep(at(a,53),at(a,55),14,16,11)
  }
+ // Recessed gate header lintel beam and upper iron portcullis teeth spanning the outer gate.
+ {
+  let gA=1.3*tau/N,gB=2.7*tau/N
+  m.sweep(at(gA,18.9,521.4),at(gB,18.9,521.4),3.6,1.3,12)
+  m.sweep(at(gA,18.1,520.2),at(gB,18.1,520.2),1.2,.9,17)
+  for(let k=0;k<11;k++){
+   let ga=mix(gA,gB,(k+.5)/11)
+   m.sweep(at(ga,19.1,520.1),at(ga,15.6,520.1),.34,.34,17)
+  }
+  for(let y of [16.6,17.8])m.sweep(at(gA,y,520.1),at(gB,y,520.1),.24,.24,17)
+ }
  return upload(m)
 }
 function roof(m,x,y,z,w,d,h){

@@ -49,7 +49,8 @@ Use the same 40.61° vertical field of view in landscape. The sources give no le
 ### Construction
 
 The unified far valley mesh includes a plain and three ridges. Low rises and groves fill the foothills outside the hill mesh.
-In `ch1` the wall panels overlap at each buttress. A lintel, two towers and a parapet frame the gate.
+In `ch1` the wall panels overlap at each buttress. A recessed lintel, portcullis bars, two towers and a parapet frame the gate.
+Running-bond concrete courses, top rain streaks and deck expansion joints detail the wall at close range.
 Leave only a narrow gate entry avenue open behind the outer gate and suppress spires in the View 1 corridor.
 The approach bends east outside the hill mesh.
 
