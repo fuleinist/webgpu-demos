@@ -422,8 +422,8 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  var c=textureLoad(hdr,vec2i(i.p.xy),0).rgb;
  let b=textureSample(bloom,samp,i.uv).rgb;
  // Reuse the filtered bloom pyramid under the menu instead of a compositor blur.
- c=mix(c,b/6.,.036)+b*.0018;
  if(U.wx.x>.5){c=mix(c,b/6.,.89);}
+ else{c+=b*.40;}
  let shadeCloud=U.grade.rgb;
  c=c*(1.-fog.y)+shadeCloud*fog.y+(U.fogCol.rgb-shadeCloud)*fog.x+U.sunCol.rgb*.54*fog.z;
  let v=i.uv-.5;c*=(.92-.44*dot(v,v))*U.res.w;
@@ -441,8 +441,11 @@ const blit=common+/*wgsl*/`
 fn sampleAt(uv:vec2f)->vec3f{return textureSampleLevel(tex,samp,uv,0.).rgb;}
 @fragment fn karis(i:Screen)->@location(0) vec4f{
  let dx=.5/vec2f(textureDimensions(tex));var c=vec4f(0.);
+ let menuOpen=U.wx.x>.5;
  for(var x=-1;x<=1;x+=2){for(var y=-1;y<=1;y+=2){
- let a=min(sampleAt(i.uv+dx*vec2f(f32(x),f32(y))),vec3f(24.));c+=vec4f(a,1.)/(1.+max(a.x,max(a.y,a.z)));}}
+ var a=min(sampleAt(i.uv+dx*vec2f(f32(x),f32(y))),vec3f(24.));
+ if(!menuOpen){let lum=max(a.x,max(a.y,a.z));a*=smoothstep(.68,1.65,lum);}
+ c+=vec4f(a,1.)/(1.+max(a.x,max(a.y,a.z)));}}
  return vec4f(c.rgb/c.a,1.);
 }
 @fragment fn tent(i:Screen)->@location(0) vec4f{

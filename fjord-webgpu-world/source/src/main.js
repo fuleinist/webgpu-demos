@@ -166,7 +166,7 @@ function resize(){
  for(let k=1;k<=6;k++){
   let pipe=k===1?karisPipe:downPipe
   pyr.push(image(max(1,W>>k),max(1,H>>k)))
-  bloomPass.push(screen(pyr[k],pipe,group(pipe,null,border,pyr[k-1])))
+  bloomPass.push(screen(pyr[k],pipe,group(pipe,k===1?uni:null,border,pyr[k-1])))
  }
  for(let k=5;k>0;k--)bloomPass.push(screen(pyr[k],upPipe,group(upPipe,null,border,pyr[k+1]),true))
  postPass=screen(color,postPipe,group(postPipe,uni,border,null,null,null,z,b,color,pyr[1]))
@@ -225,6 +225,7 @@ function render(){
  UB[8]=-sin(F[3])*sin(F[4]);UB[9]=cos(F[4]);UB[10]=cos(F[3])*sin(F[4]);UB[11]=UB[7]*H/W
  UB[12]=F[5];UB[13]=F[6];UB[14]=F[7];UB[15]=1
  UB[20]=W;UB[21]=H;UB[22]=det
+ UB[52]=paused?1:0;
  dev.queue.writeBuffer(uni,0,UB)
  UB[1]*=-1;UB[9]*=-1;UB[13]*=-1;UB[15]=-1
  dev.queue.writeBuffer(refUni,0,UB)
