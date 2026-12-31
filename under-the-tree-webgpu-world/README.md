@@ -17,7 +17,7 @@ When the camera sits at the active view position, a chapter switch moves it to t
 
 | Chapter | Scene | Hero view | Capture at view 1 |
 |---|---|---|---|
-| [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, ring wall, hamlet, windmills, canal arches and valley town | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
+| [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, Shiganshina, three walls and a canal across the town | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
 | [Toward the Tree on That Hill](index.html?chapter=ch139) | Late sun over the valley town | Late Sun | [Afternoon](screenshots/chapter-ch139.jpg) |
 | [Extra 1 · The city remembers](index.html?chapter=extra1) | Iron fence, vintage cars and a gravel drive through grass | Memorial | [Memorial](screenshots/chapter-extra1.jpg) |
 | [Extra 2 · War at night](index.html?chapter=extra2) | X-47B aircraft drop 3D bombs beyond two eight-wheel launchers | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
@@ -25,7 +25,7 @@ When the camera sits at the active view position, a chapter switch moves it to t
 
 In Extra 1 and Extra 2, one gravel drive crosses the grassy hill. Both scenes omit street lamps and paving.
 Select **Vintage Cars** or **Smoke Towers** to see the drive.
-**Night Siege** and **Air Raid** show the aircraft markings and bomb fins in a magnified inset.
+**Night Siege** and **Air Raid** show the aircraft and falling bombs in the sky. The upper right corner has no inset.
 In Extra 3, **Hollow Arch** frames the 6.27 m wide opening. **Trunk Ascent** looks up the trunk.
 **Crown Flight** shows the upper branches and birds.
 
@@ -54,6 +54,12 @@ The page selects High, Medium or Low from device memory and pointer type.
 A manual quality change reloads the page. A failed load can reduce quality on the next visit.
 
 ## Views for ch1
+
+Select **Valley Aerial** to follow the 1,600 m canal across Wall Maria, Wall Rose and Wall Sina.
+Eleven stone bridges connect the two halves of the town.
+**Canal Arches** faces the two openings where the canal leaves the fields.
+**Outer Gate** looks into Shiganshina. Its short wall encloses 12 houses, two windmills and the road to the main gate.
+**Wall Walk** shows where the district joins Wall Maria.
 
 [Wall Meadow](screenshots/pose_1.jpg) · [Flower Slope](screenshots/pose_2.jpg) · [Outer Gate](screenshots/pose_3.jpg) · [Wall Walk](screenshots/pose_4.jpg) · [Valley Aerial](screenshots/pose_5.jpg) · [Canal Arches](screenshots/pose_6.jpg)
 

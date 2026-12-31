@@ -19,12 +19,14 @@ The map places the hill outside the central district. The seventh image sets the
 View 1 frames each chapter against its reference image: `ref1` for `ch1`, `ref2` for `ch139`, `ref3` for `extra1`, `ref4` for `extra2` and `ref5` for `extra3`.
 Use `ref8` for the carriers and `ref9` for the arch and flock.
 Use `ref10` for the X-47B silhouette and `ref11` for the memorial fence and cars. Omit all figures.
-Use the same 40.61° vertical field of view in landscape. The sources give no lens data.
+Use `ref12` for the main gate and `ref13` for the canal. Use `ref14` for the district and the three walls.
+The landscape field of view starts at 40.61° vertically. The sources give no lens data.
+In `ch1`, increase it gradually to 49.88° between heights of 240 m and 840 m.
 
 ### Rendered palette baseline
 
 The source table describes the reference art. The approved renders give the following mean RGB values for the same four bands.
-Re-pin `ch1` to the v7 vista hero framing (`Wall Meadow`) in `ref12`. Keep `ch139` to `extra3` on their approved v4 targets.
+Keep the v7 target for Wall Meadow and the v4 targets for the other chapters.
 Compare each channel with the approved render at a tolerance of 10 units. Retain the source measurements for comparison.
 
 | Chapter | Top | Upper middle | Lower middle | Bottom |
@@ -58,7 +60,7 @@ Compare each channel with the approved render at a tolerance of 10 units. Retain
 | Tree to near wall arc in XZ | 180 | — | — | — | — |
 | Start of mountains from town centre | 700 | 700 | 700 | 700 | 700 |
 | Half-width of valley | 1400 | 1400 | 1400 | 1400 | 1400 |
-| Height of central streets | 44 | 34 | 34 | 34 | 34 |
+| Maximum street height | 44 | 34 | 34 | 34 | 34 |
 | Tree height | 18 | 20 | 20 | 26 | 168 |
 | Valley town look | Intact tile roofs | Intact tile roofs | 5–7 storey stone houses | Broken towers and fires | Collapsed mossy ruins |
 
@@ -71,21 +73,43 @@ Solid double-leaf dark oak doors (8.2 m wide by 9.6 m tall) with iron strap hing
 Two low stone gatehouse wings with sloped terracotta roofs flank the gate bay.
 A stone guardhouse sits above the gate. It measures 7.2 m wide, 2.7 m tall and 3.15 m deep. Total top height is 18.17 m.
 It has corner pilasters, a shallow roof and three embrasures.
-Twelve gabled houses sit outside the wall base, six on each side of the gate road. They measure 6.9 to 8.6 m tall and 9.2 to 12.6 m deep.
-Each house has plaster walls, a terracotta pitched roof and a stone chimney.
-Two pale octagonal Dutch smock-mill windmills flank the gate at 55 m left (16.5 m tall) and 60 m right (17.2 m tall).
-Each windmill has a stone plinth, door, tower windows, timber gallery ring, rounded slate cap with hood, tailpole braces and four 3D lattice sails.
-A straight canal 16.0 m wide runs from the left mid distance toward the wall and flares to 30.0 m at the wall mouth.
-It passes through two elliptical arches (13.5 m wide, 7.8 m crown, 3.0 m central pier) replacing segments 186 and 187.
-Pale dressed limestone voussoir rings, keystones, flanking pilasters and a hood molding frame both arches.
-The canal water sits at Y = -0.50 m with domain-warped ripple normals, a pale reflection band, shoreline darkening and grassy earthen banks.
-Running-bond concrete courses, top rain streaks and deck expansion joints detail the wall at close range.
-An asymmetric bank cut on the east side keeps both arch mouths and the water strip visible from `Wall Meadow`.
-Leave only a narrow gate entry avenue open behind the outer gate and suppress spires in the View 1 corridor.
+### Shiganshina and the inner walls
+
+Wall Maria has a radius of 520 m. Shiganshina extends beyond the main gate.
+A 30 m wall follows a 65 m arc radius from the gate centre. Both ends meet Wall Maria.
+The district covers 6,812.73 m², or 0.802% of the area inside Wall Maria.
+The road passes through an 8 m by 12 m opening opposite the main gate.
+Six houses stand on each side. The houses measure 6.9 to 8.6 m in height and 9.2 to 12.6 m in depth.
+Each house has plaster walls, a terracotta roof and a stone chimney.
+Two Dutch windmills stand 40 m to either side along the arc and 32 m beyond Wall Maria.
+Their nominal heights are 16.5 m and 17.2 m. Each has an octagonal tower, a timber gallery and four lattice sails.
+
+Wall Rose has a radius of 322.4 m. Wall Sina has a radius of 161.2 m.
+Both walls rise 50 m above the local street plateau. Their foundations extend below the lower streets near the water.
+Use the masonry, buttresses and parapets of Wall Maria.
+Give each ring three road gates at intervals of 120°. Each opening measures approximately 9 m by 15 m.
+Keep the gate approaches clear for 23 m on each side. Give each ring two low water arches with 9 m crowns.
+
+### Canal and streets
+
+Measure distance along the canal from the town centre. Positive distances point toward the meadow at azimuth `−5 × 2π / 192`.
+The straight canal runs from −900 m to +700 m. It crosses 920 m of town and 1,040 m between the outer walls.
+Both ends widen from 16 m to 28 m near the mountains.
+The water widens to 30 m at both crossings of Wall Maria.
+Each crossing has two 13.5 m elliptical arches with a 7.8 m crown and a 3 m pier.
+Pale limestone blocks, keystones and pilasters frame the arches.
+Inside Wall Maria, provide masonry banks, two 3.5 m towpaths and 11 stone bridges.
+Outside the wall, slope the grassy banks into the water. Keep the bank crests at Y = 0.10 m.
+Keep the water at Y = −0.50 m. Retain the ripples, pale reflections and dark edges.
+Only the `ch1` shader cuts the bed through the plain and foothills. Keep the shared terrain meshes intact.
+The town omits 316 buildings at the rings, 24 at gate approaches and 199 along the canal.
+The closest roof edge clears the water by 9.33 m.
+
+Keep a narrow avenue behind the main gate. Keep spires clear of the view from Wall Meadow.
 The approach bends east outside the hill mesh.
 
 The city generator uses a 79 × 79 grid with 12 m spacing and seed `306`. Offset the rows and columns to bend the streets.
-Reserve every sixth column and every seventh row for avenues. Raise the streets gently toward the centre so the inner roofs clear the parapet in `ch1`.
+Reserve every sixth column and every seventh row for avenues. Raise the streets toward the centre. Lower them near the canal in `ch1`.
 In `ch1`, add pitched terracotta roofs to both inner and outer ring blocks. Continue the warm dirt road across the raised edge behind the gate.
 In `extra1`, stone blocks rise 13.5 to 22 m with pitched roofs, stepped parapets, corner turrets and spires along the near city edge.
 In `extra2`, dark concrete blocks rise 12 to 54 m with lean and tilted roof slabs inside 260 m.
@@ -93,7 +117,7 @@ In `extra3`, collapsed mossy blocks sit 0.8 to 16.3 m high with irregular spacin
 
 | Chapter | Town buildings | Centroid XZ | Distance from (0, −700) | Town vertices | Town triangles |
 |---|---|---|---|---|---|
-| ch1 | 3082 | (−0.28, −698.68) | 1.35 m | 148517 | 77784 |
+| ch1 | 2543 | (−0.47, −699.03) | 1.08 m | 122483 | 65302 |
 | ch139 | 3656 | (−1.57, −700.55) | 1.66 m | 174649 | 90756 |
 | extra1 | 3757 | (0.62, −683.87) | 16.14 m | 217717 | 118408 |
 | extra2 | 3198 | (0.58, −700.91) | 1.08 m | 104793 | 59364 |
@@ -119,9 +143,8 @@ The two formations cross 1,800 m in 60 s at 30 m/s. The XZ directions use unit v
 Each airframe has 156 triangles, a span of 18.9 m and a length of 11.6 m.
 Give the centre section a depth of 1.4 m. Add a raised inlet and a recessed exhaust.
 Use a grey faceted shell with a darker underside, pointed tips and a shallow W at the rear.
-Apply WGSL stencils for ?N3? at both tips and ?NANY? and ?505? on the centre panel.
-Night Siege and Air Raid include an enlarged top view and a bomb profile. Both use the flight meshes.
-The inset disappears during movement or the tour.
+Apply the WGSL markings `N3` to both tips and `NANY` and `505` to the centre panel.
+Night Siege and Air Raid show only the flight formations and their falling bombs. Omit the former inset and its marker.
 Each bomb has 180 triangles. A 2.4 m shell has a 0.32 m body diameter, an ogive nose and a tapered tail.
 Add four tail fins, two mid-body strakes and a faint glow on the tail.
 Each aircraft releases three bombs from its belly every 60 s. Releases within a group differ by 0.72 s.
@@ -170,11 +193,11 @@ In `extra3`, use a 192 m span and 260 m depth around `(0, 106, 0)`.
 Use 15.5% of the base fog density within 260 m of the trunk. Restore full density by 460 m.
 The wide shadow map covers 1440 m around `(0, 40, -610)` in all five chapters.
 Cloud noise fills a 128³ volume. A 4096 × 1024 panorama stores the light through the clouds.
-Render into RGBA16Float. Integrate shafts at half resolution. Use six levels of bloom, one ACES curve, gamma and triangular dither.
+Use the bloom gain from each chapter row during exploration. Render into RGBA16Float. Integrate shafts at half resolution. Use six levels of bloom, one ACES curve, gamma and triangular dither.
 
 ## Cameras
 
-Each chapter defines six unique named views (30 total). View 1 is the hero framing. Free movement clamps XZ inside `[-900, 900] × [-1250, 260]` and Y inside `[0.56, 400]`.
+Each chapter defines six unique named views (30 total). View 1 is the hero framing. Free movement clamps XZ inside `[-900, 900] × [-1250, 260]` and Y inside `[0.56, 400]`. In `ch1`, the upper limit is 900 m.
 
 ### ch1 — To You, 2,000 Years From Now
 
@@ -182,9 +205,9 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 |---|---|---|---|
 | 1 | Wall Meadow | 17.5, 29.5, 27 | 2, 25, -180 |
 | 2 | Flower Slope | 18, 26.5, 24 | -1, 26.5, -2 |
-| 3 | Outer Gate | 33, 44, -60 | 34, 15, -181 |
-| 4 | Wall Walk | 130, 68, -115 | -22, 18, -184 |
-| 5 | Valley Aerial | 165, 180, 115 | 0, 35, -480 |
+| 3 | Outer Gate | 37, 90, -81 | 34, 8, -161 |
+| 4 | Wall Walk | 166, 134, -111 | 27, 11, -158 |
+| 5 | Valley Aerial | -640, 900, -760 | -120, 0, -734 |
 | 6 | Canal Arches | -110, 54, -62 | -84.7, 5, -187 |
 
 ### ch139 — Toward the Tree on That Hill
@@ -234,7 +257,9 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 ## Tours
 
 Each chapter builds a closed 60-second spline through its six views at 10-second intervals (0, 10, 20, 30, 40 and 50 s).
-Camera positions use Catmull–Rom interpolation. Look-at targets use C¹ harmonic-mean monotone cubic Hermite interpolation to prevent overshoot between views.
+All targets use monotone cubic Hermite interpolation to prevent overshoot.
+Use the same interpolation for positions in `ch1` during the climb to Valley Aerial.
+Use Catmull–Rom interpolation for positions in the other chapters.
 The builder samples each tenth of a second (600 samples per chapter, 3000 total) and fails if any point breaks terrain or world-bound clearance.
 
 | Seconds | ch1 | ch139 | extra1 | extra2 | extra3 |

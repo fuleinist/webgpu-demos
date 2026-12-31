@@ -160,13 +160,8 @@ function landscape(enc){
   else{
    p.setVertexBuffer(0,air.model.v);p.setIndexBuffer(air.model.i,'uint32')
    p.drawIndexed(air.solid,air.count)
-   const v=VIEWS[3][viewIdx]
-   if(!flying&&(viewIdx===0||viewIdx===2)&&F[0]===v[1]&&F[1]===v[2]&&F[2]===v[3]&&F[3]===Math.atan2(v[4]-v[1],v[3]-v[6])){
-    p.drawIndexed(6,1,air.panel,0,48)
-    p.drawIndexed(air.plane+(air.solid-air.plane)/3,1,0,0,48)
-   }
    p.setPipeline(burstPipe);p.setBindGroup(0,burstBG)
-   p.drawIndexed(air.panel-air.solid,air.count,air.solid)
+   p.drawIndexed(air.model.n-air.solid,air.count,air.solid)
   }
  }
  if(chapter===3){p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,3800)}
@@ -184,7 +179,7 @@ function timestampSlot(){
 function render(){
  if(dirty)resize()
  UB[0]=F[0];UB[1]=F[1];UB[2]=F[2];UB[3]=elapsed
- UB[4]=cos(F[3]);UB[5]=0;UB[6]=sin(F[3]);UB[7]=.37*max(1,W/H)
+ UB[4]=cos(F[3]);UB[5]=0;UB[6]=sin(F[3]);UB[7]=(.37+(chapter?0:.095*clamp((F[1]-240)/600)))*max(1,W/H)
  UB[8]=-sin(F[3])*sin(F[4]);UB[9]=cos(F[4]);UB[10]=cos(F[3])*sin(F[4]);UB[11]=UB[7]*H/W
  UB[12]=F[5];UB[13]=F[6];UB[14]=F[7];UB[15]=1
  UB[20]=W;UB[21]=H;UB[22]=det;UB[60]=paused?1:0
@@ -253,7 +248,7 @@ function aim(x,y,z,a,b,c){
 }
 function pose(n){viewIdx=n;$('views').value=n;flying=bench=false;aim(...VIEWS[chapter][n].slice(1))}
 function collide(){
-  let x=F[0]=clamp(F[0],-900,900),y=F[1]=clamp(F[1],.56,400),z=F[2]=clamp(F[2],-1250,260)
+  let x=F[0]=clamp(F[0],-900,900),y=F[1]=clamp(F[1],.56,chapter?400:900),z=F[2]=clamp(F[2],-1250,260)
  for(let j=0;j<obstacles.length;j++){
   let a=obstacles[j],dx=x-a[0],dz=z-a[1],r=a[2]+.48
   if(chapter!==a[5]||y>a[3]+.55||y<a[4]||abs(dx)>r||abs(dz)>r)continue

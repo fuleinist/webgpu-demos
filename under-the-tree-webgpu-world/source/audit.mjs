@@ -1,7 +1,7 @@
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
 import {PNG} from 'pngjs'
-import {readFileSync as read,writeFileSync as write} from 'node:fs'
+import {readFileSync as read} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {checkTerrainParity} from './terrain.mjs'
 checkTerrainParity(process.cwd())
@@ -15,8 +15,15 @@ for(let f of ['index','dev','readable']){
  if(matches||(f==='index'&&h.length>=150000))process.exitCode=1
 }
 // Evaluate the same normalized tree and chapter scale used by the vertex shader.
-const {m,giant,heights,VIEWS,townRows,air,birds,margin,tours}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
+const {m,giant,heights,VIEWS,townRows,air,birds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
 const townRows=[]
+const layout={outerR,ringR,districtR,removed:{wall:0,gate:0,canal:0},clearance:Infinity,bridges:0}
+const reserve=reservedLot
+reservedLot=(...args)=>{
+ const reason=reserve(...args)
+ if(reason)layout.removed[reason]++
+ return reason
+}
 const origSweep=Mesh.prototype.sweep
 for(let ch=0;ch<5;ch++){
  let cnt=0,sx=0,sz=0
@@ -25,13 +32,55 @@ for(let ch=0;ch<5;ch++){
   if(isLot){cnt++;sx+=(p[0]+q[0])/2;sz+=(p[2]+q[2])/2}
   origSweep.call(this,p,q,w,h,id)
  }
- town(ch)
+ const blocks=town(ch)
+ if(!ch)for(let i=0;i<blocks.n;i++){
+  if(blocks.b[16*i+15]!==14)continue
+  const t=canalOffset(blocks.v[i*4],blocks.v[i*4+2])
+  layout.clearance=min(layout.clearance,abs(t)-8)
+ }
  Mesh.prototype.sweep=origSweep
  townRows.push({ch,count:cnt,cx:sx/cnt,cz:sz/cnt,dist:hypot(sx/cnt,sz/cnt-townZ)})
 }
 const upload=m=>m,buffer=a=>a,B={VERTEX:1}
+const channel=new Mesh(13)
+channel.sweep=function(p,q,w,h,id){
+ if(id===11&&canalOffset(p[0],p[2])<-8&&canalOffset(q[0],q[2])>8)layout.bridges++
+ origSweep.call(this,p,q,w,h,id)
+}
+canal(channel)
+const samples=layout.samples={}
+let first=Infinity,last=-Infinity
+for(let i=0;i<channel.n;i++){
+ const x=channel.v[i*4],y=channel.v[i*4+1],z=channel.v[i*4+2]
+ const s=Math.round(x*canalX+(z-townZ)*canalZ),t=abs(canalOffset(x,z)),id=channel.b[16*i+15]
+ if(id===26){first=min(first,s);last=max(last,s)}
+ if(![120,600,700].includes(s))continue
+ const sample=samples[s]??={}
+ if(id===26){sample.width=2*t;sample.water=y}
+ if((id===12||id===25)&&y>0)sample.bank=y
+}
+layout.length=last-first
+const props=new Mesh(13)
+hamletAndMills(props)
+let edge=0
+for(let i=0;i<props.n;i++)edge=max(edge,hypot(props.v[i*4]-outerR*sin(aGate),props.v[i*4+2]-townZ-outerR*cos(aGate)))
+layout.propRadius=edge
 const margin=min(...tours[4].map(([x,y,z])=>hypot(x,z)-giantRadius(y)))
-;({m:tree(),giant:redwood(),heights,VIEWS,townRows,air:flight([[200,50,-400]]),birds:flight(null),margin,tours})`)
+;({m:tree(),giant:redwood(),heights,VIEWS,townRows,air:flight([[200,50,-400]]),birds:flight(null),margin,tours,layout})`)
+const {outerR:R,districtR:r,ringR,removed,clearance,bridges,samples}=layout
+// Area of the district circle outside Maria, including the two curved ends.
+const area=r*r*Math.acos(-r/(2*R))-R*R*Math.acos(1-r*r/(2*R*R))+.5*r*Math.sqrt(4*R*R-r*r)
+const fraction=area/(Math.PI*R*R)
+assert(fraction<=.02&&layout.propRadius<r-2.5)
+assert(ringR.length===2&&removed.wall>0&&removed.gate>0)
+assert(layout.length>=1600&&clearance>=3.5&&bridges>=3)
+assert.equal(Object.keys(samples).length,3)
+for(const [s,{water,bank,width}] of Object.entries(samples)){
+ assert(bank-water>=.4&&bank-water<=.8&&Math.abs(width-(s==='700'?28:16))<.001)
+ console.log('Canal at',s,'width',width.toFixed(2),'water',water,'bank',bank.toFixed(2))
+}
+console.log('Canal length',layout.length,'minimum roof setback',clearance.toFixed(3),'bridges',bridges)
+console.log('Radii',R,ringR,r,'district',area.toFixed(2),(100*fraction).toFixed(3)+'%','props',layout.propRadius.toFixed(2),'removed',removed)
 let top=0
 for(let i=0;i<m.n;i++)top=Math.max(top,m.v[4*i+1]-22)
 assert(Math.abs(top-20)<.001)
@@ -54,6 +103,8 @@ for(let i=0;i<birds.lanes.length;i+=4){
 assert(orbitGap>2,'Bird orbit intersects tour')
 console.log('Bird orbit clearance',orbitGap.toFixed(2))
 assert.equal(air.count,48)
+assert.equal(air.lanes.length,48*4)
+assert.equal(air.model.k-air.solid,3*10*6,'Unexpected geometry after the impact quads')
 function extent(begin,end,axis){
  let lo=Infinity,hi=-Infinity
  for(let k=begin;k<end;k++){

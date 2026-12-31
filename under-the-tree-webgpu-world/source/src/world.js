@@ -2,9 +2,9 @@ const VIEWS=[
  [
   ['Wall Meadow',17.5,29.5,27,2,25,-180],
   ['Flower Slope',18,26.5,24,-1,26.5,-2],
-  ['Outer Gate',33,44,-60,34,15,-181],
-  ['Wall Walk',130,68,-115,-22,18,-184],
-  ['Valley Aerial',165,180,115,0,35,-480],
+  ['Outer Gate',37,90,-81,34,8,-161],
+  ['Wall Walk',166,134,-111,27,11,-158],
+  ['Valley Aerial',-640,900,-760,-120,0,-734],
   ['Canal Arches',-110,54,-62,-84.7,5,-187]
  ],
  [
@@ -284,8 +284,13 @@ function redwood(D){
  }
  return m
 }
+const outerR=520,districtR=65,aGate=2*tau/192,aCanal=-5*tau/192
+const ringR=[outerR*.62,outerR*.31],gates=[aGate,aGate+tau/3,aGate+2*tau/3]
+const canalX=sin(aCanal),canalZ=cos(aCanal)
+const canalOffset=(x,z)=>x*canalZ-(z-townZ)*canalX
+const cityLevel=(r,t)=>44*max(0,1-(r/460)**3)*clamp((abs(t)-22)/86)
 function wall(){
- const N=192,R=520,dA=tau/N,aGate=2*dA,aCanal=-5*dA
+ const N=192,R=outerR,dA=tau/N
  const at=(a,y,r=R)=>[sin(a)*r,y,cos(a)*r+townZ]
  // Local frame helpers aligned to any angle along the ring wall (s=tangent, y=up, dr=outward from R).
  const frame=(ang)=>{
@@ -297,10 +302,10 @@ function wall(){
  let m=new Mesh(11)
  for(let j=0;j<N;j++){
   let a=j*dA,b=(j+1)*dA
-  let isGate=j===1||j===2,isCanal=j===186||j===187
+  let isGate=j===1||j===2,isCanal=j%96===90||j%96===91
   if(!isGate&&!isCanal)m.sweep(at(a-.002,24),at(b+.002,24),5,50)
   m.sweep(at(a-.002,49),at(b+.002,49),5.6,2,12)
-  if(j!==2&&j!==187)m.sweep(at(a,24,R-4),at(a,24,R+4),2.15,50,12)
+  if(j!==2&&j%96!==91)m.sweep(at(a,24,R-4),at(a,24,R+4),2.15,50,12)
   for(let k=0;k<3;k++)m.sweep(at(mix(a,b,(k+.5)/3),50.4),at(mix(a,b,(k+.5)/3),51.1),2.1,1.3,12)
  }
  // Compact rectangular gate (8.2 m wide x 9.6 m doors, 14.1 m frame, 18.17 m guardhouse top) matching ref12 proportions.
@@ -378,9 +383,9 @@ function wall(){
    g.box(s,15.04,5.03,.64,.16,.24,12)
   }
  }
- // Twin wide elliptical canal arches (13.5 m wide each, 3.0 m pier, 30.0 m total span, crown y=7.8 m) replacing wall segments 186 and 187.
- {
-  const c=frame(aCanal),segSpan=R*dA,arx=6.75,ary=5.4,spring=2.4,halfPier=1.5,outer=halfPier+arx*2
+ // Open twin barrels on both sides of Maria.
+ for(const angle of [aCanal,aCanal+PI]){
+  const c=frame(angle),segSpan=R*dA,arx=6.75,ary=5.4,spring=2.4,halfPier=1.5,outer=halfPier+arx*2
   // Solid outer cheek walls and central pier extending down past the water bed (-1.5 m) to parapet (49 m).
   c.box(-(segSpan+outer)*.5,23.75,0,segSpan-outer,50.5,5.0,11)
   c.box((segSpan+outer)*.5,23.75,0,segSpan-outer,50.5,5.0,11)
@@ -399,8 +404,6 @@ function wall(){
     // Pale dressed stone jamb column up to springline.
     c.box(xJamb+side*.48,.55,2.95,1.0,4.1,1.15,12)
    }
-   // Lower dark shadow rectangle inside the arch below springline.
-   c.box(sc,.95,-2.2,arx*2-.1,3.0,.25,29)
    for(let k=0;k<S;k++){
     const t0=PI*k/S,t1=PI*(k+1)/S
     const x0=sc+arx*cos(t0),y0=spring+ary*sin(t0)
@@ -465,7 +468,53 @@ function wall(){
    c.box(side*(outer+.6),.25,8.0,1.05,3.0,12.5,12)
   }
  }
+ for(const r of ringR)rampartArc(m,r,false)
+ rampartArc(m,districtR,true)
  return upload(m)
+}
+// Cut the arc at each jamb. A continuous cap joins the panels above each opening.
+function rampartArc(m,r,district){
+ const cx=district?outerR*sin(aGate):0,cz=townZ+(district?outerR*cos(aGate):0)
+ const at=(a,y,d=0)=>[cx+(r+d)*sin(a),y,cz+(r+d)*cos(a)]
+ const height=district?30:50+cityLevel(r,120)
+ const end=Math.acos(-districtR/(2*outerR))
+ const start=district?aGate-end:-.7,finish=district?aGate+end:start+tau
+ const portals=district?[[aGate,4]]:[[aCanal,12],[aCanal+PI,12],...gates.map(a=>[a,4.5])].sort((a,b)=>a[0]-b[0])
+ const run=(a,b,base)=>{
+  const count=Math.ceil((b-a)*r/(district?10:16))
+  for(let i=0;i<count;i++){
+   const l=mix(a,b,i/count),h=mix(a,b,(i+1)/count)
+   m.sweep(at(l,(height+base)/2),at(h,(height+base)/2),5,height-base,11)
+   m.sweep(at(l,height-.6),at(h,height-.6),5.8,1.6,12)
+   if(i)m.sweep(at(l,(height+base)/2,-3.8),at(l,(height+base)/2,3.8),2,height-base,12)
+   for(let j=0;j<3;j++){
+    const t=mix(l,h,(j+.5)/3)
+    m.sweep(at(t,height+.2),at(t,height+1.2),1.8,1.2,12)
+   }
+  }
+ }
+ let prev=start
+ for(const [a,w] of portals){
+  const da=Math.asin(w/(r-2.5)),l=a-da,h=a+da
+  run(prev,l,-1.5)
+  const [x,,z]=at(a,0),water=w===12
+  const lintel=water?9:district?12:cityLevel(r,canalOffset(x,z))+15
+  run(l,h,lintel)
+  for(const t of [l-1.15/r,h+1.15/r]){
+   m.sweep(at(t,height/2-1,-3.6),at(t,height/2-1,3.6),1.9,height+2,12)
+   m.sweep(at(t,height,-4),at(t,height,4),2.6,2,12)
+  }
+  m.sweep(at(l,lintel+.6),at(h,lintel+.6),6.2,1.2,12)
+  if(water){
+   for(let i=-12;i<12;i++){
+    const y=3+6*sqrt(1-((i+.5)/12)**2)
+    m.sweep(at(a+da*i/12,(10+y)/2),at(a+da*(i+1)/12,(10+y)/2),5,10-y,11)
+    m.sweep(at(a+da*i/12,y+.4),at(a+da*(i+1)/12,y+.4),6,.8,12)
+   }
+  }
+  prev=h
+ }
+ run(prev,finish,-1.5)
 }
 function roof(m,x,y,z,w,d,h){
  for(let side of [-1,1]){
@@ -653,13 +702,23 @@ function memorial(m,D){
   }
  }
 }
+// Use the roof envelope, including the eaves, for the canal and wall setbacks.
+function reservedLot(x,z,r,w,d){
+ const pad=.53*hypot(w,d)
+ for(const radius of ringR){
+  if(abs(r-radius)<4+pad)return 'wall'
+  if(gates.some(a=>abs(x*sin(a)+(z-townZ)*cos(a)-radius)<23+pad&&
+     abs(x*cos(a)-(z-townZ)*sin(a))<4.5+pad))return 'gate'
+ }
+ if(abs(canalOffset(x,z))<16+pad)return 'canal'
+}
 // The streets rise toward the citadel so the inner roofs clear the parapet gently.
 function town(ch,roofs){
  const m=new Mesh(13),radius=ch?470:460
- const street=r=>(ch?34:44)*max(0,1-(r/radius)**(ch?2:3))
+ const street=(x,z,r)=>ch?34*max(0,1-(r/radius)**2):cityLevel(r,canalOffset(x,z+townZ))
  rseed(306)
  for(let j=-40;j<=40;j++)for(let i=-40;i<=40;i++){
-  let x=i*12,z=j*12,k=m.add(x,street(hypot(x,z))-.04-max(0,hypot(x,z)-radius)*.04,z+townZ,0,1,0,24)
+  let x=i*12,z=j*12,k=m.add(x,street(x,z,hypot(x,z))-.04-max(0,hypot(x,z)-radius)*.04,z+townZ,0,1,0,24)
   if(i>-40&&j>-40&&hypot(x-6,z-6)<radius+15)m.quad(k,k-81,k-82,k-1)
  }
  // Leave avenues between blocks. The fixed grid bounds the number of lots.
@@ -678,10 +737,15 @@ function town(ch,roofs){
   // Leave only a narrow outer-gate entry road clear of blocks in ch1; suppress tall spires in the View 1 corridor.
   if(ch===0&&z>-245&&z<-180&&x>25&&x<45)continue
   if(ch===4&&hash(i,j,33)<.16)continue
-  let y=street(r),w=(ch===1?6.2+hash(i,j,23)*5.8:8+rand()*2.5),d=(ch===1?6.2+hash(i,j,24)*5.8:8+rand()*2.5)
+  let y=street(x,z-townZ,r),w=(ch===1?6.2+hash(i,j,23)*5.8:8+rand()*2.5),d=(ch===1?6.2+hash(i,j,24)*5.8:8+rand()*2.5)
   let h=y+(ch===1?3.2+hash(i,j,25)*11.2:6+rand()*9)+4*sin(i*.7+j*.15)+2*cos(j*.7)
   let gateCorridor=ch===0&&z>-360&&z<-180&&x>12&&x<92
   let detailRoll=r<=260&&!gateCorridor?rand():1
+  if(ch===0&&reservedLot(x,z,r,w,d)){
+   // Consume the same spire roll so the remaining lots retain their original dimensions.
+   if(detailRoll<.016)rand()
+   continue
+  }
   if(ch<2){
    if(r>260){
     m.sweep([x,y-6,z],[x,h,z],d,w)
@@ -921,7 +985,7 @@ function windmill(m,x,y,z,yaw,totalH,sailPhase){
  rotMeshY(m,sv,x,z,yaw)
 }
 function hamletAndMills(m){
- const N=192,R=520,aGate=2*tau/N
+ const R=outerR
  const pos=(s,dr)=>{
   const a=aGate+s/R
   return [sin(a)*(R+dr),cos(a)*(R+dr)+townZ,a]
@@ -939,33 +1003,54 @@ function hamletAndMills(m){
   [31.0,11.2,6.6,9.6,4.9,2.2,-.06],
   [40.5,10.2,7.2,11.8,5.6,2.5,.04],
   [17.5,23.5,6.5,9.4,4.7,2.2,-.09],
-  [50.0,14.5,7.0,10.2,5.4,2.4,.07]
+  [29.5,23.0,7.0,10.2,5.4,2.4,.07]
  ]
  for(const [s,dr,w,d,wh,rh,dyaw] of lots){
   const [hx,hz,a]=pos(s,dr)
   house(m,hx,fhLevel(hx,hz),hz,w,d,wh,rh,a+dyaw)
  }
- // Two Dutch smock-mill windmills flanking the gate (-55 m left, +60 m right).
- for(const [s,dr,h,phase] of [[-55,16,16.5,PI*.24],[60,16,17.2,PI*.16]]){
+ // Keep the sail tips inside the district.
+ for(const [s,dr,h,phase] of [[-40,32,16.5,PI*.24],[40,32,17.2,PI*.16]]){
   const [wx,wz,a]=pos(s,dr)
   windmill(m,wx,fhLevel(wx,wz),wz,a+.08,h,phase)
  }
 }
 function canal(m){
- // Straight canal aligned to aCanal=-5*tau/192 (119.1 m left of gate), water at y=-0.50 m.
- const aC=-5*tau/192,ux=sin(aC),uz=cos(aC),tx=uz,tz=-ux
- const x0=ux*520,z0=uz*520+townZ,wy=-.50
- const steps=44,cols=4
- const halfW=along=>{
-  const t=clamp(max(0,along)/42)
-  return 8+7*(1-t*t*(3-2*t))
+ // Signed distance from the centre, positive toward the meadow.
+ const pt=(s,t,y)=>[canalX*s+canalZ*t,y,townZ+canalZ*s-canalX*t]
+ const ease=t=>clamp(t)**2*(3-2*clamp(t))
+ const width=s=>8+7*ease(1-abs(abs(s)-outerR)/42)+6*ease(max(s-660,-s-860)/40)
+ let last=0
+ for(let s=-900;s<=700;s+=2){
+  const w=width(s),k=m.n
+  for(const side of [-1,1])m.add(...pt(s,side*w,-.5),0,1,0,26)
+  if(s===-900)continue
+  const prev=width(s-2),town=abs(s-1)<outerR
+  m.quad(last,last+1,k+1,k)
+  last=k
+  for(const side of [-1,1]){
+   // The inner face meets the water. The outer edge ties into the cut slope.
+   const strip=town?[[0,-1.5],[0,.1],[3.5,.1],[3.5,-1.5]]:[[-.7,-1.1],[.7,.1],[3,.1],[6,-.3]]
+   const n=m.n
+   for(const [dx,y] of strip){
+    const id=town?12:25
+    m.add(...pt(s-2,side*(prev+dx),y),-side*canalZ,2,side*canalX,id)
+    m.add(...pt(s,side*(w+dx),y),-side*canalZ,2,side*canalX,id)
+    const j=m.n
+    if(j>n+2)m.quad(j-4,j-3,j-1,j-2)
+   }
+  }
  }
- for(let i=0;i<=steps;i++){
-  const along=mix(-32,185,i/steps),hw=halfW(along)+3.2
-  for(let j=0;j<=cols;j++){
-   const perp=mix(-hw,hw,j/cols)
-   const k=m.add(x0+ux*along+tx*perp,wy,z0+uz*along+tz*perp,0,1,0,26)
-   if(i&&j)m.quad(k-cols-2,k-cols-1,k,k-1)
+ // Close the two widened heads against the rising ground.
+ for(const s of [-900,700])m.sweep(pt(s+Math.sign(s),-15,-.7),pt(s+Math.sign(s),15,-.7),2,1.6,25)
+ // Route the cross streets around the ring foundations.
+ for(const s of [-420,-348,-252,-184,-84,0,84,184,252,348,420]){
+  m.sweep(pt(s,-12,2),pt(s,12,2),6,1.2,11)
+  for(const side of [-1,1]){
+   m.sweep(pt(s,side*11.7,2),pt(s,side*22,-.6),6,1.2,11)
+   m.sweep(pt(s,side*9,.25),pt(s,side*9,1.8),6.5,2,12)
+   m.sweep(pt(s+side*2.85,-12,3),pt(s+side*2.85,12,3),.42,.9,12)
+   for(const t of [-11.7,0,11.7])m.sweep(pt(s+side*2.85,t,2.5),pt(s+side*2.85,t,3.8),.7,.7,12)
   }
  }
 }
@@ -1138,12 +1223,7 @@ function flight(roofs){
    }
    data.push(...hit,(j*1.25+1.45)%60)
   }
-  // Reuse the opaque mesh for a dorsal detail on the two ground-level views.
-  const panel=m.k
-  for(let [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]])m.add(x,y,0,0,1,0,15)
-  m.quad(m.n-4,m.n-3,m.n-2,m.n-1)
-  data.push(0,0,0,0)
-  return {model:upload(m),lanes:buffer(new Float32Array(data),B.VERTEX),count:48,plane,solid,panel}
+  return {model:upload(m),lanes:buffer(new Float32Array(data),B.VERTEX),count:data.length/4,plane,solid}
  }else{
   m.pin([-.36,0,0],[.36,0,0],.095,0,5)
   for(let side of [-1,1]){
@@ -1186,7 +1266,7 @@ function bloomMesh(lod){
 function spline(t,j,ch=chapter){
   const P=VIEWS[ch],n=P.length,u=(t/60*n)%n,k=floor(u),f=u-k
   let a=P[(k+n-1)%n][j+1],b=P[k][j+1],c=P[(k+1)%n][j+1],d=P[(k+2)%n][j+1]
-  if(j<3)return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
+  if(j<3&&ch!==0)return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
   const s0=b-a,s1=c-b,s2=d-c
   const m1=s0*s1>0?2*s0*s1/(s0+s1):0,m2=s1*s2>0?2*s1*s2/(s1+s2):0
   const f2=f*f,f3=f2*f
@@ -1277,7 +1357,7 @@ function makeWorld(D){
   if(nearPose(0,145,0,43,4)||nearFly(0,145,0,43,4))throw Error('Crown clearance')
   for(let ch=0;ch<VIEWS.length;ch++){
     for(let p of [...eyes[ch],...tours[ch]]){
-      if(ch===4&&hypot(p[0],p[2])<giantRadius(p[1])||dist(...p)<.58||p[1]<.5||abs(p[0])>1200||p[2]>400||p[2]<-1900||p[1]>450||obstacles.some(a=>ch===a[5]&&p[1]<a[3]+.5&&p[1]>a[4]&&hypot(p[0]-a[0],p[2]-a[1])<a[2]+.48))
+      if(ch===4&&hypot(p[0],p[2])<giantRadius(p[1])||dist(...p)<.58||p[1]<.5||abs(p[0])>1200||p[2]>400||p[2]<-1900||p[1]>(ch?450:900)||obstacles.some(a=>ch===a[5]&&p[1]<a[3]+.5&&p[1]>a[4]&&hypot(p[0]-a[0],p[2]-a[1])<a[2]+.48))
         throw Error('Camera clearance at '+p.join(','))
     }
   }
