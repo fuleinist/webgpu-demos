@@ -20,14 +20,14 @@ function ground(D,x,z){
 }
 function mountains(){
   let m=new Mesh(2),K=LV===2?384:768
-  // Each range has a near slope, an eroded crest and a longer back slope.
+  // Each range has a near slope, an eroded craggy crest and a longer back slope.
   for(let j=0;j<5;j++){
     let start=m.n
     for(let row=0;row<=28;row++)for(let k=0;k<=K;k++){
       let a=tau*(k%K)/K,t=row/28,r=40+j*36+53*t,x=r*sin(a),z=-r*cos(a)
-      let f=fbm(x*.035,j*11,z*.035),g=fbm(x*.103,2,z*.088)
+      let f=fbm(x*.035,j*11,z*.035),g=fbm(x*.103,2,z*.088),crag=1-abs(fbm(x*.072,j*5+3,z*.072)*2-1)
       let ridge=1-abs(2*t-1+.37*(f-.5))
-      let y=-12+ridge*(10+1.35*j+f*f*(15+4*j)+5*g)+3.4*(g-.5)
+      let y=-12+ridge*(9.5+1.35*j+f*f*(14+4*j)+6.2*crag*crag+4.2*g)+2.8*(g-.5)
       let i=m.add(x,y,z,-sin(a),.6,cos(a))
       if(k&&row)m.quad(i,i-1,i-2-K,i-1-K)
     }
@@ -42,25 +42,35 @@ function mountains(){
   }
   return upload(m)
 }
-// A sword has its own local frame. The narrow outer facets catch the sun.
+// A sword has its own local frame, metric UVs, and lengthwise blade tangents.
 function marker(m,x,y,z,h,tilt,yaw,type){
   let s=h/2,base=m.n,w=.072+rand()*.05,brass=rand()<.42?10:6
   let broken=type===2,spear=type===1
+  m.uvS=s*2;m.seed=hash(Math.round(x*100)+17,Math.round(z*100)+53,Math.round(h*100)+type*7)
   if(spear){
-    m.tube([0,-.26,0],[0,1.68,0],.036,8,8,.027)
-    m.lathe([0,1.57,0],[[0,.049],[.095,.053],[.16,.042],[.21,.05]],brass)
+    m.tube([0,-.26,0],[0,1.68,0],.036,17,10,.027,.86)
+    m.lathe([0,1.57,0],[[0,.049],[.095,.053],[.16,.042],[.21,.05]],brass,.85)
   }
   let top=spear?2.13:broken?.62:1.38,lo=spear?1.65:-.28
+  const shape=[[-1,0],[-.67,.023],[-.14,.032],[0,.026],[.14,.032],[.67,.023],[1,0]]
+  const arc=[0];for(let k=0;k<6;k++)arc.push(arc[k]+hypot((shape[k+1][0]-shape[k][0])*w,shape[k+1][1]-shape[k][1]))
+  const tList=spear?[0,.29,1]:[0,.26,.88,1],rList=spear?[.29,1,.012]:[.61,.71,.95,1]
   for(let side of [-1,1]){
-    let shape=[[-1,0],[-.67,.023],[-.14,.032],[0,.026],[.14,.032],[.67,.023],[1,0]]
+    let sideOff=side>0?0:.43
     for(let k=0;k<6;k++){
-      let [u,v]=shape[k],[a,b]=shape[k+1]
+      let [u,v]=shape[k],[a,b]=shape[k+1],edge=k===0||k===5,fuller=k===2||k===3
       let norm=unit([(v-b),0,side*(a-u)*w])
-      for(let j=0;j<(spear?3:2);j++){
-        let t=spear?[0,.29,1][j]:j,r=spear?[.29,1,.012][j]:[.61,1][j]
-        for(let [l,d] of [shape[k],shape[k+1]]){
-          let cut=broken&&j?.23*l+.077*sin(9*l):0
-          m.add(l*w*r,mix(lo,top,t)+cut,side*d*r,...norm,k===0||k===5?9:5)
+      for(let j=0;j<tList.length;j++){
+        let t=tList[j],r=rList[j],shoulder=!spear&&!broken&&j===tList.length-1?.62:1
+        for(let q=0;q<2;q++){
+          let [l,d]=shape[k+q]
+          let cut=broken&&j===tList.length-1?.23*l+.077*sin(9*l):0
+          let nick=edge&&!spear&&j===1&&m.seed>.38&&((q===0&&k===0)||(q===1&&k===5))?-.08*(m.seed-.35):0
+          let py=mix(lo,top,t)+cut
+          let cu=(py-lo)*m.uvS+(side>0?0:.29)
+          let cv=(arc[k+q]-arc[3])*r*m.uvS+sideOff
+          let cav=(fuller&&abs(l)<.01?.56:fuller?.94:edge?1:.88)*shoulder
+          m.add((l+nick)*w*r,py,side*d*r,...norm,edge?9:5,cu,cv,py,0,1,0,cav)
         }
         let i=m.n-1
         if(j)m.quad(i-3,i-2,i,i-1)
@@ -71,77 +81,157 @@ function marker(m,x,y,z,h,tilt,yaw,type){
     let len=.265+.137*rand(),bend=rand()-.48
     for(let a of [-1,1]){
       let p=[0,1.385,0],q=[a*len*.63,1.385+.057*bend,0],r=[a*len,1.385+.24*bend,0]
-      m.sweep(p,q,.085,.074,6);m.sweep(q,r,.073,.061,6)
-      m.pin([r[0],r[1],-.049],[r[0],r[1],.049],.047,brass)
+      m.sweep(p,q,.085,.074,6,.82);m.sweep(q,r,.073,.061,6,.94)
+      m.pin([r[0],r[1],-.049],[r[0],r[1],.049],.047,brass,10,1)
     }
-    m.pin([0,1.38,-.061],[0,1.38,.061],.102,6,8)
-    m.pin([0,1.38,-.065],[0,1.38,.065],.061,brass,4)
-    m.tube([0,1.43,0],[0,1.89,0],.052,8,10,.044)
-    for(let k=0;k<11;k++){
-      let v=1.46+.039*k
-      m.tube([0,v,0],[0,v+.012,0],.055-k*.0007,k%5?11:brass,10)
+    m.pin([0,1.38,-.061],[0,1.38,.061],.102,6,14,.76)
+    m.pin([0,1.38,-.065],[0,1.38,.065],.061,brass,8,.95)
+    m.tube([0,1.43,0],[0,1.89,0],.054,11,16,.046,.88)
+    for(let k=0;k<3;k++){
+      let v=1.46+.19*k
+      m.tube([0,v,0],[0,v+.014,0],.0565-k*.002,brass,16,.056-k*.002,.92)
     }
     if(type===3){
-      m.lathe([0,1.83,0],[[0,.052],[.064,.09],[.14,.085],[.22,0]],brass)
+      m.lathe([0,1.83,0],[[0,.052],[.064,.09],[.14,.085],[.22,0]],brass,.92)
     }else{
-      m.pin([0,1.93,-.053],[0,1.93,.053],.107+.019*sin(x*24),6,16)
-      m.pin([0,1.93,-.059],[0,1.93,.059],.084+.013*sin(x*24),brass,16)
-      m.pin([0,1.93,-.064],[0,1.93,.064],.054,6,6)
+      m.pin([0,1.93,-.053],[0,1.93,.053],.107+.019*sin(x*24),6,24,.84)
+      m.pin([0,1.93,-.059],[0,1.93,.059],.084+.013*sin(x*24),brass,24,.96)
+      m.pin([0,1.93,-.064],[0,1.93,.064],.054,6,12,.72)
     }
   }
   place(m,base,x,y,z,s,tilt,yaw)
   obstacles.push([x,z,.2+h*abs(tilt),y+(broken?.5:1.08)*h,y-.4])
 }
 function place(m,base,x,y,z,s,tilt,yaw){
+  const cy=cos(yaw),sy=sin(yaw)
   for(let k=base*4;k<m.n*4;k+=4){
     let u=m.v[k],v=m.v[k+1],d=m.v[k+2]
-    m.v[k]=x+s*(cos(yaw)*u-sin(yaw)*d+tilt*v)
+    m.v[k]=x+s*(cy*u-sy*d+tilt*v)
     m.v[k+1]=y+s*v
-    m.v[k+2]=z+s*(sin(yaw)*u+cos(yaw)*d)
-    let j=k*4+12,a=m.b[j],b=m.b[j+2]
-    m.b[j]=Math.round(cos(yaw)*a-sin(yaw)*b)
-    m.b[j+2]=Math.round(sin(yaw)*a+cos(yaw)*b)
-    m.b[j+1]=clamp(m.b[j+1]-tilt*m.b[j],-127,127)
+    m.v[k+2]=z+s*(sy*u+cy*d)
+    let j=k*4+12,a=m.b[j],ny=m.b[j+1],b=m.b[j+2]
+    let nx=cy*a-sy*b,nz=sy*a+cy*b,ny2=ny-tilt*nx,nl=127/(hypot(nx,ny2,nz)||1)
+    m.b[j]=Math.round(nx*nl);m.b[j+1]=Math.round(ny2*nl);m.b[j+2]=Math.round(nz*nl)
+    if(m.u){
+      let q=(k/4)*5;m.u[q+2]*=s
+      let tj=q*4+16,tx=m.tb[tj],ty=m.tb[tj+1],tz=m.tb[tj+2]
+      let tx2=cy*tx-sy*tz+tilt*ty,tz2=sy*tx+cy*tz,tl=127/(hypot(tx2,ty,tz2)||1)
+      m.tb[tj]=Math.round(tx2*tl);m.tb[tj+1]=Math.round(ty*tl);m.tb[tj+2]=Math.round(tz2*tl)
+    }
   }
 }
-// Separate facets keep the spine, hammer marks and ground bevels distinct.
+// The Wushimowan replica: chipped slab, D-flange collar with eyelet and ring,
+// pale leather spiral wrap, hex pommel and a loose band that streams in the wind.
 function dragonSlayer(m,y){
   const base=m.n
+  m.uvS=2;m.seed=.17
   // Height, half width, left and right chips. The point continues into the soil.
   const rows=[[-.31,.012],[.13,.287],[.38,.295],[.41,.296,0,.028],[.426,.297,0,.019],
-    [.45,.298],[.82,.31],[.84,.31,.038],[.879,.311],[1.31,.324],[1.335,.325,0,.015],
-    [1.35,.325],[1.68,.337],[1.704,.338,.019],[1.718,.338],[2.065,.35],[2.11,.35,0,.056],[2.18,.16]]
-  function face(a,b,c,d,id,side){
+    [.45,.298],[.82,.31],[.84,.31,.038],[.879,.311],[1.18,.32],[1.20,.321,.030],
+    [1.22,.322],[1.31,.324],[1.335,.325,0,.015],[1.35,.325],[1.50,.33],[1.52,.331,0,.040],
+    [1.55,.332],[1.68,.337],[1.704,.338,.019],[1.718,.338],[2.00,.348],[2.03,.349,0,.07],
+    [2.06,.35],[2.10,.35,.02,.042],[2.14,.35,.036,0],[2.18,.346,.048,.048]]
+  function face(a,b,c,d,id,side,cavA,cavB){
     let n=cross(sub(b,a),sub(d,a)).map(t=>t*side),i=m.n
-    for(let p of [a,b,c,d])m.add(...p,...n,id)
+    let offU=side>0?0:.37,offV=side>0?0:.19
+    let pts=[a,b,c,d],cavs=[cavA,cavA,cavB,cavB]
+    for(let q=0;q<4;q++){
+      let p=pts[q]
+      m.add(...p,...n,id,p[1]*2+offU,p[0]*2+offV,p[1],0,1,0,cavs[q])
+    }
     m.quad(i,i+1,i+2,i+3)
   }
   for(let side of [-1,1]){
-    let prev
+    let prev,prevNotch=0,prevH=-1
     for(let [h,w,l=0,r=0] of rows){
-      let z=side*min(1,w/.26)
-      let row=[[-w+l,h,0],[-.63*w,h,.066*z],[0,h,.084*z],[.63*w,h,.066*z],[w-r,h,0]]
-      if(prev)for(let k=0;k<4;k++)face(prev[k],prev[k+1],row[k+1],row[k],k===0||k===3?16:15,side)
+      let z=side*min(1,w/.26),notch=(l>0||r>0)&&h<2.01
+      let row=[[-w+l,h,0],[-.88*w,h,.066*z],[0,h,.084*z],[.88*w,h,.066*z],[w-r,h,0]]
+      if(prev){
+        for(let k=0;k<4;k++){
+          let bev=k===0||k===3,shA=prevH>2.05?.62:1,shB=h>2.05?.62:1
+          let cA=(bev?(prevNotch?.55:1):.86)*shA,cB=(bev?(notch?.55:1):.86)*shB
+          face(prev[k],prev[k+1],row[k+1],row[k],bev?16:15,side,cA,cB)
+        }
+      }
+      prev=row;prevNotch=notch;prevH=h
+    }
+  }
+  // Chunky rounded D-flange collar with a bored eyelet, rivets and a side D-ring.
+  m.sweep([-.196,2.14,0],[.196,2.14,0],.205,.15,15,.66)
+  m.pin([0,2.095,-.104],[0,2.095,.104],.168,15,28,.62)
+  m.pin([0,2.095,-.113],[0,2.095,.113],.072,10,22,.44)
+  m.pin([0,2.095,-.121],[0,2.095,.121],.036,15,16,.18)
+  for(let k=0;k<9;k++){
+    let a0=tau*k/9+.35,a1=tau*(k+1)/9+.35
+    m.tube([.212+.05*cos(a0),2.10+.062*sin(a0),0],[.212+.05*cos(a1),2.10+.062*sin(a1),0],.014,15,6,.014,.86)
+  }
+  for(let sx of [-1,1])m.pin([sx*.125,2.145,-.109],[sx*.125,2.145,.109],.024,6,14,.88)
+  // Grip core under a diagonal spiral wrap of pale leather strip.
+  m.lathe([0,2.23,0],[[0,.060],[.16,.057],[.32,.053],[.514,.049]],18,.62)
+  {
+    const H=.498,y0=2.244,turns=5.2,N=46,rCrest=.0725,rEdge=.059
+    let prev=null
+    for(let i=0;i<=N;i++){
+      let t=i/N,ang=t*turns*tau,y=y0+t*H,nx=cos(ang),nz=sin(ang)
+      let row=[[-0.0323,rEdge,.74],[0,rCrest,1],[0.0323,rEdge,.74]].map(([dy,r,cv])=>({
+        p:[nx*r,y+dy,nz*r],n:unit([nx,dy*.9,nz]),u:t*4.4,v:dy*9+.5,cv
+      }))
+      if(prev)for(let k=0;k<2;k++){
+        let a=prev[k],b=prev[k+1],c=row[k+1],d=row[k],s=m.n
+        for(let q of [a,b,c,d])m.add(...q.p,...q.n,18,q.u,q.v,q.p[1],0,1,0,q.cv)
+        m.quad(s,s+1,s+2,s+3)
+      }
       prev=row
     }
   }
-  // A riveted half-round socket encloses the blade shoulders.
-  m.sweep([-.178,2.168,0],[.178,2.168,0],.187,.064,6)
-  m.pin([0,2.166,-.102],[0,2.166,.102],.157,6,20)
-  m.pin([0,2.166,-.109],[0,2.166,.109],.118,15,20)
-  m.pin([0,2.166,-.121],[0,2.166,.121],.037,6,8)
-  m.tube([0,2.23,0],[0,2.744,0],.064,8,14,.055)
-  for(let j=0;j<12;j++){
-    let h=2.268+j*.038
-    m.tube([0,h,0],[0,h+.034,0],.069-j*.0008,11,14,.067-j*.0008)
+  // Hex block pommel with a chamfered cap.
+  m.tube([0,2.72,0],[0,2.744,0],.074,15,12,.078,.7)
+  m.tube([0,2.74,0],[0,2.862,0],.093,15,6,.086,.74)
+  m.pin([0,2.862,0],[0,2.888,0],.070,15,6,.62)
+  // Leather band tied at the grip base; two loose ends flutter in the wind (id 19).
+  m.tube([0,2.262,0],[0,2.30,0],.078,18,12,.076,.82)
+  function ribbon(x0,y0,z0,len,drift,phase,tw,width){
+    const N=26,pts=[]
+    for(let i=0;i<=N;i++){
+      let t=i/N
+      pts.push([x0+drift*t+.07*sin(t*3.3+phase)*t,
+        y0-len*t+.04*sin(t*4.1+phase*1.6)*t,
+        z0+.055*sin(t*2.7+phase)*t+t*.05])
+    }
+    let prev=null,cum=0
+    for(let i=0;i<=N;i++){
+      let t=i/N,p=pts[i],a=pts[max(0,i-1)],b=pts[min(N,i+1)]
+      let tan=unit(sub(b,a)),side=unit(cross(tan,[0,0,1]))
+      let cs=cos(tw*t),sn=sin(tw*t)
+      let sd=unit([side[0]*cs,side[1]*cs,side[2]*cs+sn*.35])
+      let n=unit(cross(sd,tan))
+      let hw=width*sqrt(max(0,1-max(0,(t-.86)/.14)**2))*mix(.92,1.04,t)
+      let A=[p[0]+sd[0]*hw,p[1]+sd[1]*hw,p[2]+sd[2]*hw]
+      let B=[p[0]-sd[0]*hw,p[1]-sd[1]*hw,p[2]-sd[2]*hw]
+      if(i)cum+=hypot(...sub(p,pts[i-1]))
+      let pr={A,B,tan,n,sway:Math.pow(t,1.35),u:cum*2}
+      if(prev)for(let f of [1,-1]){
+        let s=m.n,nn=[n[0]*f,n[1]*f,n[2]*f],off=[nn[0]*.003,nn[1]*.003,nn[2]*.003]
+        let vA=[prev.A[0]+off[0],prev.A[1]+off[1],prev.A[2]+off[2]]
+        let vB=[prev.B[0]+off[0],prev.B[1]+off[1],prev.B[2]+off[2]]
+        let cA=[pr.A[0]+off[0],pr.A[1]+off[1],pr.A[2]+off[2]]
+        let cB=[pr.B[0]+off[0],pr.B[1]+off[1],pr.B[2]+off[2]]
+        m.add(...vA,...nn,19,prev.u,width*2,prev.sway,...prev.tan,1)
+        m.add(...vB,...nn,19,prev.u,-width*2,prev.sway,...prev.tan,1)
+        m.add(...cA,...nn,19,pr.u,width*2,pr.sway,...pr.tan,1)
+        m.add(...cB,...nn,19,pr.u,-width*2,pr.sway,...pr.tan,1)
+        m.quad(s,s+1,s+2,s+3)
+      }
+      prev=pr
+    }
   }
-  m.lathe([0,2.705,0],[[0,.064],[.024,.075],[.04,.071],[.113,.101],[.14,.084]],6)
-  m.pin([0,2.844,0],[0,2.85,0],.084,6,10)
+  ribbon(.055,2.27,.105,.64,.085,.7,1.1,.042)
+  ribbon(-.05,2.27,.115,.48,-.15,2.4,-.9,.036)
   place(m,base,-4.4,y,0,1,0,-.36)
-  obstacles.push([-4.4,0,.37,y+2.85,y-.31])
+  obstacles.push([-4.4,0,.37,y+2.89,y-.31])
 }
 function swordField(D){
-  let m=new Mesh(5)
+  let m=new Mesh(5,8192,true)
   dragonSlayer(m,ground(D,-4.4,0))
   rseed(934)
   const plant=(X,Z,h,t,a,kind)=>marker(m,X,ground(D,X,Z),Z,h,t,a,kind)
@@ -175,33 +265,35 @@ function tuft(lod,seedHead){
       if(k)m.quad(i-2,i-1,i+1,i)
     }
     let d=r+bend
-    if(seedHead)m.tube([x*d,h-.056,z*d],[x*(d+.04),h+.072,z*(d+.04)],.017,4,3,.002)
+    if(seedHead)m.tube([x*d,h-.044,z*d],[x*(d+.024),h+.042,z*(d+.024)],.006,4,4,.0012)
     else m.tri(m.n-2,m.n-1,m.add(x*(d+.038),h,z*(d+.038),x,1,z))
   }
   return upload(m)
 }
-// Bake short-range occlusion at the points where weapons and rocks enter snow.
+// Bake short-range contact occlusion where weapons and rocks enter ground or snow.
+// R holds tight base contact darkening for both seasons; G holds wider snow drift contact.
 function snowContacts(){
-  const side=2048,scale=side/112,data=new Uint8Array(side*side)
-  function stamp(x,z,r,strength=1){
+  const side=2048,scale=side/112,data=new Uint8Array(side*side*2)
+  function stamp(ch,x,z,r,strength=1){
     x=(x+56)*scale-.5;z=(z+56)*scale-.5;r*=scale
-    for(let v=floor(z-r);v<=z+r;v++)for(let u=floor(x-r);u<=x+r;u++){
+    for(let v=max(0,floor(z-r));v<=min(side-1,z+r);v++)for(let u=max(0,floor(x-r));u<=min(side-1,x+r);u++){
       let d=((u-x)**2+(v-z)**2)/(r*r)
-      if(d<1)data[v*side+u]=max(data[v*side+u],255*strength*(1-sqrt(d))**2)
+      if(d<1){let o=(v*side+u)*2+ch;data[o]=max(data[o],255*strength*(1-sqrt(d))**2)}
     }
   }
-  for(let [x,z] of obstacles)stamp(x,z,.54)
-  for(let i=-3;i<=3;i++)stamp(-4.4+i*.09,-i*.034,.51)
+  for(let [x,z] of obstacles){stamp(0,x,z,.30,.92);stamp(1,x,z,.54,1)}
+  for(let i=-3;i<=3;i++){stamp(0,-4.4+i*.09,-i*.034,.38,.95);stamp(1,-4.4+i*.09,-i*.034,.51,1)}
   for(let cell of cells){
     const rock=cell.items[2]
     for(let i=0;i<rock.length;i+=4){
       const x=rock[i],z=rock[i+2],r=rock[i+3]
+      stamp(0,x,z,r*1.45,.65)
       // Match the snow height in world() so buried rocks leave no marks.
       const depth=.163+.048*sin(z*2.7+.54*x+1.5*sin(.81*x+.53*z))+.074*sin(1.08*z-.49*x)
-      if(r*.53>depth)stamp(x,z,r*2.1,min(.72,7*(r*.53-depth)))
+      if(r*.53>depth)stamp(1,x,z,r*2.1,min(.72,7*(r*.53-depth)))
     }
   }
-  return volume(data,side,side,1)
+  return volume(data,side,side,1,'rg8unorm')
 }
 function makeWorld(D){
   clean(D);terrain=upload(surfaceNets(D))
@@ -216,18 +308,23 @@ function makeWorld(D){
   hills=mountains();works=swordField(D)
   for(let j=0;j<3;j++){
     grass.push(tuft(j,false));stalks.push(tuft(j,true))
-    if(j<2){let m=new Mesh(7);m.icosphere(j||LV===2?0:1);rocks.push(upload(m))}
+    if(j<2){let m=new Mesh(7);m.icosphere(j||LV===2?1:2);rocks.push(upload(m))}
     rseed([402,913,914][j])
-    for(let k=0;k<[137000,6200,1750][j];k++){
+    for(let k=0;k<[148000,2600,1750][j];k++){
       let x=rand()*108-54,z=rand()*108-54,size=.52+rand()*.81
       if(k%THIN)continue
-      if(floor(k/4)%4<3){x*=.48;z=z*.46+10}
+      if(j<2){
+        let bias=k%5
+        if(bias<2){x*=.48;z=z*.46+9}
+        else if(bias<4){x*=.74;z=z*.72+5}
+      }else if(floor(k/4)%4<3){x*=.48;z=z*.46+10}
       let y=ground(D,x,z)
       if(j===2)size=.04+rand()**4*.37
       else size*=.52+.63*noise(x*.52,9,z*.52)
       let r=j===2?size+.48:.43
       if(nearPose(x,y,z,r)||nearFly(x,y,z,r))continue
-      cells[floor((x+56)/7)+16*floor((z+56)/7)].items[j].push(x,y-.018,z,size)
+      let sink=j===2?.055+size*.16:.018
+      cells[floor((x+56)/7)+16*floor((z+56)/7)].items[j].push(x,y-sink,z,size)
     }
   }
   contacts=snowContacts()

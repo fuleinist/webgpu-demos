@@ -98,7 +98,7 @@ Explore Tianzi Mountain (天子山) in Zhangjiajie in Summer or Winter. Watch mi
 
 ### hill-of-swords-webgpu-world
 
-The [Hill of Swords](https://berserk.fandom.com/wiki/Hill_of_Swords) from Berserk. Swords and spears mark the graves of the fallen Band of the Falcon on a grassy crest. The Dragon Slayer stands above the summit. The default hour is Golden hour and the default season is Summer.
+The [Hill of Swords](https://berserk.fandom.com/wiki/Hill_of_Swords) from Berserk. Swords and spears mark the graves of the fallen Band of the Falcon on a grassy crest. The Dragon Slayer stands above the summit, and its loose leather band streams in the wind. The default hour is Golden hour and the default season is Summer.
 
 ![Swords on the hill under golden light](hill-of-swords-webgpu-world/screenshots/pose_1.jpg)
 

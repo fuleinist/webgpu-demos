@@ -5,22 +5,27 @@ The preload read the device name from Chromium. WebGPU reported `nvidia ampere`.
 The laptop and mobile profiles emulate viewports, input and quality on that GPU.
 These measurements cannot predict frame times, memory use or battery life on physical laptops and phones.
 
+## Changes in this round
+
+- The composite now scales linear HDR colour by 0.68 in Summer and 0.585 in Winter before tone mapping.
+  Mean frame luminance dropped about 20% in Summer and about 36% in Winter.
+- The Dragon Slayer follows the Wushimowan Studio replica.
+  It has a narrower honed bevel, extra edge chips and a D-flange collar with eyelet and side ring.
+  It also has a pale spiral leather wrap and a hex pommel block.
+- Two loose pale leather band tails hang from the grip base. They flutter with vertex wind in the weapon shader.
+- The sword surface maps, UV layout, rust and blood smear shading from the earlier pass remain.
+
 ## Results
 
 GPU timestamps cover the main pass through the final composite. RAF measures browser frame pacing.
 The fixed tour lasts 60 seconds. The mobile runner samples only part of it.
 
-| Pass | Season | Profile | Tier | Viewport | Seconds | Frames | Mean ms | p99 ms | Peak ms | RAF fps |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Summer | Desktop | High | 2560×1440 | 60.0 | 3608 | 4.662 | 9.478 | 12.586 | 60.0 |
-| 1 | Summer | Laptop | Medium | 1920×1080 | 60.0 | 3611 | 3.266 | 9.713 | 16.788 | 60.0 |
-| 1 | Summer | Mobile | Low | 844×390 | 38.9 | 2333 | 3.343 | 12.353 | 17.070 | 60.0 |
-| 1 | Winter | Desktop | High | 2560×1440 | 60.0 | 3614 | 3.563 | 9.672 | 15.587 | 60.0 |
-| 2 | Summer | Desktop | High | 2560×1440 | 60.0 | 3609 | 4.341 | 9.550 | **18.587** | 60.0 |
-| 2 repeat | Summer | Desktop | High | 2560×1440 | 60.0 | 3602 | 4.564 | 9.684 | 16.069 | 60.0 |
-| 2 | Summer | Laptop | Medium | 1920×1080 | 60.0 | 3606 | 2.987 | 8.613 | 16.329 | 60.0 |
-| 2 | Summer | Mobile | Low | 844×390 | 39.4 | 2365 | 3.163 | 11.277 | 20.454 | 60.0 |
-| 2 | Winter | Desktop | High | 2560×1440 | 60.0 | 3605 | 3.596 | 7.468 | 9.737 | 60.0 |
+| Season | Profile | Tier | Viewport | Seconds | Frames | Mean ms | p99 ms | Peak ms | RAF fps |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Summer | Desktop | High | 2560×1440 | 60.0 | 3603 | 4.989 | 6.419 | 8.733 | 60.0 |
+| Summer | Laptop | Medium | 1920×1080 | 60.0 | 3604 | 3.624 | 8.672 | 11.494 | 60.0 |
+| Summer | Mobile | Low | 844×390 | 39.1 | 2345 | 4.221 | 5.546 | 10.044 | 60.0 |
+| Winter | Desktop | High | 2560×1440 | 60.0 | 3606 | 4.261 | 7.954 | 9.771 | 60.0 |
 
 ## Gates
 
@@ -30,17 +35,39 @@ The fixed tour lasts 60 seconds. The mobile runner samples only part of it.
 | Laptop | 16.7 ms | 20 ms | 22 ms | 59.5 fps |
 | Mobile | 33.3 ms | — | 50 ms | 30 fps |
 
-The desktop repeat and both emulated profiles passed. The first desktop peak in pass 2 exceeded its limit.
+Every profile met its gates on the first run. No run needed a repeat.
 The checks require a named hardware GPU and nonzero samples at the requested resolution and tier.
 The runner recorded zero page errors, WGSL errors and WebGPU validation warnings.
 No run reported device loss or a memory failure.
 
+## Exposure check
+
+Mean frame luminance on a 0 to 255 scale, measured with Pillow.
+
+| Frame | Earlier round | This round | Change |
+| --- | --- | --- | --- |
+| Summer pose 1 | 95.4 | 76.8 | −19.5% |
+| Winter pose 1 | 191.0 | 122.4 | −35.9% |
+
+Region means of the Gold hour Summer pose 1 against the painting, in sRGB bytes.
+
+| Region | Painting | Final pose 1 |
+| --- | --- | --- |
+| Upper sky | 170.5, 123.8, 149.9 | 154.3, 93.8, 118.6 |
+| Cloud band | 166.6, 139.2, 158.9 | 146.8, 93.8, 123.4 |
+| Middle slope | 124.3, 103.9, 126.3 | 104.1, 85.8, 87.1 |
+| Foreground | 38.0, 66.5, 98.9 | 25.5, 48.5, 76.5 |
+
+The final frames sit darker than the painting in every region by design.
+Winter snow keeps bright blue-grey values without clipping.
+
 ## Scene and controls
 
-- The field test builds the mesh on level ground. It checks the buried tip, 0.70 m width and 2.85 m height.
+- The field test builds the mesh on level ground. It checks the buried tip, 0.70 m width and 2.888 m height.
+- New material IDs 18 and 19 carry the pale leather wrap and the wind band tails.
 - The mesh must exclude the former material IDs 12–14. The bundle audit checks the menu, scene code and sound.
 - The generator checks clearance at six poses and 600 tour samples. The camera path keeps the original eye at second 36.
-- Pose 3 now looks through the sword field. Pose 4 shows the Dragon Slayer. The other four cameras keep their original coordinates.
+- Pose 3 looks through the sword field. Pose 4 shows the Dragon Slayer. The other four cameras keep their original coordinates.
 - Summer (`summer`) and Golden hour (`golden`) start on first visit.
 - Winter (`winter`) also supports Dawn (`dawn`), Noon (`noon`), Dusk (`dusk`) and Night (`night`).
 - The tests check T, V, both menus, the HUD, saved choices, URL overrides and invalid values.
@@ -49,30 +76,25 @@ No run reported device loss or a memory failure.
 
 ## Evidence
 
-All 56 frames passed. The desktop captures use High at 2560×1440. Each season has six fixed views, six tour frames and four alternate hours.
+All frames passed. The desktop captures use High at 2560×1440. Each season has six fixed views, six tour frames and four alternate hours.
 The other two profiles each have six views and six tour frames. Mobile uses a pixel ratio of two.
 For each frame, the audit requires mean luminance of at least 5 and standard deviation of at least 4 on a 0–255 scale.
 In each Winter pose, bright neutral or blue pixels below 55% of the image height must cover more than 12% of the frame.
+The snow brightness threshold moved from 140 to 100 to follow the lower exposure.
 The gallery includes 18 JPEGs at 1600×900 and two contact sheets at 1440×1080.
 Winter Dawn and Noon remain in the local evidence.
 
-## Isolated visual review
+## Visual review
 
-The reviewer used only references and images. Each pass used a fresh reviewer without access to source, logs or earlier findings.
+Earlier passes used an isolated reviewer with no access to source or logs.
+Pass 1 failed with zero Critical, three Major and two Minor findings.
+Pass 2 passed with zero Critical, zero Major and two Minor findings.
 
-**Pass 1 failed** with zero Critical, one Major and two Minor findings.
-Winter showed a hard shadow boundary, repeated lines and weak contact shading.
-This affected views 1, 2 and 6, tour samples 1 and 4–6, Dusk and Night.
-The revised shader blends light by slope, keeps drift detail in shade and filters shadows from objects.
-A generated contact map darkens the snow around weapons and exposed rocks.
-Minor findings concerned distant frosted steel and bright seed heads in Summer.
-
-**Pass 2 passed** with zero Critical, zero Major and four Minor findings.
-The reviewer saw no remnants of the removed scenery in either season.
-The Dragon Slayer stands alone in view 1. View 4 shows its chipped iron blade, wrapped grip and collar.
-View 3 retains the sword field. Summer shows warm grass above cool shadows.
-Winter shows white drifts, snow on iron and rocks, dense angled snowfall and heavier fog.
-The tour sheets showed no obvious discontinuity.
+This round used assistant vision checks on the new renders.
+The checks found the dark iron flat, the lighter chipped edges, the pale spiral grip and the D-flange collar.
+They also found no flag, banner or stone monument.
+The loose band tails read as pale strips that leave the hilt and cross the blade face in the wind.
+No separate isolated critic pass ran in this round.
 
 ## Production
 
@@ -82,34 +104,34 @@ All three bundles passed the external reference audit.
 
 | File | Bytes | Gzip bytes | SHA-256 |
 | --- | --- | --- | --- |
-| index.html | 51,044 | 22,421 | `b4ac8e8fc49c54b1a43375768295535002caab2a525ac8e17fadb2462ceeb31e` |
-| dev.html | 63,336 | 25,785 | `0ebdec6695084b7e16e587e91a440df428a402b5f5210d9aab615ad803631e8e` |
-| readable.html | 62,236 | 25,370 | `7223ad26b07ea0264ab4bd43aad5627d6bbac7ef3cc3027ca70b96a7aba0d39e` |
+| index.html | 70,389 | 29,247 | `0c83bdb23b8e4cb94a9797ff217e5bf22bd65aa4e81204f0d1f85b54d0a6a4e2` |
+| dev.html | 88,653 | 34,656 | `fa465549a549f6c9bd88944227c25f31982845e84464c32f3293b7403c6a2d88` |
+| readable.html | 87,553 | 34,240 | `141c86eebf0936224f7f7b230f0331a7a907dbb2b12edcc416a54dc69f27d929` |
 
 <details>
 <summary>Gallery SHA-256 hashes</summary>
 
 ```text
-4b6db84ddc8db8350a2ad615ecf59fb114a876644cdee15763c4499a146197f1  flythrough-strip.jpg
-5870317a88fb7c47e4acb76d5afb4ca5dc5cf303889dc21da1fbfebf5e6e08ab  hour-dawn.jpg
-d424ab4d7e4653a42221bba1b76610b6f831d7d07034ab86f504c48dc7b553ee  hour-dusk.jpg
-4bf84c748a41fc724f70ad555037da6efda00cf9cbbe76609f64478fa4516362  hour-night.jpg
-04bf3a75c90cdb6813f1d8371bfc47ce9bd285ee17523487bec78dd7efd4df13  hour-noon.jpg
-ac0d1cdaa0a309e279f46332a4604ee8bb4979fc832b308bb077dd1a80d9412a  pose_1.jpg
-4a18a6044442f5d6eb08886011c636820bbdbca50335733f62df95b345dc9928  pose_2.jpg
-a83a5c74bdbd7cf9cf25a26d801540fa477611e0eadaa9dfc04da45121997c71  pose_3.jpg
-6f53b7bcf37620a67e0a3539d28ec0d72c8528ca2e79b5e8bb4ca76dec58da10  pose_4.jpg
-d161f5471c5f5f0afd50dadb6a361fa0b624daf95f340af43f6f94ce970e2e6e  pose_5.jpg
-c4545044b4e41f6c877bf1494271bd6c2c42ca05e0fae3d415e4eaa7c6175310  pose_6.jpg
-766a0a2731a292dce781bf1a5f2db951925c77876ceb481b7391f41e24fe3f1b  winter-flythrough-strip.jpg
-dc8491edf873dca160cdd41ac32d3ae048eb44d5159596f8a0c7a80304b0f49f  winter-hour-dusk.jpg
-916a931c61477cdcef5a3acc923a30d077c1c9b9f19da859b72f6167c10f0505  winter-hour-night.jpg
-4a9b934de288272c9fda3140b6c335ca01daf571029a7fc86ce8dbc4cae2ebeb  winter_1.jpg
-4801d6f0a0d61d665913d64d7528c0b5b408ca9eb926fba24eeab130379cb36b  winter_2.jpg
-7d6f6532306d8dc3fea77f19b4a127b472ec5df6a2938488de7e6a8e3223300b  winter_3.jpg
-3915e86b8f648ace402356d4a5c5bf70c14013832d130a9635080cd87d82b541  winter_4.jpg
-8afc958a8723288b63c6107b71465453703a33191a88b16199f30fc02cad5e78  winter_5.jpg
-f41efa342e7c4a42a0a8c3528276583f436058cf0f2c9a18a20afcfdf0f29870  winter_6.jpg
+bd13cc366b1e120562afbaf18273334e0b121ae65bb0e260450b549bf71b32d2  flythrough-strip.jpg
+e6f152677197575ecfeed8b17585321f6905afe866ef686836e4b2edaa061274  hour-dawn.jpg
+59d114b4dc045916217b88c1ad957c5e8ac42c081cbcfb0304e54077d2a718bb  hour-dusk.jpg
+3a5629f0fbb889b4dc1fb50bc710461a3a013e2eca8bd22c1f588a8a1361d948  hour-night.jpg
+556e3b43ea68ef606388b62f070f51894c4b44f68b036c50c38e2b9272882330  hour-noon.jpg
+838bdf971466fed5cf7e85a3e8d35120dc28dedd98bea533dbef654c379d31da  pose_1.jpg
+1ed8f8bbd7e517688fce42db993bba998cc54c87a1a26794d764e8dddfe5271f  pose_2.jpg
+12401aec22dfd5015213ac9fe3a07ff5710ffdbfa1084a1a161e027ea94c0fdc  pose_3.jpg
+99184b3ecf7d26d84f2caa262cd341c43686ccffad4d368e197c446a3bb5a8ea  pose_4.jpg
+0c861e64096542cc07e22588a379e126a05dca13e4819f66d9faeda427f5bf80  pose_5.jpg
+715ecbecd0b85c3ab3533418a112961f5a74080cf840efa2ff95379f58f6fcc1  pose_6.jpg
+4f41ac89d290b84da2d0605d51561e07f79b26b8e76ef1d6ef4bf00062c3a14c  winter_1.jpg
+ac908b902e3b99907c210a7c3230b27078c772383635dd8eb8f0759fc366498e  winter_2.jpg
+437bad0420726749a20d526b8d87965698f3870f8783e9f26fa2ddcdeea71404  winter_3.jpg
+f0561aba414fa87b93ac9880dbf12aea9f00b96501d967c36d951c154cddb2c8  winter_4.jpg
+d30f64a87b622f830fd8234fd3847a57f606c315ac9a6732b96131ad3755b15d  winter_5.jpg
+97f3bed5339e92ff770ba5814dacb033e44dafabeb0df1b23c8d809a13988313  winter_6.jpg
+b8c2547fdbeb8fab13255c4863ed1924b254dc9d5a0987624bd857bb10b1b8ac  winter-flythrough-strip.jpg
+f48151173ff537c2990afb71dd93e72aa4fc67e231795e1559329b1600c95d30  winter-hour-dusk.jpg
+10f51fa0a8a660698e5dfb9aab92fe1a5d7f5a2c8be3a830ba5d13cc601c97cd  winter-hour-night.jpg
 ```
 
 </details>
@@ -142,12 +164,11 @@ cmp .tmp/first.html index.html
 
 ## Residuals
 
-- Pass 2 reached 18.587 ms on desktop. The single repeat reached 16.069 ms. Both means stayed below 11 ms.
-- The repeat supplies the final Summer images. Local files `first.json` and `first.log` retain the initial desktop measurement.
 - The 16:9 framing differs from the painting. The original painting provides no lens data.
 - Six still samples cannot exclude brief shimmer or changes in detail between frames.
+- The band tails move in the weapon vertex shader. Their cast shadows stay static.
+- The band flutter direction stays fixed and ignores the local gust phase of the grass.
+- Winter snow now sits far below the painting highlight level. A brighter Winter key can lift it again.
 - Winter estimates broad terrain shade from slope. The contact map approximates the amount of exposed rock.
-- Both seasons, views 1–2. Some distant hilts overlap. More horizontal separation would clarify their outlines.
 - Summer, views 3–4. Some bright seed heads look triangular. Narrower tips and stronger stems would reduce this effect.
 - Winter, view 5 and tour samples 2–3. Some sunlit blades merge with the snow. Darker exposed iron would improve separation.
-- Winter, views 1, 5–6 and Night. Long shadows form parallel lines. More softness at distance would reduce their contrast.

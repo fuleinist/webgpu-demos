@@ -2,3 +2,7 @@ node_modules/
 .npm/
 .tmp/
 *.log
+*/verify_out/
+*/skill/
+*-webgpu-world/dev.html
+*-webgpu-world/readable.html

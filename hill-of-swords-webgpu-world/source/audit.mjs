@@ -53,7 +53,7 @@ for(let path of process.argv.slice(2)){
  if(cold&&j<6){
    let white=0
    for(let i=4*p.width*Math.floor(p.height*.55);i<p.data.length;i+=4){
-     if(Math.min(p.data[i],p.data[i+1],p.data[i+2])>140&&p.data[i+2]>=p.data[i]-20)white++
+     if(Math.min(p.data[i],p.data[i+1],p.data[i+2])>100&&p.data[i+2]>=p.data[i]-20)white++
    }
    assert(white>.12*p.width*p.height,'Insufficient snow in '+name)
  }

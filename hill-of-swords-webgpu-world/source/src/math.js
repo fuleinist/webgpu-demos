@@ -19,60 +19,123 @@ function fbm(x,y,z){
 }
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],unit=p=>{let d=hypot(...p)||1;return p.map(v=>v/d)}
 class Mesh{
- constructor(m,size=1024){this.m=m;this.v=new Float32Array(size*4);this.b=new Int8Array(this.v.buffer);this.i=new Uint32Array(size*6);this.n=this.k=0}
- add(x,y,z,a,b,c,m=this.m){
+ constructor(m,size=1024,hasUV=false){
+  this.m=m;this.v=new Float32Array(size*4);this.b=new Int8Array(this.v.buffer)
+  this.i=new Uint32Array(size*6);this.n=this.k=0;this.uvS=2;this.seed=0
+  if(hasUV){this.u=new Float32Array(size*5);this.tb=new Int8Array(this.u.buffer)}
+ }
+ add(x,y,z,a,b,c,m=this.m,u=0,v=0,h=y,tx=0,ty=1,tz=0,cav=1){
   let n=this.n++*4
-  if(n===this.v.length){let v=new Float32Array(n*2);v.set(this.v);this.v=v;this.b=new Int8Array(v.buffer)}
+  if(n===this.v.length){
+   let nv=new Float32Array(n*2);nv.set(this.v);this.v=nv;this.b=new Int8Array(nv.buffer)
+   if(this.u){let nu=new Float32Array(this.u.length*2);nu.set(this.u);this.u=nu;this.tb=new Int8Array(nu.buffer)}
+  }
   this.v[n]=x;this.v[n+1]=y;this.v[n+2]=z
   let j=n*4+12,s=127/(hypot(a,b,c)||1)
   this.b[j]=Math.round(a*s);this.b[j+1]=Math.round(b*s);this.b[j+2]=Math.round(c*s);this.b[j+3]=m
+  if(this.u){
+   let q=(n/4)*5
+   this.u[q]=u;this.u[q+1]=v;this.u[q+2]=h;this.u[q+3]=this.seed
+   let tj=q*4+16,ts=127/(hypot(tx,ty,tz)||1)
+   this.tb[tj]=Math.round(tx*ts);this.tb[tj+1]=Math.round(ty*ts);this.tb[tj+2]=Math.round(tz*ts)
+   this.tb[tj+3]=Math.round(clamp(cav,-1,1)*127)
+  }
   return n/4
  }
  tri(a,b,c){if(this.k+3>this.i.length){let i=new Uint32Array(this.i.length*2);i.set(this.i);this.i=i}
  this.i[this.k++]=a;this.i[this.k++]=b;this.i[this.k++]=c}
  quad(a,b,c,d){this.tri(a,b,c);this.tri(a,c,d)}
- sweep(p,q,w,h,m=this.m){
+ sweep(p,q,w,h,m=this.m,cav=1){
   let u=unit(sub(q,p)),v=unit(cross(u,abs(u[1])>.99?[1,0,0]:[0,1,0])),t=cross(u,v)
   let pts=Array.from({length:8},(_,i)=>(i&4?q:p).map((x,j)=>x+v[j]*(i&1?w:-w)*.5+t[j]*(i&2?h:-h)*.5))
-  for(let [a,b,c,d] of [[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]]){
-   let n=cross(sub(pts[b],pts[a]),sub(pts[c],pts[a])),s=this.n
-   for(let i of [a,b,c,d])this.add(...pts[i],...n,m)
+  const faces=[[0,2,3,1,v,t],[4,5,7,6,v,t],[0,1,5,4,u,v],[2,6,7,3,u,v],[0,4,6,2,u,t],[1,3,7,5,u,t]]
+  for(let f=0;f<6;f++){
+   let [a,b,c,d,ax,ay]=faces[f],n=cross(sub(pts[b],pts[a]),sub(pts[c],pts[a])),s=this.n
+   let offU=f*.37,offV=f*.23,sc=this.uvS
+   for(let idx of [a,b,c,d]){
+    let pt=pts[idx],dp=sub(pt,p)
+    let cu=(dp[0]*ax[0]+dp[1]*ax[1]+dp[2]*ax[2])*sc+offU
+    let cv=(dp[0]*ay[0]+dp[1]*ay[1]+dp[2]*ay[2])*sc+offV
+    this.add(...pt,...n,m,cu,cv,pt[1],...ax,cav)
+   }
    this.quad(s,s+1,s+2,s+3)
   }
  }
- tube(p,q,r,m=this.m,k=7,r2=r){
-  let u=unit(sub(q,p)),v=unit(cross(u,abs(u[1])>.99?[1,0,0]:[0,1,0])),t=cross(u,v),s=this.n
-  for(let i=0;i<k;i++){
-   let n=v.map((x,j)=>x*cos(tau*i/k)+t[j]*sin(tau*i/k))
-   this.add(...p.map((x,j)=>x+r*n[j]),...n,m);this.add(...q.map((x,j)=>x+r2*n[j]),...n,m)
-   let a=s+i*2,b=s+(i+1)%k*2;this.quad(a,b,b+1,a+1)
+ tube(p,q,r,m=this.m,k=7,r2=r,cav=1){
+  let d=sub(q,p),len=hypot(...d)||1,u=d.map(x=>x/len),v=unit(cross(u,abs(u[1])>.99?[1,0,0]:[0,1,0])),t=cross(u,v),s=this.n
+  if(!this.u){
+   for(let i=0;i<k;i++){
+    let n=v.map((x,j)=>x*cos(tau*i/k)+t[j]*sin(tau*i/k))
+    this.add(...p.map((x,j)=>x+r*n[j]),...n,m);this.add(...q.map((x,j)=>x+r2*n[j]),...n,m)
+    let a=s+i*2,b=s+(i+1)%k*2;this.quad(a,b,b+1,a+1)
+   }
+   return
+  }
+  let circ=tau*(r+r2)*.5,sc=this.uvS
+  let vRep=max(1,Math.round(circ*sc)),uScale=vRep/(circ||.1)
+  for(let i=0;i<=k;i++){
+   let ang=tau*i/k,ca=cos(ang),sa=sin(ang)
+   let n=v.map((x,j)=>x*ca+t[j]*sa),cv=vRep*i/k
+   let p0=p.map((x,j)=>x+r*n[j]),p1=q.map((x,j)=>x+r2*n[j])
+   this.add(...p0,...n,m,0,cv,p0[1],...u,cav)
+   this.add(...p1,...n,m,len*uScale,cv,p1[1],...u,cav)
+   if(i){let a=s+(i-1)*2,b=s+i*2;this.quad(a,b,b+1,a+1)}
   }
  }
  // Closed ends for fasteners and pommels.
- pin(p,q,r,m,k=8){
-  let s=this.n,u=unit(sub(q,p))
-  this.tube(p,q,r,m,k)
+ pin(p,q,r,m,k=8,cav=1){
+  let d=sub(q,p),u=unit(d),v=unit(cross(u,abs(u[1])>.99?[1,0,0]:[0,1,0])),t=cross(u,v)
+  let s=this.n
+  this.tube(p,q,r,m,k,r,cav)
+  let stride=this.u?k+1:k,sc=this.uvS
   for(let j=0;j<2;j++){
-   let a=this.n
+   let a=this.n,cen=j?q:p
    for(let i=0;i<k;i++){
-    let h=4*(s+i*2+j),t=j?1:-1
-    this.add(this.v[h],this.v[h+1],this.v[h+2],u[0]*t,u[1]*t,u[2]*t,m)
+    let h=4*(s+i*2+j),sg=j?1:-1
+    let px=this.v[h],py=this.v[h+1],pz=this.v[h+2]
+    let dx=px-cen[0],dy=py-cen[1],dz=pz-cen[2]
+    let cu=(dx*v[0]+dy*v[1]+dz*v[2])*sc+.31*j,cv=(dx*t[0]+dy*t[1]+dz*t[2])*sc+.47*j
+    this.add(px,py,pz,u[0]*sg,u[1]*sg,u[2]*sg,m,cu,cv,py,...v,cav)
     if(i>1)this.tri(a,a+i-1,a+i)
    }
   }
  }
- lathe(p,profile,m){for(let i=1;i<profile.length;i++)this.tube([p[0],p[1]+profile[i-1][0],p[2]],[p[0],p[1]+profile[i][0],p[2]],profile[i-1][1],m,10,profile[i][1])}
+ lathe(p,profile,m,cav=1){
+  if(!this.u){
+   for(let i=1;i<profile.length;i++)this.tube([p[0],p[1]+profile[i-1][0],p[2]],[p[0],p[1]+profile[i][0],p[2]],profile[i-1][1],m,10,profile[i][1])
+   return
+  }
+  const k=12,sc=this.uvS
+  let maxR=0;for(let [,r] of profile)maxR=max(maxR,r)
+  let vRep=max(1,Math.round(tau*maxR*sc)),arc=0
+  for(let seg=1;seg<profile.length;seg++){
+   let [y0,r0]=profile[seg-1],[y1,r1]=profile[seg],dy=y1-y0,dr=r1-r0
+   let ds=hypot(dy,dr)||.001,ny=-dr/ds,nr=dy/ds
+   let u0=arc*sc,u1=(arc+ds)*sc;arc+=ds
+   let s=this.n
+   for(let i=0;i<=k;i++){
+    let ang=tau*i/k,ca=cos(ang),sa=sin(ang),cv=vRep*i/k
+    let nx=nr*ca,nz=nr*sa,tx=-sa,tz=ca
+    let py0=p[1]+y0,py1=p[1]+y1
+    this.add(p[0]+r0*ca,py0,p[2]+r0*sa,nx,ny,nz,m,u0,cv,py0,tx,0,tz,cav)
+    this.add(p[0]+r1*ca,py1,p[2]+r1*sa,nx,ny,nz,m,u1,cv,py1,tx,0,tz,cav)
+    if(i){let a=s+(i-1)*2,b=s+i*2;this.quad(a,b,b+1,a+1)}
+   }
+  }
+ }
  icosphere(level){
   const v=[],t=(1+sqrt(5))/2
   for(let a of [-1,1])for(let b of [-t,t])v.push(unit([0,a,b]),unit([a,b,0]),unit([b,0,a]))
   const fracture=p=>{
-   let r=(.76+.28*noise(p[0]*3+8,p[1]*3,p[2]*3))/max(.8,abs(p[0]),abs(p[1]),abs(p[2]))
-   return [p[0]*r,min(.53,p[1]*r*.71)+.14*p[0],p[2]*r*.84]
+   let f1=noise(p[0]*2.6+8,p[1]*2.6,p[2]*2.6),f2=noise(p[0]*5.4+3,p[1]*5.4+7,p[2]*5.4)
+   let r=(.74+.24*f1+.09*f2)/max(.84,abs(p[0]),abs(p[1]),abs(p[2]))
+   return [p[0]*r,min(.52,p[1]*r*.68)+.11*p[0],p[2]*r*.86]
   }
+  const vnorm=(pt,fn)=>unit([fn[0]*.48+pt[0]*.52,fn[1]*.48+(pt[1]+.25)*.52,fn[2]*.48+pt[2]*.52])
   const face=(a,b,c,l)=>{if(!l){
-    let p=fracture(a),q=fracture(b),r=fracture(c),n=cross(sub(q,p),sub(r,p))
-    if(n[0]*a[0]+n[1]*a[1]+n[2]*a[2]<0)n=n.map(x=>-x)
-    return this.tri(this.add(...p,...n),this.add(...q,...n),this.add(...r,...n))
+    let p=fracture(a),q=fracture(b),r=fracture(c),fn=unit(cross(sub(q,p),sub(r,p)))
+    if(fn[0]*a[0]+fn[1]*a[1]+fn[2]*a[2]<0)fn=fn.map(x=>-x)
+    return this.tri(this.add(...p,...vnorm(p,fn)),this.add(...q,...vnorm(q,fn)),this.add(...r,...vnorm(r,fn)))
    }
    let mid=(p,q)=>unit(p.map((x,i)=>x+q[i])),d=mid(a,b),e=mid(b,c),f=mid(c,a)
    face(a,d,f,l-1);face(b,e,d,l-1);face(c,f,e,l-1);face(d,e,f,l-1)}

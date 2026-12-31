@@ -1,29 +1,29 @@
 const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
-let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
-let terrain,hills,works,cells,instances,ambient,contacts,birdPipe,birdBG,vapourMap
-let uni,tex,shadow,samp,comp,border,sceneBG,skyBG
+let dev,ctx,fmt,stamp,solidPipe,solidBG,weaponPipe,weaponBG,scenePipe,skyPipe,shadowPipe,weaponSunPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
+let terrain,hills,works,cells,instances,ambient,contacts,birdPipe,birdBG,vapourMap,forgeTex
+let uni,tex,shadow,weaponShadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
-let cloudPass,sunPass,sunBG,seedPipe,seedBG
+let cloudPass,sunPass,sunBG,weaponSunPass,weaponSunBG,seedPipe,seedBG
 // Azimuth, elevation, sun, zenith, horizon, clouds, fog, ambient, grass, steel,
 // bloom, shafts, extinction and the fraction of direct light through the cloud gap.
 const lightSets=[
- [-3,18, 1.85,.78,.32, .19,.092,.23, .59,.32,.31, .18,.075,.14, .26,.19,.27, .029,.064,.122, .46,.48,.16, .48,.60,.82, .065,1,.008,1],
- [36,9, 1.32,.66,.52, .079,.16,.33, .74,.42,.32, .24,.16,.26, .32,.28,.39, .074,.10,.16, .32,.52,.27, .56,.66,.79, .082,.8,.017,.64],
- [65,62, 1.42,1.32,1.08, .05,.22,.5, .52,.76,.96, .42,.55,.72, .36,.52,.69, .16,.22,.29, .28,.48,.105, .69,.74,.77, .028,.28,.005,0],
- [-32,7, 1.55,.28,.14, .055,.032,.14, .54,.135,.135, .11,.035,.105, .17,.081,.17, .057,.038,.10, .49,.27,.14, .69,.45,.66, .092,.63,.012,.81],
- [17,12, .16,.28,.56, .004,.008,.028, .027,.052,.102, .012,.018,.055, .021,.05,.102, .014,.027,.057, .21,.37,.45, .41,.63,.96, .053,.36,.009,.2]
+ [-3,21.5, 2.02,.72,.34, .155,.132,.335, .46,.34,.43, .136,.112,.242, .20,.165,.275, .048,.124,.234, .44,.44,.14, .54,.62,.78, .058,.88,.0065,1],
+ [36,9, 1.82,.92,.64, .085,.165,.34, .74,.44,.36, .23,.16,.27, .29,.26,.38, .084,.118,.215, .32,.50,.24, .58,.66,.78, .072,.74,.014,.64],
+ [65,62, 1.88,1.72,1.38, .046,.21,.50, .48,.72,.94, .38,.52,.70, .30,.46,.64, .105,.165,.245, .24,.45,.11, .70,.74,.78, .022,.20,.0045,0],
+ [-32,7, 2.15,.44,.22, .055,.034,.145, .56,.155,.16, .11,.040,.115, .17,.088,.18, .068,.054,.142, .48,.26,.14, .69,.48,.66, .088,.60,.011,.81],
+ [17,12, .16,.30,.64, .0035,.0075,.028, .024,.052,.106, .010,.018,.054, .018,.046,.100, .022,.042,.084, .16,.26,.42, .46,.64,.92, .046,.30,.008,.2]
 ]
 // Winter zenith, horizon, cloud, fog and ambient in linear RGB.
 const snowLight=[
- [.29,.43,.63, .86,.73,.69, .43,.42,.52, .57,.63,.74, .39,.52,.71],
- [.26,.38,.61, .79,.69,.67, .39,.39,.51, .55,.59,.72, .35,.46,.66],
- [.36,.61,.87, .86,.94,1, .54,.68,.85, .68,.82,.97, .56,.69,.86],
- [.15,.17,.34, .66,.38,.41, .28,.19,.33, .39,.34,.48, .24,.28,.47],
- [.016,.036,.09, .11,.17,.28, .04,.067,.13, .08,.136,.23, .065,.112,.21]
+ [.24,.38,.58, .80,.69,.68, .36,.38,.50, .44,.52,.68, .305,.41,.64],
+ [.21,.33,.56, .74,.64,.65, .32,.34,.48, .42,.48,.64, .23,.34,.56],
+ [.31,.55,.82, .78,.88,.96, .46,.60,.78, .55,.70,.88, .32,.46,.72],
+ [.12,.14,.31, .60,.36,.41, .22,.17,.32, .30,.28,.44, .15,.19,.38],
+ [.013,.030,.082, .085,.14,.25, .030,.054,.115, .058,.105,.195, .038,.072,.168]
 ]
 function setSeason(cold){
   winter=cold
@@ -40,7 +40,7 @@ function setHour(index){
 function updateLight(){
   const c=lightSets[hour],az=c[0]*PI/180,el=c[1]*PI/180
   UB.set([sin(az)*cos(el),sin(el),-cos(az)*cos(el)],16)
-  UB[23]=[1,1,.67,1,1.1][hour]
+  UB[23]=[.78,.74,.50,.78,.86][hour]
   for(let k=0;k<8;k++)UB.set(c.slice(2+3*k,5+3*k),24+k*4)
   UB.set(c.slice(26),56)
   UB[61]=hour
@@ -48,18 +48,21 @@ function updateLight(){
   if(winter){
     const palette=snowLight[hour]
     for(let i=0;i<5;i++)UB.set(palette.slice(i*3,i*3+3),28+i*4)
-    for(let i=24;i<27;i++)UB[i]*=.64
-    UB[56]*=.72;UB[57]*=.55;UB[58]+=.019;UB[59]*=.38
+    UB[24]*=.72;UB[25]*=.74;UB[26]*=.86
+    UB[56]*=.72;UB[57]*=.52;UB[58]+=.016;UB[59]*=.38
   }
   if(ready)bakeLight()
 }
 function buffer(a,usage){
  let b=dev.createBuffer({size:a.byteLength,usage:usage|B.COPY_DST});dev.queue.writeBuffer(b,0,a);return b
 }
-function upload(m){return {v:buffer(m.v.subarray(0,m.n*4),B.VERTEX),i:buffer(m.i.subarray(0,m.k),B.INDEX),n:m.k}}
-function volume(data,w,h,d){
- let t=dev.createTexture({size:[w,h,d],dimension:d>1?'3d':'2d',format:'r8unorm',usage:T.TEXTURE_BINDING|T.COPY_DST})
- dev.queue.writeTexture({texture:t},data,{bytesPerRow:w,rowsPerImage:h},[w,h,d]);return t.createView()
+function upload(m){
+ return {v:buffer(m.v.subarray(0,m.n*4),B.VERTEX),u:m.u?buffer(m.u.subarray(0,m.n*5),B.VERTEX):null,i:buffer(m.i.subarray(0,m.k),B.INDEX),n:m.k}
+}
+function volume(data,w,h,d,format='r8unorm'){
+ let bpp=format==='rg8unorm'?2:1
+ let t=dev.createTexture({size:[w,h,d],dimension:d>1?'3d':'2d',format,usage:T.TEXTURE_BINDING|T.COPY_DST})
+ dev.queue.writeTexture({texture:t},data,{bytesPerRow:w*bpp,rowsPerImage:h},[w,h,d]);return t.createView()
 }
 function image(w,h,format=hdr,aa=1,fixed=false,extra=0){
  let t=dev.createTexture({size:[w,h],format,sampleCount:aa,usage:T.RENDER_ATTACHMENT|(aa>1&&format===hdr?0:T.TEXTURE_BINDING)|extra})
@@ -75,9 +78,13 @@ function compute(code,res,x,y,z=1){
  p.setPipeline(pipe);p.setBindGroup(0,group(pipe,...res));p.dispatchWorkgroups(x,y,z);p.end();dev.queue.submit([enc.finish()])
 }
 const instanceDesc={arrayStride:16,stepMode:'instance',attributes:[{format:'float32x4',offset:0,shaderLocation:2}]}
-const layouts=[{arrayStride:16,attributes:[{format:'float32x3',offset:0,shaderLocation:0},{format:'snorm8x4',offset:12,shaderLocation:1}]},instanceDesc]
+const vertDesc={arrayStride:16,attributes:[{format:'float32x3',offset:0,shaderLocation:0},{format:'snorm8x4',offset:12,shaderLocation:1}]}
+const layouts=[vertDesc,instanceDesc]
+const weaponLayouts=[vertDesc,{arrayStride:20,stepMode:'vertex',attributes:[
+ {format:'float32x2',offset:0,shaderLocation:2},{format:'float32x2',offset:8,shaderLocation:3},{format:'snorm8x4',offset:16,shaderLocation:4}
+]}]
 function pipeline(module,fs,format=hdr,vs='full',buffers=[],aa=1,testing=false,blend){
- let sh=vs==='shadowVS'
+ let sh=fs==='shadowFS'
  return dev.createRenderPipeline({layout:'auto',vertex:{module,entryPoint:vs,buffers},
  fragment:{module,entryPoint:fs,targets:format?[{format,blend}]:[]},
  multisample:{count:aa,alphaToCoverageEnabled:aa>1&&fs==='foliageFS'},
@@ -85,11 +92,13 @@ function pipeline(module,fs,format=hdr,vs='full',buffers=[],aa=1,testing=false,b
 }
 function pipelines(){
  const module=code=>dev.createShaderModule({code:'diagnostic(off, derivative_uniformity);\n'+code})
- let sc=module(scene.replace('PCF',String(LV!==2))),bl=module(blit)
+ let sc=module(scene.replaceAll('PCF',String(LV!==2))),bl=module(blit)
  let ra=module(rays.replace('DEPTH',AA>1?'texture_depth_multisampled_2d':'texture_depth_2d').replace('NSTEPS',RAYN).replace('STEPS',RAYN+'.'))
+ weaponPipe=pipeline(sc,'weaponFS',hdr,'weaponVS',weaponLayouts,AA,true)
  solidPipe=pipeline(sc,'fs',hdr,'vs',layouts,AA,true)
  scenePipe=pipeline(sc,'foliageFS',hdr,'vs',layouts,AA,true)
  shadowPipe=pipeline(sc,'shadowFS',null,'shadowVS',layouts,1,true)
+ weaponSunPipe=pipeline(sc,'shadowFS',null,'weaponShadowVS',layouts,1,true)
  skyPipe=pipeline(sc,'back',hdr,'full',[],AA,true)
  let wing=module(birds)
  birdPipe=pipeline(wing,'fs',hdr,'vs',[],AA,true)
@@ -121,7 +130,7 @@ function resize(){
  for(let k=1;k<=6;k++){
   let pipe=k===1?karisPipe:downPipe
   pyr.push(image(max(1,W>>k),max(1,H>>k)))
-  bloomPass.push(screen(pyr[k],pipe,group(pipe,null,border,pyr[k-1])))
+  bloomPass.push(screen(pyr[k],pipe,group(pipe,k===1?uni:null,border,pyr[k-1])))
  }
  for(let k=5;k>0;k--)bloomPass.push(screen(pyr[k],upPipe,group(upPipe,null,border,pyr[k+1]),true))
  postPass=screen(color,postPipe,group(postPipe,uni,border,null,null,null,z,b,color,pyr[1]))
@@ -144,15 +153,17 @@ function sortCells(){
 function drawCells(p,bake){
  for(let i=0;i<(bake?256:visible);i++){
     let c=cells[bake?i:ord[i]],d=bake?0:ranges[i],lod=d>729?2:d>225?1:0
-    if(!winter&&c.t)mesh(p,grass[lod],c.t,c.start)
-    if(!winter&&c.s)mesh(p,stalks[lod],c.s,c.start+c.t)
+    if(!bake&&!winter&&c.t)mesh(p,grass[lod],c.t,c.start)
+    if(!bake&&!winter&&c.s)mesh(p,stalks[lod],c.s,c.start+c.t)
     if(c.b)mesh(p,rocks[d>300?1:0],c.b,c.start+c.t+c.s)
  }
 }
 function landscape(enc){
  let p=enc.beginRenderPass(mainPass)
+ p.setPipeline(weaponPipe);p.setBindGroup(0,weaponBG);p.setVertexBuffer(1,works.u)
+ mesh(p,works)
  p.setPipeline(solidPipe);p.setBindGroup(0,solidBG);p.setVertexBuffer(1,instances)
-  mesh(p,works);mesh(p,terrain);mesh(p,hills)
+  mesh(p,terrain);mesh(p,hills)
  p.setPipeline(scenePipe);p.setBindGroup(0,sceneBG);drawCells(p,false)
  p.setPipeline(skyPipe);p.setBindGroup(0,skyBG);p.draw(3)
   if(hour!==4){p.setPipeline(birdPipe);p.setBindGroup(0,birdBG);p.draw(6,5)}
@@ -191,6 +202,26 @@ function render(){
  if(slot){slot.free=false;slot.b.mapAsync(GPUMapMode.READ).then(slot.done)}
  frameId++
 }
+function bakeForgeMaps(){
+ const size=512,levels=10
+ const t=dev.createTexture({size:[size,size,4],format:'rgba8unorm',mipLevelCount:levels,usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
+ compute(forgeGen,[t.createView({dimension:'2d-array',baseMipLevel:0,mipLevelCount:1})],size/8,size/8,4)
+ const mipPipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:forgeMip}),entryPoint:'cs'}})
+ const enc=dev.createCommandEncoder()
+ for(let layer=0;layer<4;layer++){
+  for(let m=1,w=size>>1;m<levels;m++,w=max(1,w>>1)){
+   const p=enc.beginComputePass()
+   p.setPipeline(mipPipe)
+   p.setBindGroup(0,group(mipPipe,
+    t.createView({dimension:'2d',baseArrayLayer:layer,arrayLayerCount:1,baseMipLevel:m-1,mipLevelCount:1}),
+    t.createView({dimension:'2d',baseArrayLayer:layer,arrayLayerCount:1,baseMipLevel:m,mipLevelCount:1})))
+   p.dispatchWorkgroups(max(1,Math.ceil(w/8)),max(1,Math.ceil(w/8)),1)
+   p.end()
+  }
+ }
+ dev.queue.submit([enc.finish()])
+ return t.createView({dimension:'2d-array'})
+}
 async function bake(){
  let b=dev.createBuffer({size:N*4,usage:B.STORAGE|B.COPY_SRC}),g=dev.createBuffer({size:N*4,usage:B.MAP_READ|B.COPY_DST})
  let shape=buffer(new Float32Array(spine),B.STORAGE)
@@ -200,7 +231,9 @@ async function bake(){
  makeWorld(new Float32Array(g.getMappedRange()));g.unmap();g.destroy()
  tex=image(1024,1024,'rgba8unorm',1,true,T.STORAGE_BINDING)
  compute(detail,[tex],128,128)
- shadow=image(SHADOW,SHADOW,'depth16unorm',1,true)
+ forgeTex=bakeForgeMaps()
+ weaponShadow=image(SHADOW,SHADOW,'depth16unorm',1,true)
+ shadow=image(SHADOW_WIDE,SHADOW_WIDE,'depth16unorm',1,true)
  dev.queue.writeBuffer(uni,0,UB)
  let gas=dev.createTexture({size:[128,128,128],dimension:'3d',format:'rgba8unorm',usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
  vapourMap=gas.createView()
@@ -209,9 +242,11 @@ async function bake(){
  let cloudPipe=pipeline(dev.createShaderModule({code:atmosphere}),'clouds')
  cloudPass=screen(sky,cloudPipe,group(cloudPipe,uni,samp,vapourMap))
  sunPass=pass(null,shadow);sunBG=group(shadowPipe,uni)
+ weaponSunPass=pass(null,weaponShadow);weaponSunBG=group(weaponSunPipe,uni)
  bakeLight()
- solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,contacts)
- sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,contacts)
+ weaponBG=group(weaponPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,forgeTex)
+ solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow)
+ sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
  birdBG=group(birdPipe,uni);seedBG=group(seedPipe,uni)
 }
@@ -219,14 +254,15 @@ function bakeLight(){
  dev.queue.writeBuffer(uni,0,UB)
  let enc=dev.createCommandEncoder()
  blitPass(enc,cloudPass)
- let p=enc.beginRenderPass(sunPass)
- p.setPipeline(shadowPipe);p.setBindGroup(0,sunBG)
+ for(let [sp,pipe,bg] of [[weaponSunPass,weaponSunPipe,weaponSunBG],[sunPass,shadowPipe,sunBG]]){
+  let p=enc.beginRenderPass(sp)
+  p.setPipeline(pipe);p.setBindGroup(0,bg)
   p.setVertexBuffer(1,instances)
-  // Snow uses a soft horizon from the slope. Only props cast sharp shadows.
-  if(!winter)mesh(p,terrain)
+  mesh(p,terrain)
   mesh(p,works)
   if(!LV)drawCells(p,true)
   p.end()
+ }
  dev.queue.submit([enc.finish()])
 }
 function aim(x,y,z,a,b,c){

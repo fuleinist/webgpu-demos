@@ -18,7 +18,7 @@ for(let k=0;k<mesh.n;k++){
  }
  if(Math.hypot(x,z)<.38)top=Math.max(top,y)
 }
-assert(faces>100&&bottom<0&&Math.abs(radius-.35)<.001&&Math.abs(top-2.85)<.001,'Dragon Slayer dimensions')
+assert(faces>100&&bottom<0&&Math.abs(radius-.35)<.001&&Math.abs(top-2.888)<.001,'Dragon Slayer dimensions')
 const b=await chromium.launch({args:['--enable-unsafe-webgpu','--ignore-gpu-blocklist','--enable-features=Vulkan,UseSkiaRenderer,WebGPUDeveloperFeatures']})
 const p=await b.newPage({viewport:{width:1280,height:720}})
 let errs=0,external=0

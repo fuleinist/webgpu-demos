@@ -36,26 +36,33 @@ Use the same 40.61° vertical field of view at each landscape pose. The painting
 
 ## The Dragon Slayer
 
-The iron slab rises about 2.85 m above the ground, including the grip. Its maximum width is 0.70 m.
-Cut notches into both bevels. Shape a chisel point near the ground and an angular shoulder below the collar.
-Use a dark central ridge, pitted iron faces, worn edges, a wrapped grip and a flared pommel.
+The iron slab rises about 2.89 m above the ground, including the grip. Its maximum width is 0.70 m.
+The shape follows the Wushimowan Studio 1/2 scale replica.
+Cut notches into the slab at 0.84 m, 1.20 m, 1.335 m, 1.52 m, 2.03 m and the top corners.
+The honed bevel takes the outer 12% of each half-width. The broad flat stays dark forged iron.
+Shape a chisel point near the ground and a flat shoulder under the collar.
+A chunky D-flange collar holds a bored eyelet with a bronze ring, two rivets and a side D-ring loop.
+A pale leather strip winds in a 5.2-turn diagonal spiral over the grip core. A hex block pommel with a chamfered cap tops the grip.
+A tied leather band at the grip base feeds two pale tails. IDs 18 and 19 mark the wrap and the tails.
+The tails carry a sway weight in `info.x`. The weapon vertex shader pushes them along the wind vector (.82, .05, .57) with three harmonics.
 Pose 3 frames the sword field. Pose 4 shows the iron close to the camera.
+Surface maps cover grind scratches, hammer dimples, pitting, leather seams, edge wear and blood-rust smears.
 
 ## Light
 
 Azimuth starts at −Z and increases toward +X. Elevation starts at the horizon. The table gives linear RGB before tone mapping.
 The last two values control bloom and shafts. Night uses the moon as the directional light.
 
-| Hour | Azimuth / elevation | Key | Zenith | Horizon | Cloud | Fog | Ambient | Grass | Steel | Bloom / shafts |
+| Hour | Azimuth / elevation | Key | Zenith | Horizon | Cloud | Fog | Ambient | Grass | Steel | Bloom / shafts / extinction / gap |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Golden hour | −3° / 18° | 1.85,.78,.32 | .19,.092,.23 | .59,.32,.31 | .18,.075,.14 | .26,.19,.27 | .029,.064,.122 | .46,.48,.16 | .48,.60,.82 | .065 / 1 |
-| Dawn | 36° / 9° | 1.32,.66,.52 | .079,.16,.33 | .74,.42,.32 | .24,.16,.26 | .32,.28,.39 | .074,.10,.16 | .32,.52,.27 | .56,.66,.79 | .082 / .8 |
-| Noon | 65° / 62° | 1.42,1.32,1.08 | .05,.22,.5 | .52,.76,.96 | .42,.55,.72 | .36,.52,.69 | .16,.22,.29 | .28,.48,.105 | .69,.74,.77 | .028 / .28 |
-| Dusk | −32° / 7° | 1.55,.28,.14 | .055,.032,.14 | .54,.135,.135 | .11,.035,.105 | .17,.081,.17 | .057,.038,.10 | .49,.27,.14 | .69,.45,.66 | .092 / .63 |
-| Night | 17° / 12° | .16,.28,.56 | .004,.008,.028 | .027,.052,.102 | .012,.018,.055 | .021,.05,.102 | .014,.027,.057 | .21,.37,.45 | .41,.63,.96 | .053 / .36 |
+| Golden hour | −3° / 21.5° | 2.02,.72,.34 | .155,.132,.335 | .46,.34,.43 | .136,.112,.242 | .20,.165,.275 | .048,.124,.234 | .44,.44,.14 | .54,.62,.78 | .058 / .88 / .0065 / 1 |
+| Dawn | 36° / 9° | 1.82,.92,.64 | .085,.165,.34 | .74,.44,.36 | .23,.16,.27 | .29,.26,.38 | .084,.118,.215 | .32,.50,.24 | .58,.66,.78 | .072 / .74 / .014 / .64 |
+| Noon | 65° / 62° | 1.88,1.72,1.38 | .046,.21,.50 | .48,.72,.94 | .38,.52,.70 | .30,.46,.64 | .105,.165,.245 | .24,.45,.11 | .70,.74,.78 | .022 / .20 / .0045 / 0 |
+| Dusk | −32° / 7° | 2.15,.44,.22 | .055,.034,.145 | .56,.155,.16 | .11,.040,.115 | .17,.088,.18 | .068,.054,.142 | .48,.26,.14 | .69,.48,.66 | .088 / .60 / .011 / .81 |
+| Night | 17° / 12° | .16,.30,.64 | .0035,.0075,.028 | .024,.052,.106 | .010,.018,.054 | .018,.046,.100 | .022,.042,.084 | .16,.26,.42 | .46,.64,.92 | .046 / .30 / .008 / .2 |
 
-The extinction coefficients in table order are 0.008, 0.017, 0.005, 0.012 and 0.009 per metre.
-The exposure multipliers are 1, 1, 0.67, 1 and 1.1.
+The post pass scales linear HDR colour by 0.68 in Summer and 0.585 in Winter before tone mapping.
+The four region means of the final Golden hour Summer pose 1 sit below the painting by design.
 The light through the clouds varies with a mask on the XZ plane.
 The mask weights are 1, 0.64, 0, 0.81 and 0.2.
 
@@ -73,8 +80,8 @@ Keep the direction and hue of each key. Soften the disc and widen the shadow fil
 Replace airborne seeds with wind-driven snow. Increase fog and reduce direct light.
 
 The Winter palette uses linear RGB. The snow albedo starts at .88, .94, .99.
-Scale the key by .64, bloom by .72, shafts by .55 and the cloud mask weight by .38.
-Add .019 per metre to extinction. Keep the Summer exposure.
+Scale the key by .74, .72 and .86 per channel. Scale bloom by .72, shafts by .52 and the cloud mask weight by .38.
+Add .016 per metre to extinction. Apply the Winter exposure multiplier .86 in the post pass.
 The shadow filter uses nine comparison samples for objects. Snow displacement ranges from .023 to .267 m.
 Winter uses the local slope to soften the transition between sunlight and shade.
 A 2048 × 2048 map darkens snow near the bases of weapons and exposed rocks.
@@ -82,11 +89,11 @@ High and Medium draw 22,000 flakes. Low draws 7,200.
 
 | Hour | Zenith | Horizon | Cloud | Fog | Ambient |
 | --- | --- | --- | --- | --- | --- |
-| Golden hour | .29,.43,.63 | .86,.73,.69 | .43,.42,.52 | .57,.63,.74 | .39,.52,.71 |
-| Dawn | .26,.38,.61 | .79,.69,.67 | .39,.39,.51 | .55,.59,.72 | .35,.46,.66 |
-| Noon | .36,.61,.87 | .86,.94,1 | .54,.68,.85 | .68,.82,.97 | .56,.69,.86 |
-| Dusk | .15,.17,.34 | .66,.38,.41 | .28,.19,.33 | .39,.34,.48 | .24,.28,.47 |
-| Night | .016,.036,.09 | .11,.17,.28 | .04,.067,.13 | .08,.136,.23 | .065,.112,.21 |
+| Golden hour | .24,.38,.58 | .80,.69,.68 | .36,.38,.50 | .44,.52,.68 | .305,.41,.64 |
+| Dawn | .21,.33,.56 | .74,.64,.65 | .32,.34,.48 | .42,.48,.64 | .23,.34,.56 |
+| Noon | .31,.55,.82 | .78,.88,.96 | .46,.60,.78 | .55,.70,.88 | .32,.46,.72 |
+| Dusk | .12,.14,.31 | .60,.36,.41 | .22,.17,.32 | .30,.28,.44 | .15,.19,.38 |
+| Night | .013,.030,.082 | .085,.14,.25 | .030,.054,.115 | .058,.105,.195 | .038,.072,.168 |
 
 ## Cameras
 
