@@ -42,7 +42,7 @@ Use the same 40.61° vertical field of view in landscape. The sources give no le
 | Tree to near wall arc in XZ | 180 | — | — | — | — |
 | Start of mountains from town centre | 700 | 700 | 700 | 700 | 700 |
 | Half-width of valley | 1400 | 1400 | 1400 | 1400 | 1400 |
-| Height of central streets | 84 | 36 | 36 | 36 | 36 |
+| Height of central streets | 44 | 34 | 34 | 34 | 34 |
 | Tree height | 18 | 20 | 20 | 26 | 42 |
 | Valley town look | Intact tile roofs | Intact tile roofs | 5–7 storey stone houses | Broken towers and fires | Collapsed mossy ruins |
 
@@ -53,18 +53,19 @@ In `ch1` the wall panels overlap at each buttress. A lintel, two towers and a pa
 The approach bends east outside the hill mesh.
 
 The city generator uses a 79 × 79 grid with 12 m spacing and seed `306`. Offset the rows and columns to bend the streets.
-Reserve every sixth column and every seventh row for avenues. Raise the streets toward the centre so the skyline clears the parapet.
+Reserve every sixth column and every seventh row for avenues. Raise the streets gently toward the centre so the inner roofs clear the parapet in `ch1`.
+In `ch139`, all blocks keep pitched warm terracotta roofs across the full valley.
 In `extra1`, stone blocks rise 15 to 21.5 m with pitched roofs, cornices, chimneys and occasional spires inside 260 m.
-In `extra2`, dark concrete blocks rise 10 to 46 m with lean and tilted roof slabs inside 260 m.
-In `extra3`, collapsed mossy blocks sit 1.4 to 10.9 m high with lean and broken slabs inside 260 m.
+In `extra2`, dark concrete blocks rise 12 to 54 m with lean and tilted roof slabs inside 260 m.
+In `extra3`, collapsed mossy blocks sit 1.1 to 13.6 m high with lean and broken slabs inside 260 m.
 
-| Chapter | Town buildings | Centroid XZ | Distance from (0, −700) | City vertices | City triangles |
+| Chapter | Town buildings | Centroid XZ | Distance from (0, −700) | Town vertices | Town triangles |
 |---|---|---|---|---|---|
 | ch1 | 3083 | (−0.12, −699.36) | 0.65 m | 119301 | 65256 |
-| ch139 | 3227 | (1.70, −701.38) | 2.19 m | 123435 | 67746 |
+| ch139 | 3227 | (1.70, −701.38) | 2.19 m | 154459 | 81042 |
 | extra1 | 3195 | (−1.00, −699.77) | 1.03 m | 198967 | 105522 |
 | extra2 | 3195 | (−1.00, −699.77) | 1.02 m | 104697 | 59316 |
-| extra3 | 3195 | (−1.02, −699.78) | 1.04 m | 99897 | 56916 |
+| extra3 | 3195 | (−1.02, −699.78) | 1.05 m | 99897 | 56916 |
 
 The full scatter starts with 102000 grass samples, 26000 flower samples and 1020 stones.
 Reject flowers beyond 45 m. Keep about one flower in eight for the late sun.
@@ -83,11 +84,11 @@ Lower fog density in `extra1`, `extra2` and `extra3` so the aligned valley town 
 
 | Chapter | Azimuth / elevation | Key | Zenith | Horizon | Cloud | Fog | Ambient | Grass | Tint | Bloom / shafts / fog density / cloud gap / exposure |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ch1 | -93/25 | 1.65/1.47/1.12 | 0.028/0.36/0.72 | 0.32/0.73/1.03 | 0.94/1.26/1.38 | 0.16/0.37/0.58 | 0.28/0.47/0.64 | 0.12/0.25/0.055 | 0.84/1/1.14 | 0.055/0.63/0.00125/0/0.28 |
-| ch139 | 22/19 | 2.45/1.97/1.14 | 0.05/0.084/0.114 | 0.38/0.55/0.61 | 0.26/0.31/0.35 | 0.42/0.48/0.4 | 0.29/0.36/0.32 | 0.125/0.23/0.078 | 1.05/1.03/0.85 | 0.067/2/0.00095/0.15/0.34 |
-| extra1 | 65/44 | 2.1/1.62/1.03 | 0.58/0.58/0.53 | 1.1/0.95/0.71 | 1.25/1.08/0.77 | 0.86/0.69/0.47 | 0.73/0.65/0.51 | 0.39/0.36/0.18 | 1.08/0.96/0.79 | 0.045/0.55/0.0014/0.08/1.04 |
-| extra2 | -24/38 | 0.38/0.48/0.82 | 0.013/0.019/0.047 | 0.23/0.089/0.058 | 0.087/0.091/0.15 | 0.25/0.109/0.078 | 0.27/0.27/0.39 | 0.19/0.19/0.17 | 1.09/0.94/0.96 | 0.14/1/0.0016/0/0.35 |
-| extra3 | 14/56 | 1.33/1.46/1.39 | 0.87/1/1.05 | 1.6/1.8/1.72 | 2/2/1.94 | 1.06/1.22/1.2 | 0.85/1/0.97 | 0.29/0.39/0.26 | 0.93/1/0.96 | 0.034/0.41/0.0011/0/1.35 |
+| ch1 | -93/25 | 1.82/1.62/1.25 | 0.058/0.45/0.85 | 0.42/0.82/1.08 | 1.05/1.32/1.42 | 0.22/0.44/0.66 | 0.32/0.52/0.68 | 0.11/0.24/0.055 | 0.88/1.01/1.12 | 0.05/0.58/0.00115/0/0.285 |
+| ch139 | 22/19 | 2.55/2.08/1.22 | 0.04/0.075/0.095 | 0.36/0.50/0.52 | 0.17/0.21/0.22 | 0.38/0.44/0.35 | 0.28/0.35/0.30 | 0.125/0.23/0.078 | 1.02/1.02/0.88 | 0.062/2.8/0.00095/0.16/0.44 |
+| extra1 | 65/44 | 2.05/1.82/1.42 | 0.56/0.62/0.70 | 0.96/0.96/0.93 | 1.15/1.14/1.12 | 0.74/0.75/0.74 | 0.64/0.66/0.68 | 0.17/0.25/0.12 | 1.0/1.0/0.98 | 0.042/0.45/0.00105/0.06/1.08 |
+| extra2 | -24/38 | 0.42/0.52/0.88 | 0.012/0.020/0.052 | 0.18/0.075/0.055 | 0.065/0.072/0.11 | 0.16/0.085/0.078 | 0.26/0.27/0.38 | 0.18/0.18/0.16 | 1.06/0.96/0.98 | 0.11/0.85/0.0014/0/0.38 |
+| extra3 | 14/56 | 1.28/1.38/1.34 | 0.72/0.78/0.80 | 1.25/1.30/1.28 | 1.55/1.58/1.56 | 0.78/0.82/0.80 | 0.62/0.68/0.66 | 0.17/0.26/0.14 | 0.96/0.98/0.97 | 0.030/0.38/0.0011/0/1.08 |
 
 Use a 1024 × 1024 detail map. The close shadow map covers 84 m around `(0, 29, 0)`.
 The wide shadow map covers 1440 m around `(0, 40, -610)` in all five chapters.
@@ -102,7 +103,7 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
-| 1 | Wall Meadow | 15, 62, 72 | 14, 45.5, 0 |
+| 1 | Wall Meadow | 11, 25.0, 27 | 2, 27.8, -6 |
 | 2 | Flower Slope | 18, 26.5, 24 | -1, 26.5, -2 |
 | 3 | Outer Gate | 32, 38, -105 | 12, 32, -195 |
 | 4 | Wall Walk | 145, 82, -155 | -20, 48, -320 |
@@ -113,7 +114,7 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
-| 1 | Late Sun | 15, 62, 72 | 14, 45.5, 0 |
+| 1 | Late Sun | 8.8, 30.8, 29 | 2.5, 27.5, -140 |
 | 2 | Trunk Valley | 6, 29.5, 14.5 | 0, 26, -10 |
 | 3 | Town Crest | -4, 56, -195 | 0, 32, -680 |
 | 4 | Market Roofs | 95, 72, -320 | -30, 36, -720 |

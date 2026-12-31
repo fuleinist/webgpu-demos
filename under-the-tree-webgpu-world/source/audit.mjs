@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {PNG} from 'pngjs'
 import {readFileSync as read,writeFileSync as write} from 'node:fs'
 import {gzipSync} from 'node:zlib'
+import {checkTerrainParity} from './terrain.mjs'
+checkTerrainParity(process.cwd())
 for(let f of ['index','dev','readable']){
  const h=read(f+'.html')
  assert.match(h.toString(),/id="chapter"/)

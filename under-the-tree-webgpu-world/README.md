@@ -65,6 +65,7 @@ npm run build
 
 The build writes the production page, a readable copy and a development page.
 Press **B** in the development page to measure the tour at a fixed resolution.
+Run `node source/terrain.mjs` to check terrain parity across all five chapters.
 
 See the [world specification](WorldSpec.md) for the aligned layout, camera coordinates and light values.
 The [verification report](VERIFY_REPORT.md) lists the commands, results and limits.
