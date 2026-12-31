@@ -2,10 +2,10 @@ const VIEWS=[
  [
   ['Wall Meadow',14.5,21.6,29.5,1.0,27.0,-8],
   ['Flower Slope',18,26.5,24,-1,26.5,-2],
-  ['Outer Gate',32,38,-105,12,32,-195],
-  ['Wall Walk',145,82,-155,-20,48,-320],
+  ['Outer Gate',28,32,-62,32,14,-181],
+  ['Wall Walk',130,68,-115,-22,18,-184],
   ['Valley Aerial',165,180,115,0,35,-480],
-  ['Hill Crest',72,62,48,4,34,-40]
+  ['Canal Arches',-110,54,-62,-84.7,5,-187]
  ],
  [
   ['Late Sun',8.8,30.8,29,2.5,27.5,-140],
@@ -285,31 +285,147 @@ function redwood(D){
  return m
 }
 function wall(){
- const at=(a,y,r=520)=>[sin(a)*r,y,cos(a)*r+townZ]
- let m=new Mesh(11),N=192
+ const N=192,R=520,dA=tau/N,aGate=2*dA,aCanal=-5*dA
+ const at=(a,y,r=R)=>[sin(a)*r,y,cos(a)*r+townZ]
+ // Local frame helpers aligned to any angle along the ring wall (s=tangent, y=up, dr=outward from R).
+ const frame=(ang)=>{
+  const sx=sin(ang),cz=cos(ang),tx=cz,tz=-sx
+  const pt=(s,y,dr=0)=>[sx*(R+dr)+tx*s,y,cz*(R+dr)+tz*s+townZ]
+  const box=(s,y,dr,w,h,d,id)=>m.sweep(pt(s-w*.5,y,dr),pt(s+w*.5,y,dr),d,h,id)
+  return {sx,cz,tx,tz,pt,box}
+ }
+ let m=new Mesh(11)
  for(let j=0;j<N;j++){
-  let a=j*tau/N,b=(j+1)*tau/N
-
-  let gate=j===1||j===2
-  m.sweep(at(a-.002,gate?34:24),at(b+.002,gate?34:24),5,gate?30:50)
+  let a=j*dA,b=(j+1)*dA
+  let isGate=j===1||j===2,isCanal=j===186||j===187
+  if(!isGate&&!isCanal)m.sweep(at(a-.002,24),at(b+.002,24),5,50)
   m.sweep(at(a-.002,49),at(b+.002,49),5.6,2,12)
-  if(j!==2)m.sweep(at(a,24,516),at(a,24,524),2.15,50,12)
+  if(j!==2&&j!==187)m.sweep(at(a,24,R-4),at(a,24,R+4),2.15,50,12)
   for(let k=0;k<3;k++)m.sweep(at(mix(a,b,(k+.5)/3),50.4),at(mix(a,b,(k+.5)/3),51.1),2.1,1.3,12)
  }
- for(let j of [1,3]){
-  let a=j*tau/N
-  m.sweep(at(a,0),at(a,54),12,14,12);m.sweep(at(a,53),at(a,55),14,16,11)
- }
- // Recessed gate header lintel beam and upper iron portcullis teeth spanning the outer gate.
+ // Smaller rectangular gate (9 m wide x 15 m tall) with continuous wall above, recessed frame and guardhouse.
  {
-  let gA=1.3*tau/N,gB=2.7*tau/N
-  m.sweep(at(gA,18.9,521.4),at(gB,18.9,521.4),3.6,1.3,12)
-  m.sweep(at(gA,18.1,520.2),at(gB,18.1,520.2),1.2,.9,17)
-  for(let k=0;k<11;k++){
-   let ga=mix(gA,gB,(k+.5)/11)
-   m.sweep(at(ga,19.1,520.1),at(ga,15.6,520.1),.34,.34,17)
+  const g=frame(aGate),dG=4.5/R
+  const aL=1*dA-.002,aR=3*dA+.002
+  m.sweep(at(aL,24),at(aGate-dG,24),5,50)
+  m.sweep(at(aGate+dG,24),at(aR,24),5,50)
+  m.sweep(at(aGate-dG-.001,32),at(aGate+dG+.001,32),5,34)
+  // Flanking wall pilasters framing the central gate bay up to the parapet.
+  for(let s of [-6.2,6.2]){
+   g.box(s,24,0,2.2,50,6.8,12)
+   g.box(s,50.8,0,2.6,1.2,7.4,12)
   }
-  for(let y of [16.6,17.8])m.sweep(at(gA,y,520.1),at(gB,y,520.1),.24,.24,17)
+  // Recessed gate jambs, heavy stone lintel, dark recess, soffit and iron portcullis bars.
+  for(let s of [-5.1,5.1])g.box(s,7.6,2.8,1.2,17.2,1.6,12)
+  g.box(0,15.8,2.9,11.6,1.6,2.6,12)
+  g.box(0,7.0,.4,9.0,16.0,1.2,29)
+  g.box(0,14.85,1.6,9.2,.35,2.6,29)
+  for(let s of [-4.45,4.45])g.box(s,7.0,1.5,.25,16.0,2.4,29)
+  g.box(0,14.2,2.1,9.0,.45,.45,17)
+  for(let k=0;k<7;k++)g.box(mix(-3.9,3.9,k/6),13.35,2.1,.24,2.7,.24,17)
+  g.box(0,12.6,2.1,9.0,.2,.2,17)
+  // Guardhouse sitting directly above the gate (7.4 m wide x 3.6 m tall) with shallow roof and two slit windows.
+  g.box(0,16.55,3.4,7.9,.5,3.6,12)
+  for(let s of [-2.9,0,2.9])g.box(s,16.1,3.2,.45,.65,1.8,12)
+  g.box(0,18.4,3.3,7.4,3.6,3.2,12)
+  g.box(0,19.95,4.94,7.6,.22,.22,12)
+  // Shallow pitched roof over the guardhouse.
+  const rw=4.15,rd=2.05,ry=20.2,rh=1.3
+  for(let side of [-1,1]){
+   let k=m.n
+   for(let u of [-1,1]){
+    m.add(...g.pt(u*rw,ry,3.3+side*rd),g.sx*side*rh,rd,g.cz*side*rh,14)
+    m.add(...g.pt(u*rw,ry+rh,3.3),g.sx*side*rh,rd,g.cz*side*rh,14)
+   }
+   m.quad(k,k+1,k+3,k+2)
+   k=m.n
+   for(let u of [-1,1])m.add(...g.pt(side*rw,ry,3.3+u*rd),g.tx*side,0,g.tz*side,12)
+   m.tri(k,k+1,m.add(...g.pt(side*rw,ry+rh,3.3),g.tx*side,0,g.tz*side,12))
+  }
+  for(let s of [-1.85,1.85]){
+   g.box(s,18.45,4.93,.40,1.75,.16,29)
+   g.box(s,17.52,5.02,.70,.18,.26,12)
+  }
+ }
+ // Twin semicircular canal arches (r=5.5 m, crown y=10.0 m, pier=4.0 m) replacing wall segments 186 and 187.
+ {
+  const c=frame(aCanal),segSpan=R*dA,ar=5.5,spring=4.5,halfPier=2.0,outer=halfPier+ar*2
+  // Solid outer cheek walls and central pier extending down past the water bed (-1.5 m) to parapet (49 m).
+  c.box(-(segSpan+outer)*.5,23.75,0,segSpan-outer,50.5,5.0,11)
+  c.box((segSpan+outer)*.5,23.75,0,segSpan-outer,50.5,5.0,11)
+  c.box(0,23.75,0,halfPier*2,50.5,5.0,11)
+  c.box(0,23.75,0,2.2,50.5,8.0,12)
+  // Smooth semicircular spandrels, dark barrel vaults, jambs and stone voussoir rings.
+  const S=16
+  for(let sc of [-(halfPier+ar),halfPier+ar]){
+   for(let side of [-1,1]){
+    const xJamb=sc+side*ar
+    c.box(xJamb,1.5,0,.35,6.0,5.2,29)
+    // Outer stone jamb face column up to springline.
+    c.box(xJamb+side*.4,1.5,2.7,.85,6.0,.75,12)
+   }
+   // Lower dark shadow rectangle inside the arch below springline.
+   c.box(sc,2.0,-2.2,ar*2-.1,5.1,.25,29)
+   for(let k=0;k<S;k++){
+    const t0=PI*k/S,t1=PI*(k+1)/S
+    const x0=sc+ar*cos(t0),y0=spring+ar*sin(t0)
+    const x1=sc+ar*cos(t1),y1=spring+ar*sin(t1)
+    // Outer wall spandrel face.
+    let n=m.n
+    m.add(...c.pt(x0,y0,2.5),c.sx,0,c.cz,11)
+    m.add(...c.pt(x1,y1,2.5),c.sx,0,c.cz,11)
+    m.add(...c.pt(x1,49,2.5),c.sx,0,c.cz,11)
+    m.add(...c.pt(x0,49,2.5),c.sx,0,c.cz,11)
+    m.quad(n,n+1,n+2,n+3)
+    // Inner wall spandrel face.
+    n=m.n
+    m.add(...c.pt(x1,y1,-2.5),-c.sx,0,-c.cz,11)
+    m.add(...c.pt(x0,y0,-2.5),-c.sx,0,-c.cz,11)
+    m.add(...c.pt(x0,49,-2.5),-c.sx,0,-c.cz,11)
+    m.add(...c.pt(x1,49,-2.5),-c.sx,0,-c.cz,11)
+    m.quad(n,n+1,n+2,n+3)
+    // Dark recessed barrel vault intrados spanning the 5 m wall thickness.
+    const tm=(t0+t1)*.5,nx=-cos(tm)*c.tx,ny=-sin(tm),nz=-cos(tm)*c.tz
+    n=m.n
+    m.add(...c.pt(x0,y0,2.5),nx,ny,nz,29)
+    m.add(...c.pt(x1,y1,2.5),nx,ny,nz,29)
+    m.add(...c.pt(x1,y1,-2.5),nx,ny,nz,29)
+    m.add(...c.pt(x0,y0,-2.5),nx,ny,nz,29)
+    m.quad(n,n+1,n+2,n+3)
+    // Dark shadow backplate inside the arch tunnel (just above water) so the mouth reads as a deep opening.
+    n=m.n
+    m.add(...c.pt(sc,-0.55,-2.2),c.sx,0,c.cz,29)
+    m.add(...c.pt(x0,y0,-2.2),c.sx,0,c.cz,29)
+    m.add(...c.pt(x1,y1,-2.2),c.sx,0,c.cz,29)
+    m.tri(n,n+1,n+2)
+    // Projecting stone voussoir ring on the outer wall face.
+    const or=ar+.95
+    const ox0=sc+or*cos(t0),oy0=spring+or*sin(t0)
+    const ox1=sc+or*cos(t1),oy1=spring+or*sin(t1)
+    n=m.n
+    m.add(...c.pt(x0,y0,3.1),c.sx,0,c.cz,12)
+    m.add(...c.pt(x1,y1,3.1),c.sx,0,c.cz,12)
+    m.add(...c.pt(ox1,oy1,3.1),c.sx,0,c.cz,12)
+    m.add(...c.pt(ox0,oy0,3.1),c.sx,0,c.cz,12)
+    m.quad(n,n+1,n+2,n+3)
+    n=m.n
+    m.add(...c.pt(ox0,oy0,2.5),cos(tm)*c.tx,sin(tm),cos(tm)*c.tz,12)
+    m.add(...c.pt(ox1,oy1,2.5),cos(tm)*c.tx,sin(tm),cos(tm)*c.tz,12)
+    m.add(...c.pt(ox1,oy1,3.1),cos(tm)*c.tx,sin(tm),cos(tm)*c.tz,12)
+    m.add(...c.pt(ox0,oy0,3.1),cos(tm)*c.tx,sin(tm),cos(tm)*c.tz,12)
+    m.quad(n,n+1,n+2,n+3)
+    n=m.n
+    m.add(...c.pt(x0,y0,2.5),nx,ny,nz,12)
+    m.add(...c.pt(x1,y1,2.5),nx,ny,nz,12)
+    m.add(...c.pt(x1,y1,3.1),nx,ny,nz,12)
+    m.add(...c.pt(x0,y0,3.1),nx,ny,nz,12)
+    m.quad(n,n+1,n+2,n+3)
+   }
+  }
+  // Low stone training walls flanking the canal mouth outside the cheeks.
+  for(let side of [-1,1]){
+   c.box(side*(outer+.55),.25,8.0,.95,3.0,12.5,12)
+  }
  }
  return upload(m)
 }
@@ -656,9 +772,154 @@ function ruins(m,D){
   }
  }
 }
+// Rotate vertices and packed normals written since startV around (cx, cz).
+function rotMeshY(m,startV,cx,cz,yaw){
+ if(!yaw)return
+ const cy=cos(yaw),sy=sin(yaw)
+ for(let v=startV;v<m.n;v++){
+  let o=v*4,dx=m.v[o]-cx,dz=m.v[o+2]-cz
+  m.v[o]=cx+dx*cy-dz*sy;m.v[o+2]=cz+dx*sy+dz*cy
+  let jo=o*4+12,nx=m.b[jo],nz=m.b[jo+2]
+  m.b[jo]=Math.round(nx*cy-nz*sy);m.b[jo+2]=Math.round(nx*sy+nz*cy)
+ }
+}
+// Exact copy of the foothills height function so ch1 props sit flush without editing foothills().
+function fhLevel(x,z){
+ return -.09+clamp((max(abs(x),abs(z))-81)/32)*clamp((380-hypot(x,z))/100)*
+  clamp((hypot(x,z-townZ)-521)/28)*(1+10*noise(x*.023,7,z*.018)**2+3*noise(x*.047,4,z*.042))
+}
+function house(m,x,y,z,w,d,wallH,roofH,yaw){
+ const sv=m.n,base=min(-1.5,y-2.5)
+ m.sweep([x,base,z],[x,y+wallH,z],d,w,13)
+ roof(m,x,y+wallH,z,w*.54,d*.54,roofH)
+ // Stone chimney rising cleanly above the roof slope with a small cap.
+ const chx=x+w*.22,chz=z-d*.18,chy=y+wallH+roofH+1.25
+ m.sweep([chx,y+wallH,chz],[chx,chy,chz],.78,.78,12)
+ m.sweep([chx,chy,chz],[chx,chy+.22,chz],1.02,1.02,12)
+ rotMeshY(m,sv,x,z,yaw)
+}
+function windmill(m,x,y,z,yaw,totalH,sailPhase){
+ const sv=m.n,base=min(-1.8,y-2.6),plinthH=2.4,galleryY=y+3.5
+ const towerH=totalH-2.7,hubY=y+towerH+.15,K=8
+ const octRing=(y0,y1,r0,r1,id,slope=0)=>{
+  for(let j=0;j<K;j++){
+   const a0=j*tau/K,a1=(j+1)*tau/K,am=(a0+a1)*.5
+   const nx=sin(am),nz=cos(am),n=m.n
+   m.add(x+r0*sin(a0),y0,z+r0*cos(a0),nx,slope,nz,id)
+   m.add(x+r0*sin(a1),y0,z+r0*cos(a1),nx,slope,nz,id)
+   m.add(x+r1*sin(a1),y1,z+r1*cos(a1),nx,slope,nz,id)
+   m.add(x+r1*sin(a0),y1,z+r1*cos(a0),nx,slope,nz,id)
+   m.quad(n,n+1,n+2,n+3)
+  }
+ }
+ // Stone base plinth, pale off-white tapered octagonal smock tower and dark slate cap roof.
+ octRing(base,y+plinthH,3.85,3.55,12,.06)
+ octRing(y+plinthH,y+towerH,3.35,1.88,27,.11)
+ octRing(y+towerH,y+towerH+.42,2.08,2.08,12,0)
+ octRing(y+towerH+.42,y+totalH-.85,1.98,1.15,17,.45)
+ octRing(y+totalH-.85,y+totalH,1.15,.18,17,.7)
+ // Timber gallery ring with knee braces and guardrail around the lower tower.
+ for(let j=0;j<K;j++){
+  const a0=j*tau/K,a1=(j+1)*tau/K,ri=3.15,ro=4.55
+  const n=m.n
+  m.add(x+ri*sin(a0),galleryY,z+ri*cos(a0),0,1,0,9)
+  m.add(x+ri*sin(a1),galleryY,z+ri*cos(a1),0,1,0,9)
+  m.add(x+ro*sin(a1),galleryY,z+ro*cos(a1),0,1,0,9)
+  m.add(x+ro*sin(a0),galleryY,z+ro*cos(a0),0,1,0,9)
+  m.quad(n,n+1,n+2,n+3)
+  m.sweep([x+ro*sin(a0),galleryY-.14,z+ro*cos(a0)],[x+ro*sin(a1),galleryY-.14,z+ro*cos(a1)],.2,.28,9)
+  m.sweep([x+ro*sin(a0),galleryY-.1,z+ro*cos(a0)],[x+ro*sin(a0),galleryY+1.05,z+ro*cos(a0)],.14,.14,17)
+  m.sweep([x+ro*sin(a0),galleryY+.95,z+ro*cos(a0)],[x+ro*sin(a1),galleryY+.95,z+ro*cos(a1)],.09,.09,17)
+  m.sweep([x+ro*sin(a0),galleryY+.48,z+ro*cos(a0)],[x+ro*sin(a1),galleryY+.48,z+ro*cos(a1)],.07,.07,17)
+  m.tube([x+3.45*sin(a0),y+1.4,z+3.45*cos(a0)],[x+(ro-.15)*sin(a0),galleryY-.12,z+(ro-.15)*cos(a0)],.11,17,5)
+ }
+ // Small recessed doorway on the viewer-facing plinth side (+Z before yaw rotation).
+ m.sweep([x,y+1.25,z+3.65],[x,y+1.25,z+3.88],1.35,2.5,29)
+ for(let s of [-.75,.75])m.sweep([x+s,y+1.25,z+3.78],[x+s,y+1.25,z+3.96],.18,2.65,17)
+ m.sweep([x,y+2.58,z+3.82],[x,y+2.58,z+4.04],1.78,.24,12)
+ // Rear Dutch tailpole angling down to the ground behind the cap.
+ m.tube([x,y+towerH+.5,z-1.6],[x,y+3.8,z-6.2],.12,17,5)
+ // Projecting windshaft hub and four lattice sails in a cross facing +Z.
+ const hubZ=z+2.85,sailLen=totalH*.47
+ m.pin([x,hubY-.15,z+1.3],[x,hubY+.22,hubZ+.25],.46,17,10)
+ for(let k=0;k<4;k++){
+  const ang=sailPhase+k*PI*.5,dx=cos(ang),dy=sin(ang),px=-dy,py=dx
+  // Heavy wooden sail stock spar.
+  m.tube([x,hubY+.22,hubZ],[x+dx*sailLen,hubY+.22+dy*sailLen,hubZ+.12],.14,17,6,.075)
+  // Sailcloth lattice panel along the trailing side of the stock (id=28).
+  const r0=1.55,r1=sailLen-.15,sw=1.48
+  const pA=[x+dx*r0,hubY+.22+dy*r0,hubZ+.04]
+  const pB=[x+dx*r1,hubY+.22+dy*r1,hubZ+.14]
+  const pC=[pB[0]+px*sw,pB[1]+py*sw,pB[2]-.18]
+  const pD=[pA[0]+px*sw,pA[1]+py*sw,pA[2]-.18]
+  const n=m.n
+  m.add(...pA,0,.15,1,28)
+  m.add(...pB,0,.15,1,28)
+  m.add(...pC,0,.15,1,28)
+  m.add(...pD,0,.15,1,28)
+  m.quad(n,n+1,n+2,n+3)
+  // Thin 3D lattice cross-ribs so the cross reads sharply at close range.
+  for(let r=0;r<=6;r++){
+   const t=r/6,q0=pA.map((v,i)=>mix(v,pB[i],t)),q1=pD.map((v,i)=>mix(v,pC[i],t))
+   m.tube(q0,q1,.038,17,4)
+  }
+  m.tube(pD,pC,.035,17,4)
+ }
+ rotMeshY(m,sv,x,z,yaw)
+}
+function hamletAndMills(m){
+ const N=192,R=520,aGate=2*tau/N
+ const pos=(s,dr)=>{
+  const a=aGate+s/R
+  return [sin(a)*(R+dr),cos(a)*(R+dr)+townZ,a]
+ }
+ // Six European gabled houses on each side of the gate road (12 total), 6.9-8.6 m tall, 9.2-12.6 m deep.
+ const lots=[
+  [-12.5,10.5,6.6,10.4,5.2,2.4,.04],
+  [-21.0,9.5,7.2,12.0,5.8,2.6,-.05],
+  [-30.5,11.0,6.8,9.8,4.9,2.3,.06],
+  [-39.5,10.0,7.4,11.4,5.5,2.5,-.03],
+  [-16.5,22.5,6.4,9.2,4.8,2.2,.10],
+  [-29.0,23.0,7.0,10.6,5.4,2.4,-.08],
+  [12.5,10.5,6.8,11.0,5.3,2.5,-.04],
+  [21.5,9.8,7.4,12.6,5.9,2.7,.05],
+  [31.0,11.2,6.6,9.6,4.9,2.2,-.06],
+  [40.5,10.2,7.2,11.8,5.6,2.5,.04],
+  [17.5,23.5,6.5,9.4,4.7,2.2,-.09],
+  [50.0,14.5,7.0,10.2,5.4,2.4,.07]
+ ]
+ for(const [s,dr,w,d,wh,rh,dyaw] of lots){
+  const [hx,hz,a]=pos(s,dr)
+  house(m,hx,fhLevel(hx,hz),hz,w,d,wh,rh,a+dyaw)
+ }
+ // Two Dutch smock-mill windmills flanking the gate (-55 m left, +60 m right).
+ for(const [s,dr,h,phase] of [[-55,16,16.5,PI*.24],[60,16,17.2,PI*.16]]){
+  const [wx,wz,a]=pos(s,dr)
+  windmill(m,wx,fhLevel(wx,wz),wz,a+.08,h,phase)
+ }
+}
+function canal(m){
+ // Straight canal aligned to aCanal=-5*tau/192 (119.1 m left of gate), water at y=-0.50 m.
+ const aC=-5*tau/192,ux=sin(aC),uz=cos(aC),tx=uz,tz=-ux
+ const x0=ux*520,z0=uz*520+townZ,wy=-.50
+ const steps=44,cols=4
+ const halfW=along=>{
+  const t=clamp(max(0,along)/32)
+  return 7+6*(1-t*t*(3-2*t))
+ }
+ for(let i=0;i<=steps;i++){
+  const along=mix(-32,185,i/steps),hw=halfW(along)+3.2
+  for(let j=0;j<=cols;j++){
+   const perp=mix(-hw,hw,j/cols)
+   const k=m.add(x0+ux*along+tx*perp,wy,z0+uz*along+tz*perp,0,1,0,26)
+   if(i&&j)m.quad(k-cols-2,k-cols-1,k,k-1)
+  }
+ }
+}
 function city(D,ch){
  const roofs=ch===3?[]:null
  let m=town(ch,roofs)
+ if(ch===0){hamletAndMills(m);canal(m)}
  rseed(306)
  if(ch===2)memorial(m,D)
  if(ch===3){

@@ -64,7 +64,16 @@ Compare each channel with the approved render at a tolerance of 10 units. Retain
 ### Construction
 
 The unified far valley mesh includes a plain and three ridges. Low rises and groves fill the foothills outside the hill mesh.
-In `ch1` the wall panels overlap at each buttress. A recessed lintel, portcullis bars, two towers and a parapet frame the gate.
+In `ch1` the wall panels overlap at each buttress. The outer gate is a 9.0 m wide by 15.0 m tall rectangular opening below the continuous 50 m wall.
+A recessed stone frame, heavy lintel, dark shadow recess and portcullis bars frame the gate. Two wall pilasters rise beside it.
+A stone guardhouse sits above the gate. It measures 7.4 m wide, 3.6 m tall and 3.2 m deep. It has a shallow roof and two slit windows.
+Twelve gabled houses sit outside the wall base, six on each side of the gate road. They measure 6.9 to 8.6 m tall and 9.2 to 12.6 m deep.
+Each house has plaster walls, a terracotta pitched roof and a stone chimney.
+Two pale octagonal Dutch smock-mill windmills flank the gate at 55 m left (16.5 m tall) and 60 m right (17.2 m tall).
+Each windmill has a stone plinth, door, timber gallery ring, slate cap, tailpole and four lattice sails.
+A straight canal 14.0 m wide runs from the left mid distance toward the wall and flares to 26.0 m at the wall mouth.
+It passes through two semicircular arches (5.5 m radius, 10.0 m crown, 4.0 m central pier) replacing segments 186 and 187.
+The canal water sits at Y = -0.50 m with rippled normals, a pale reflection band and grassy earthen banks.
 Running-bond concrete courses, top rain streaks and deck expansion joints detail the wall at close range.
 Leave only a narrow gate entry avenue open behind the outer gate and suppress spires in the View 1 corridor.
 The approach bends east outside the hill mesh.
@@ -167,10 +176,10 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 |---|---|---|---|
 | 1 | Wall Meadow | 14.5, 21.6, 29.5 | 1.0, 27.0, -8 |
 | 2 | Flower Slope | 18, 26.5, 24 | -1, 26.5, -2 |
-| 3 | Outer Gate | 32, 38, -105 | 12, 32, -195 |
-| 4 | Wall Walk | 145, 82, -155 | -20, 48, -320 |
+| 3 | Outer Gate | 28, 32, -62 | 32, 14, -181 |
+| 4 | Wall Walk | 130, 68, -115 | -22, 18, -184 |
 | 5 | Valley Aerial | 165, 180, 115 | 0, 35, -480 |
-| 6 | Hill Crest | 72, 62, 48 | 4, 34, -40 |
+| 6 | Canal Arches | -110, 54, -62 | -84.7, 5, -187 |
 
 ### ch139 — Toward the Tree on That Hill
 
@@ -229,7 +238,7 @@ The builder samples each tenth of a second (600 samples per chapter, 3000 total)
 | 20 | Outer Gate | Town Crest | Vintage Cars | Air Raid | Trunk Ascent |
 | 30 | Wall Walk | Market Roofs | Stone Streets | Burning City | Lost Streets |
 | 40 | Valley Aerial | Basin Aerial | City Aerial | Fire Aerial | Ruin Aerial |
-| 50 | Hill Crest | Grove Edge | Spire Overlook | Smoke Towers | Crown Flight |
+| 50 | Canal Arches | Grove Edge | Spire Overlook | Smoke Towers | Crown Flight |
 
 ## Sound and quality
 

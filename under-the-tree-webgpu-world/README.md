@@ -17,7 +17,7 @@ When the camera sits at the active view position, a chapter switch moves it to t
 
 | Chapter | Scene | Hero view | Capture at view 1 |
 |---|---|---|---|
-| [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, ring wall and valley town | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
+| [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, ring wall, hamlet, windmills, canal arches and valley town | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
 | [Toward the Tree on That Hill](index.html?chapter=ch139) | Late sun over the valley town | Late Sun | [Afternoon](screenshots/chapter-ch139.jpg) |
 | [Extra 1 · The city remembers](index.html?chapter=extra1) | Iron fence, vintage cars and a gravel drive through grass | Memorial | [Memorial](screenshots/chapter-extra1.jpg) |
 | [Extra 2 · War at night](index.html?chapter=extra2) | X-47B aircraft drop 3D bombs beyond two eight-wheel launchers | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
@@ -55,7 +55,7 @@ A manual quality change reloads the page. A failed load can reduce quality on th
 
 ## Views for ch1
 
-[Wall Meadow](screenshots/pose_1.jpg) · [Flower Slope](screenshots/pose_2.jpg) · [Outer Gate](screenshots/pose_3.jpg) · [Wall Walk](screenshots/pose_4.jpg) · [Valley Aerial](screenshots/pose_5.jpg) · [Hill Crest](screenshots/pose_6.jpg)
+[Wall Meadow](screenshots/pose_1.jpg) · [Flower Slope](screenshots/pose_2.jpg) · [Outer Gate](screenshots/pose_3.jpg) · [Wall Walk](screenshots/pose_4.jpg) · [Valley Aerial](screenshots/pose_5.jpg) · [Canal Arches](screenshots/pose_6.jpg)
 
 ![Six samples from the ch1 tour](screenshots/flythrough-strip.jpg)
 
