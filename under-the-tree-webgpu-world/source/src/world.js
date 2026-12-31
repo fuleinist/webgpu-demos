@@ -303,7 +303,7 @@ function memorial(m,D){
   }
  }
  // Seat each parked vintage car cleanly inside an open lamp-post sightline gap from View 1.
- for(let [x,z,yw] of [[-18.0,-18.8,.08],[0.2,-18.8,-.04],[18.2,0.5,-1.45]]){
+ for(let [x,z,yw] of [[-14.8,-12.2,-.88],[0.2,-18.8,-.04],[18.2,0.5,-1.45]]){
   let gy=max(abs(x),abs(z))<77?ground(D,x,z):22
   car(m,x,gy-.02,z,false,1,yw)
  }
@@ -453,17 +453,31 @@ function city(D,ch){
  if(ch===2)memorial(m,D)
  if(ch===3){
   car(m,-8.8,22,-5.6,true,1,.22,-.35);car(m,8.2,22,-8.8,true,-1,-.34,.42)
-  // Grounded military searchlight emitters anchored visibly on the hilltop beneath both sky beams.
-  for(let [ex,ez,dx,lensY] of [[-15.5,-11.5,.14,22.9],[16.0,-13.0,-.18,22.6]]){
+  // Grounded military searchlight towers elevated above the fireline so housings silhouette against the sky.
+  for(let [ex,ez,dx,lensY] of [[-16.8,-11.5,.14,26.2],[17.2,-9.8,-.18,25.9]]){
    let gy=max(abs(ex),abs(ez))<77?ground(D,ex,ez):21.4
-   m.pin([ex,gy-.35,ez],[ex,lensY-.45,ez],.52,17,8)
+   // Tapered steel mast column, collar rings and splayed tripod legs.
+   m.pin([ex,gy-.35,ez],[ex,lensY-.82,ez],.24,17,8)
+   m.pin([ex,gy-.1,ez],[ex,gy+1.25,ez],.42,20,8)
    for(let j=0;j<3;j++){
-    let a=j*tau/3+.4
-    m.tube([ex,gy+.18,ez],[ex+sin(a)*1.15,gy-.28,ez+cos(a)*1.15],.08,17,5)
+    let a=j*tau/3+.4,na=((j+1)%3)*tau/3+.4
+    let bx=ex+sin(a)*1.45,bz=ez+cos(a)*1.45
+    m.tube([ex+sin(a)*.25,gy+2.15,ez+cos(a)*.25],[bx,gy-.28,bz],.09,17,6)
+    m.tube([ex+sin(a)*.85,gy+.95,ez+cos(a)*.85],[ex+sin(na)*.85,gy+.95,ez+cos(na)*.85],.055,17,5)
    }
-   let base=[ex-dx*.55,lensY-.55,ez],tip=[ex+dx*.45,lensY+.45,ez]
-   m.tube(base,tip,.62,20,10,.68)
-   m.pin([tip[0]-dx*.12,tip[1]-.12,ez],tip,.60,19,10)
+   // U-yoke cradle supporting the pivoting cylindrical drum housing.
+   m.sweep([ex,lensY-.78,ez-.86],[ex,lensY-.78,ez+.86],.18,.18,17)
+   for(let side of [-1,1]){
+    m.sweep([ex,lensY-.78,ez+side*.82],[ex,lensY+.08,ez+side*.82],.16,.18,17)
+    m.pin([ex,lensY,ez+side*.68],[ex,lensY,ez+side*.90],.12,20,8)
+   }
+   // Armored cylindrical drum housing with recessed lens and dark glare shroud.
+   let base=[ex-dx*.62,lensY-.62,ez],tip=[ex+dx*.50,lensY+.50,ez]
+   m.pin(base,[ex+dx*.32,lensY+.32,ez],.68,20,12)
+   m.pin([ex-dx*.38,lensY-.38,ez],[ex-dx*.28,lensY-.28,ez],.74,17,12)
+   m.pin([ex+dx*.22,lensY+.22,ez],[ex+dx*.30,lensY+.30,ez],.74,17,12)
+   m.pin([ex+dx*.28,lensY+.28,ez],[ex+dx*.36,lensY+.36,ez],.56,19,12)
+   m.tube([ex+dx*.28,lensY+.28,ez],tip,.70,17,12,.73)
   }
   // Two swept stealth aircraft formations high in the night sky with contrail dashes.
   for(let j=0;j<6;j++)for(let k=0;k<8;k++){

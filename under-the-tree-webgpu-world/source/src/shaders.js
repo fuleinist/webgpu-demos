@@ -213,10 +213,12 @@ fn world(i:VIn)->Out{
     let bole=.66+.82*exp(-max(0.,t)*9.5)-.22*t;
     let u=clamp((t-.40)/.60,0.,1.);
     let cone=mix(.74,.08,pow(u,.88));
-    let limbBlend=smoothstep(.21,.37,t)*smoothstep(1.15,2.5,r0);
-    let gw=mix(bole,cone*.52,limbBlend);
+    let isLimb=smoothstep(.95,2.1,r0);
+    let limbBlend=smoothstep(.16,.34,t)*isLimb;
+    let gw=mix(bole,cone*.34,limbBlend);
     p.x*=gw;p.z*=gw;
-    let yc=mix(t,.38+.62*u,smoothstep(.34,.50,t));
+    let ycBase=mix(t,.38+.62*u,smoothstep(.34,.50,t));
+    let yc=mix(ycBase,max(ycBase,.45+.52*u),isLimb*smoothstep(.16,.30,t));
     p.y=22.+20.*U.wx.z*min(1.,yc);
    }
   }else{
@@ -491,12 +493,12 @@ fn zAt(p:vec2i)->f32{return .1/max(.00006,textureLoad(depth,clamp(p,vec2i(0),vec
     tr*=exp(-rho*step*2.5);
     beam+=tr*vis*nearFade*exp(-dist*.026)*(.45+a.r);
     if(U.wx.y==3.){
-      let hl=max(0.,p.y-22.9);
-      let ql=p.xz-vec2f(-15.5+hl*.14,-11.5);
-      let hr=max(0.,p.y-22.6);
-      let qr=p.xz-vec2f(16.0-hr*.18,-13.0);
-      let cl=(1.-smoothstep(.018,.075,length(ql)/(hl+.55)))*(1.-smoothstep(38.,88.,hl))*smoothstep(-0.15,.8,p.y-22.9);
-      let cr=(1.-smoothstep(.018,.075,length(qr)/(hr+.55)))*(1.-smoothstep(38.,88.,hr))*smoothstep(-0.15,.8,p.y-22.6);
+      let hl=max(0.,p.y-26.2);
+      let ql=p.xz-vec2f(-16.8+hl*.14,-11.5);
+      let hr=max(0.,p.y-25.9);
+      let qr=p.xz-vec2f(17.2-hr*.18,-9.8);
+      let cl=(1.-smoothstep(.018,.075,length(ql)/(hl+.55)))*(1.-smoothstep(38.,88.,hl))*smoothstep(-0.1,.8,p.y-26.2);
+      let cr=(1.-smoothstep(.018,.075,length(qr)/(hr+.55)))*(1.-smoothstep(38.,88.,hr))*smoothstep(-0.1,.8,p.y-25.9);
       search+=(cl+cr)*step*.14;
     }
     p+=dv;
@@ -504,11 +506,11 @@ fn zAt(p:vec2i)->f32{return .1/max(.00006,textureLoad(depth,clamp(p,vec2i(0),vec
   let mu=max(0.,dot(dir,U.sun.xyz));
   let phase=.30/pow(1.30-1.16*mu,1.5);
   let uAxis=dot(dir,vec3f(.72,-.69,0.));
-  let dNoise=textureSampleLevel(tex,samp,vec3f(uAxis*2.1,dir.y*.85,U.cam.w*.008),0.).r;
-  let w1=.5+.5*sin(uAxis*13.+dir.y*3.5+U.cam.w*.03);
-  let w2=.5+.5*sin(uAxis*27.+1.7-dir.y*4.2);
-  let shafts=smoothstep(.16,.84,w1*.64+w2*.24+dNoise*.36)*smoothstep(-.18,.28,dir.y+.05);
-  return vec4f(search,1.-tr,beam*step*.00048*phase*select(1.,.28+3.1*shafts*shafts,U.wx.y==1.),z);
+  let dNoise=textureSampleLevel(tex,samp,vec3f(uAxis*3.1,dir.y*1.1,U.cam.w*.008),0.).r;
+  let w1=.5+.5*sin(uAxis*22.+dir.y*3.2+U.cam.w*.03);
+  let w2=.5+.5*sin(uAxis*39.+1.7-dir.y*4.0);
+  let shafts=smoothstep(.26,.88,w1*.62+w2*.24+(dNoise-.5)*.62)*smoothstep(-.18,.26,dir.y+.06);
+  return vec4f(search,1.-tr,beam*step*.00048*phase*select(1.,.26+4.2*shafts*shafts,U.wx.y==1.),z);
 }
 @group(0) @binding(6) var fogmap:texture_2d<f32>;
 fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(textureDimensions(fogmap))-1),0);}
