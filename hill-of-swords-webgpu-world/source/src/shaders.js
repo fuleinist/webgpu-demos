@@ -823,7 +823,7 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  let b=textureSample(bloom,samp,i.uv).rgb;
  // Highlight-only bloom during gameplay; full-scene pyramid blur behind the pause menu.
  if(U.wx.x>.5){c=mix(c,b/6.,.89);}
- else{c+=b*U.effect.x*.42;}
+ else{c+=b*.40;}
  let shaftFade=smoothstep(10.,28.,z);
  c=mix(c,mix(U.fogCol.rgb,vec3f(.12,.21,.34),U.effect.w*.75),fog.y*.42*shaftFade)+U.sunCol.rgb*U.effect.y*fog.z*shaftFade;
  // Lower exposure for every preset; Winter snow gets a deeper cut.

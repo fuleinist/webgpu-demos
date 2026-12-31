@@ -77,8 +77,7 @@ const detail=noiseLib+/*wgsl*/`
 const common=/*wgsl*/`
 struct Uniforms {
  cam:vec4f,r:vec4f,u:vec4f,f:vec4f,sun:vec4f,res:vec4f,
- sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,fogCol:vec4f,ambCol:vec4f,wx:vec4f,grade:vec4f
-};
+ sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,fogCol:vec4f,ambCol:vec4f,wx:vec4f,grade:vec4f,menu:vec4f };
 @group(0) @binding(0) var<uniform> U:Uniforms;
 fn ign(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711056,.00583715))));}
 fn ray(uv:vec2f)->vec3f{return U.f.xyz+(2.*uv.x-1.)*U.r.xyz*U.r.w+(1.-2.*uv.y)*U.u.xyz*U.u.w;}
@@ -727,8 +726,8 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  let shafts=a.xy/a.z*smoothstep(22.,120.,z);
  var c=textureLoad(hdr,vec2i(i.p.xy),0).rgb;
  let b=textureSample(bloom,samp,i.uv).rgb;
- let bloomAmt=mix(.016,.030,U.grade.y);
- c=mix(c,b,bloomAmt)+b*.006;
+ if(U.menu.x>.5){let bloomAmt=mix(.016,.030,U.grade.y);c=mix(c,b,bloomAmt)+b*.006;}
+ else{c+=b*.40;}
  let mistCol=mix(U.fogCol.rgb*.78,U.skyHor.rgb*.62,.35);
  c=mix(c,mistCol,clamp(shafts.y,0.,.82))+U.sunCol.rgb*.48*shafts.x;
  let v=i.uv-.5;c*=(.92-.44*dot(v,v))*U.res.w;
@@ -746,8 +745,11 @@ const blit=common+/*wgsl*/`
 fn sampleAt(uv:vec2f)->vec3f{return textureSampleLevel(tex,samp,uv,0.).rgb;}
 @fragment fn karis(i:Screen)->@location(0) vec4f{
  let dx=.5/vec2f(textureDimensions(tex));var c=vec4f(0.);
+ let menuOpen=U.menu.x>.5;
  for(var x=-1;x<=1;x+=2){for(var y=-1;y<=1;y+=2){
- let a=min(sampleAt(i.uv+dx*vec2f(f32(x),f32(y))),vec3f(24.));c+=vec4f(a,1.)/(1.+max(a.x,max(a.y,a.z)));}}
+ var a=min(sampleAt(i.uv+dx*vec2f(f32(x),f32(y))),vec3f(24.));
+ if(!menuOpen){let lum=max(a.x,max(a.y,a.z));a*=smoothstep(.68,1.65,lum);}
+ c+=vec4f(a,1.)/(1.+max(a.x,max(a.y,a.z)));}}
  return vec4f(c.rgb/c.a,1.);
 }
 @fragment fn tent(i:Screen)->@location(0) vec4f{

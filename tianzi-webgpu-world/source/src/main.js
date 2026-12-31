@@ -87,7 +87,7 @@ function resize(){
  for(let k=1;k<=6;k++){
   let pipe=k===1?karisPipe:downPipe
   pyr.push(image(max(1,W>>k),max(1,H>>k)))
-  bloomPass.push(screen(pyr[k],pipe,group(pipe,null,border,pyr[k-1])))
+  bloomPass.push(screen(pyr[k],pipe,group(pipe,k===1?uni:null,border,pyr[k-1])))
  }
  for(let k=5;k>0;k--)bloomPass.push(screen(pyr[k],upPipe,group(upPipe,null,border,pyr[k+1]),true))
  postPass=screen(color,postPipe,group(postPipe,uni,border,null,null,null,z,b,color,pyr[1]))
