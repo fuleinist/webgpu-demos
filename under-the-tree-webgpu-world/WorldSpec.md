@@ -133,7 +133,7 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | 3 | Vintage Cars | -20.0, 27.5, -22.0 | -2, 24.2, -12 |
 | 4 | Stone Streets | 4, 68, -210 | 0, 34, -700 |
 | 5 | City Aerial | 170, 180, 110 | 0, 32, -500 |
-| 6 | Clock Plaza | 118, 79, 32 | -20, 34, -500 |
+| 6 | Spire Overlook | 118, 79, 32 | −20, 34, −500 |
 
 ### extra2 — War at night
 
@@ -159,7 +159,8 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 
 ## Tours
 
-Each chapter builds a closed 60-second Catmull–Rom spline through its six views at 10-second intervals (0, 10, 20, 30, 40 and 50 s).
+Each chapter builds a closed 60-second spline through its six views at 10-second intervals (0, 10, 20, 30, 40 and 50 s).
+Camera positions use Catmull–Rom interpolation. Look-at targets use C¹ harmonic-mean monotone cubic Hermite interpolation to prevent overshoot between views.
 The builder samples each tenth of a second (600 samples per chapter, 3000 total) and fails if any point breaks terrain or world-bound clearance.
 
 | Seconds | ch1 | ch139 | extra1 | extra2 | extra3 |
@@ -169,7 +170,7 @@ The builder samples each tenth of a second (600 samples per chapter, 3000 total)
 | 20 | Outer Gate | Town Crest | Vintage Cars | Air Raid | Mossy Rubble |
 | 30 | Wall Walk | Market Roofs | Stone Streets | Burning City | Lost Streets |
 | 40 | Valley Aerial | Basin Aerial | City Aerial | Fire Aerial | Ruin Aerial |
-| 50 | Hill Crest | Grove Edge | Clock Plaza | Smoke Towers | Conifer Slope |
+| 50 | Hill Crest | Grove Edge | Spire Overlook | Smoke Towers | Conifer Slope |
 
 ## Sound and quality
 

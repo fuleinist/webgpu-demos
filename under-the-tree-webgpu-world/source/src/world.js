@@ -21,7 +21,7 @@ const VIEWS=[
   ['Vintage Cars',-20.0,27.5,-22.0,-2,24.2,-12],
   ['Stone Streets',4,68,-210,0,34,-700],
   ['City Aerial',170,180,110,0,32,-500],
-  ['Clock Plaza',118,79,32,-20,34,-500]
+  ['Spire Overlook',118,79,32,-20,34,-500]
  ],
  [
   ['Night Siege',2,25.5,29,-2,30,-100],
@@ -725,7 +725,11 @@ function bloomMesh(lod){
 function spline(t,j,ch=chapter){
   const P=VIEWS[ch],n=P.length,u=(t/60*n)%n,k=floor(u),f=u-k
   let a=P[(k+n-1)%n][j+1],b=P[k][j+1],c=P[(k+1)%n][j+1],d=P[(k+2)%n][j+1]
-  return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
+  if(j<3)return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
+  const s0=b-a,s1=c-b,s2=d-c
+  const m1=s0*s1>0?2*s0*s1/(s0+s1):0,m2=s1*s2>0?2*s1*s2/(s1+s2):0
+  const f2=f*f,f3=f2*f
+  return (2*f3-3*f2+1)*b+(f3-2*f2+f)*m1+(-2*f3+3*f2)*c+(f3-f2)*m2
 }
 const tours=VIEWS.map((_,ch)=>Array.from({length:600},(_,k)=>[spline(k/10,0,ch),spline(k/10,1,ch),spline(k/10,2,ch)]))
 const allPoses=VIEWS.flatMap(list=>list.map(v=>v.slice(1)))
