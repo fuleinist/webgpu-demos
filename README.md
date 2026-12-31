@@ -150,6 +150,43 @@ The [Hill of Swords](https://berserk.fandom.com/wiki/Hill_of_Swords) from Berser
 
 </details>
 
+### under-the-tree-webgpu-world
+
+The [Under the Tree](https://attackontitan.fandom.com/wiki/To_You,_2,000_Years_From_Now) scene from Attack on Titan. One tree on a hill marks five chapters in the history of the town below. Select a chapter to see the ring wall, the peaceful valley, the memorial plaza, the night war, or the ruins under the giant tree. The scene contains no people.
+
+![The tree on the hill, the distant ring wall and the city beyond](under-the-tree-webgpu-world/screenshots/pose_1.jpg)
+
+- **Run** · Open [under-the-tree-webgpu-world/index.html](under-the-tree-webgpu-world/index.html) in Chrome or Edge with WebGPU enabled.
+- **Controls** · Use `WASD` and the mouse or drag on a touch screen. Press `1`–`6` for the active chapter's views or `F` for its tour. Press `C` for the next chapter and `X` for the previous chapter. Press `Esc` for the menu. Use `M` for sound and `H` for the HUD.
+- **Chapters** · Select a chapter in the menu or press `C` and `X`. Each chapter has six own views and its own tour. All five chapters place the valley town at the same spot below the hill. Add `?chapter=ch1`, `?chapter=ch139`, `?chapter=extra1`, `?chapter=extra2` or `?chapter=extra3` to the URL to open one chapter. The page saves the choice under `underTreeChapter`.
+- **Docs** · [Project README](under-the-tree-webgpu-world/README.md) · [WorldSpec](under-the-tree-webgpu-world/WorldSpec.md) · [Verification report](under-the-tree-webgpu-world/VERIFY_REPORT.md)
+- **Screenshots** · [screenshots/](under-the-tree-webgpu-world/screenshots/)
+
+<details>
+<summary>Five chapters, six views and the tour</summary>
+
+| Chapter 1 · Wall Meadow | Chapter 139 · Late Sun |
+|---|---|
+| ![The tree on the hill, the ring wall and the valley town](under-the-tree-webgpu-world/screenshots/chapter-ch1.jpg) | ![Late sun over the large valley town](under-the-tree-webgpu-world/screenshots/chapter-ch139.jpg) |
+
+| Extra 1 · Memorial | Extra 2 · Night Siege |
+|---|---|
+| ![Fence, lamps and memorial plaza below the stone town](under-the-tree-webgpu-world/screenshots/chapter-extra1.jpg) | ![Aircraft and launchers above the burning valley city](under-the-tree-webgpu-world/screenshots/chapter-extra2.jpg) |
+
+| Extra 3 · Giant Tree | Chapter 1 · Hill Crest |
+|---|---|
+| ![Conifers and ruins below the giant tree](under-the-tree-webgpu-world/screenshots/chapter-extra3.jpg) | ![Hill crest view over the town](under-the-tree-webgpu-world/screenshots/pose_6.jpg) |
+
+| Chapter 1 · Flower Slope | Chapter 1 · Outer Gate | Chapter 1 · Wall Walk |
+|---|---|---|
+| ![Flower slope below the tree](under-the-tree-webgpu-world/screenshots/pose_2.jpg) | ![Gate in the ring wall](under-the-tree-webgpu-world/screenshots/pose_3.jpg) | ![Walk along the top of the wall](under-the-tree-webgpu-world/screenshots/pose_4.jpg) |
+
+| Chapter 1 · Valley Aerial | Tour frames |
+|---|---|
+| ![High view over the walled valley city](under-the-tree-webgpu-world/screenshots/pose_5.jpg) | ![Six tour frames](under-the-tree-webgpu-world/screenshots/flythrough-strip.jpg) |
+
+</details>
+
 ## Requirements
 
 - A WebGPU browser: Chrome 113+ or Edge 113+ on desktop, Chrome on Android. Safari and Firefox may need a flag.
