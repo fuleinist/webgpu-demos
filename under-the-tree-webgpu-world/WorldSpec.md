@@ -55,14 +55,14 @@ The approach bends east outside the hill mesh.
 
 The city generator uses a 79 × 79 grid with 12 m spacing and seed `306`. Offset the rows and columns to bend the streets.
 Reserve every sixth column and every seventh row for avenues. Raise the streets gently toward the centre so the inner roofs clear the parapet in `ch1`.
-In `ch139`, all blocks keep pitched terracotta roofs across the full valley with varied lot sizes, hash-driven roof tones and broken avenues.
+In `ch1`, add pitched terracotta roofs to both inner and outer ring blocks. Continue the warm dirt road across the raised edge behind the gate.
 In `extra1`, stone blocks rise 13.5 to 22 m with pitched roofs, stepped parapets, corner turrets and spires along the near city edge.
 In `extra2`, dark concrete blocks rise 12 to 54 m with lean and tilted roof slabs inside 260 m.
 In `extra3`, collapsed mossy blocks sit 0.8 to 16.3 m high with irregular spacing, multi-axis lean and base rubble.
 
 | Chapter | Town buildings | Centroid XZ | Distance from (0, −700) | Town vertices | Town triangles |
 |---|---|---|---|---|---|
-| ch1 | 3082 | (−0.28, −698.68) | 1.35 m | 119467 | 65334 |
+| ch1 | 3082 | (−0.28, −698.68) | 1.35 m | 148517 | 77784 |
 | ch139 | 3637 | (−3.68, −701.06) | 3.83 m | 173415 | 90118 |
 | extra1 | 3757 | (0.62, −683.87) | 16.14 m | 217717 | 118408 |
 | extra2 | 3198 | (0.58, −700.91) | 1.08 m | 104793 | 59364 |
@@ -76,7 +76,7 @@ Reject flowers beyond 45 m. Keep about one flower in eight for the late sun.
 Anchor the trunk at `(0, 22, 0)`. Flute the bark and widen the root collar.
 Extend 15 roots across the paving. Split 23 primary limbs three times and add leaf sprays at their tips.
 Normalize the highest leaf to 20 m before the vertex shader scales to 18, 20, 20, 26 and 42 m.
-Shape the crown in `extra3` into five tiered redwood bough whorls in the vertex shader and pull edge leaves inward. Apply the same transform to the shadows.
+Shape the crown in `extra3` into five continuous tiered redwood bough whorls in the vertex shader and pull oak limbs inside the trunk radius. Apply the same transform to the shadows.
 
 ## Light
 
@@ -127,7 +127,7 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
 | 1 | Memorial | 10, 28.5, 32 | -1, 28, -120 |
-| 2 | Iron Fence | -18, 27, 16 | 1, 26, 0 |
+| 2 | Iron Fence | -19.8, 27, 13.6 | 1, 26, 0 |
 | 3 | Vintage Cars | 20, 27.5, -22 | -4, 24.2, -11 |
 | 4 | Stone Streets | 4, 68, -210 | 0, 34, -700 |
 | 5 | City Aerial | 170, 180, 110 | 0, 32, -500 |
@@ -138,7 +138,7 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
 | 1 | Night Siege | 2, 25.5, 29 | -2, 30, -100 |
-| 2 | Launchers | 20, 25.8, 14 | -2, 26.5, -6 |
+| 2 | Launchers | 14.5, 26.4, 21.5 | -1.5, 26.8, -6 |
 | 3 | Air Raid | -24, 38, 24 | -14, 46, -140 |
 | 4 | Burning City | 12, 68, -210 | -10, 36, -700 |
 | 5 | Fire Aerial | 175, 185, 115 | 0, 34, -510 |

@@ -17,7 +17,7 @@ const VIEWS=[
  ],
  [
   ['Memorial',10,28.5,32,-1,28,-120],
-  ['Iron Fence',-18,27,16,1,26,0],
+  ['Iron Fence',-19.8,27,13.6,1,26,0],
   ['Vintage Cars',20,27.5,-22,-4,24.2,-11],
   ['Stone Streets',4,68,-210,0,34,-700],
   ['City Aerial',170,180,110,0,32,-500],
@@ -25,7 +25,7 @@ const VIEWS=[
  ],
  [
   ['Night Siege',2,25.5,29,-2,30,-100],
-  ['Launchers',20,25.8,14,-2,26.5,-6],
+  ['Launchers',14.5,26.4,21.5,-1.5,26.8,-6],
   ['Air Raid',-24,38,24,-14,46,-140],
   ['Burning City',12,68,-210,-10,36,-700],
   ['Fire Aerial',175,185,115,0,34,-510],
@@ -298,8 +298,8 @@ function memorial(m,D){
   let kh=k%2?.30:.34
   m.sweep(at(a+.002,.09,14),at(b-.002,.09,14),.48,kh,12)
   if(k%15<10&&(k<24||k>56)){
-   let seg=k%15,hr=.12+.14*sin(PI*(seg+.5)/10)
-   m.tube(at(a,.15,12.6),at(b,.15,12.6),hr,23,8,hr)
+   let seg=k%15,hr0=seg===0?.01:.14+.13*sin(PI*seg/10),hr1=seg===9?.01:.14+.13*sin(PI*(seg+1)/10)
+   m.tube(at(a,.15,12.6),at(b,.15,12.6),hr0,23,8,hr1)
   }
   if(k%15===6){
    let p=at(a,0,15)
@@ -346,7 +346,7 @@ function town(ch){
   if(ch<2){
    if(r>260){
     m.sweep([x,y-6,z],[x,h,z],d,w)
-    if(ch===1)roof(m,x,h,z,w*.53,d*.53,1.8+hash(i,j,26)*2.4)
+    roof(m,x,h,z,w*.53,d*.53,1.8+hash(i,j,26)*2.4)
    }else{
     m.sweep([x,y-4,z],[x,h,z],d,w)
     roof(m,x,h,z,w*.53,d*.53,2.2+hash(i,j,26)*2.4)
@@ -531,13 +531,13 @@ function city(D,ch){
   for(let k=0;k<(ch===4?3600:260);k++){
    let a=rand()*tau,r=(ch===1?52:32)+rand()*77,x=r*sin(a),z=r*cos(a)
    if(ch===4&&k<240){x=-20-rand()*22;z=-42+rand()*70}
-   let y=max(abs(x),abs(z))<77?ground(D,x,z):0,h=ch===4?(k<240?14:5)+rand()*14:2+rand()*4.2
+   let y=max(abs(x),abs(z))<77?ground(D,x,z):0,h=ch===4?(k<240?14:5)+rand()*14:3.0+rand()*4.2
    if((ch===1&&z<0&&abs(x)<36)||(ch===4&&x>0&&abs(z)<16)||nearPose(x,y+h*.5,z,h*.5+1)||nearFly(x,y+h*.5,z,h*.5+1))continue
    let leanX=(hash(k,1,7)-.5)*h*.09,leanZ=(hash(k,2,7)-.5)*h*.09
    m.tube([x,y-.6,z],[x+leanX*.72,y+h*.72,z+leanZ*.72],h*.024,9,5,h*.01)
    for(let j=0;j<6;j++){
     let ft=.17+j*.125,Y=y+h*ft,ox=x+leanX*ft,oz=z+leanZ*ft
-    let w=h*(.19-.021*j)
+    let w=h*(ch===1?.24-.025*j:.19-.021*j)
     for(let sub=0;sub<2;sub++){
      let sy=Y-sub*h*.042,sw=w*(sub?.78:1.),rotOff=j*.9+sub*1.57
      let segs=sub?6:10

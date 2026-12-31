@@ -155,14 +155,14 @@ fn sky(v:vec3f)->vec3f{
   let disc=select(U.sunCol.rgb*4.4,vec3f(2.0,2.45,3.1),night)*(1.-smoothstep(discCore,discEdge,r));
   var c=(base+glare+disc)*trans+a.rgb*cover+U.sunCol.rgb*.0032*mie;
   if(night){c+=vec3f(.16,.19,.31)*smoothstep(.08,.42,v.y);}
-  if(U.wx.y==0.){c=mix(c,base,.34);c=mix(c,c*vec3f(1.04,1.06,1.08),a.a*cover*.5);}
+  if(U.wx.y==0.){c=mix(c,base,.30);c=mix(c,c*vec3f(1.06,1.08,1.10),a.a*cover*.52);}
   if(night){
     let grid=v*380.;
     let d=length(fract(grid)-.5);
     let star=fract(sin(dot(floor(grid),vec3f(14.75,73.31,31.55)))*5192.);
     c+=trans*trans*smoothstep(.972,1.,star)*(1.-smoothstep(.04,.34,d))*smoothstep(.03,.16,h);
   }
-  if(U.wx.y==0.){c=mix(c,c*vec3f(.62,.86,1.52)+vec3f(.012,.032,.085),smoothstep(.15,.76,r)*(1.-a.a*cover*.55));}
+  if(U.wx.y==0.){c=mix(c,c*vec3f(.56,.88,1.58)+vec3f(.010,.034,.095),smoothstep(.14,.74,r)*(1.-a.a*cover*.58));}
   return c;
 }`
 const scene=common+light+dome+/*wgsl*/`
@@ -197,28 +197,24 @@ fn world(i:VIn)->Out{
    if(id==10u){
     let u=clamp((t-.43)/.57,0.,1.);
     let nTiers=5.;
-    let ti=floor(min(u,.9999)*nTiers);
-    let ph=fract(u*nTiers);
-    let shelf=smoothstep(.02,.32,ph)*(1.-.38*smoothstep(.56,.99,ph));
-    let lobe=.72+.28*sin(ang*6.+ti*2.3)+.14*cos(ang*11.-ti*3.1);
-    let cone=mix(1.06,.30,pow(u,.82));
-    let edgePull=mix(1.,.78,smoothstep(7.8,13.0,r0));
-    let gw=cone*(.38+.62*shelf)*lobe*edgePull;
+    let wave=u*nTiers*6.2831853;
+    let shelf=.48+.52*(.5+.5*cos(wave-.65));
+    let lobe=mix(1.,.72+.18*sin(ang*7.+u*6.)+.12*cos(ang*11.-u*8.),smoothstep(1.5,4.0,r0));
+    let cone=mix(1.04,.24,pow(u,.82));
+    let edgePull=mix(1.,.82,smoothstep(7.8,13.0,r0));
+    let gw=cone*shelf*lobe*edgePull;
     p.x*=gw;p.z*=gw;
-    let yc=.38+.62*mix(u,(ti+.40+(ph-.40)*.62)/nTiers,.26)-.018*smoothstep(3.5,11.,r0)*gw;
+    let yc=.39+.61*u;
     p.y=22.+20.*U.wx.z*min(1.,yc);
     p.x+=.038*sin(p.z*1.3+U.cam.w*1.8)+.018*sin(p.x*4.+U.cam.w*3.);
-    tint=mix(.14,1.,ph*.75+u*.25);
+    tint=mix(.16,1.,(.5+.5*cos(wave-.65))*.68+u*.32);
    }else{
-    let bole=.66+.82*exp(-max(0.,t)*9.5)-.22*t;
+    let bole=.56+.40*exp(-max(0.,t)*9.5)-.16*t;
+    let boleR=max(.15,1.76-1.42*t+1.56*exp(-max(0.,t)*24.6));
+    let limbPull=min(1.,(boleR*1.19)/max(r0,.01));
     let u=clamp((t-.40)/.60,0.,1.);
-    let cone=mix(.74,.08,pow(u,.88));
-    let isLimb=smoothstep(.95,2.1,r0);
-    let limbBlend=smoothstep(.12,.28,t)*isLimb;
-    let gw=mix(bole,cone*.32,limbBlend);
-    p.x*=gw;p.z*=gw;
-    let ycBase=mix(t,.38+.62*u,smoothstep(.34,.50,t));
-    let yc=mix(ycBase,max(ycBase,.48+.50*u),isLimb*smoothstep(.12,.26,t));
+    let yc=mix(t,.44+.56*u,smoothstep(.30,.52,t));
+    p.x*=bole*limbPull;p.z*=bole*limbPull;
     p.y=22.+20.*U.wx.z*min(1.,yc);
    }
   }else{
@@ -317,6 +313,7 @@ fn surface(i:Out)->vec4f{
     col=mix(col,paving,smoothstep(edgeR,edgeR+.9,r));
     if(ch==2.){
      col*=.82+.34*g.b;
+     col*=mix(.86+.28*map(p.xz*.85).b,1.,smoothstep(10.5,13.0,r));
      ao*=.72+.27*smoothstep(.25,.65,a.r+.17*sin(p.z*.7));
      ao*=.63+.37*smoothstep(0.,1.3,abs(r-14.));
     }
@@ -373,6 +370,8 @@ fn surface(i:Out)->vec4f{
    let tMix=clamp(lotH*.72+a.r*.28,0.,1.);
    let tile=mix(vec3f(.21,.068,.034),vec3f(.68,.26,.105),tMix)*(.72+.36*b.b);
    col=select(tile,mix(vec3f(.22,.22,.23),vec3f(.46,.45,.44),tMix)*(.74+.32*b.b),ch==2.);
+  }else if(n.y>.75&&ch==2.&&id==15u){
+   col*=.76+.28*gDetail+.10*b.r;
   }else if(n.y>.75&&ch==3.&&id==16u){
    col*=mix(.32,.48,b.r)*(.65+.35*gDetail);
   }else if(n.y<.75){
@@ -404,6 +403,11 @@ fn surface(i:Out)->vec4f{
  else if(id==22u){col=select(vec3f(.29,.29,.18),vec3f(.13,.135,.095)*(.78+.38*b.r+.18*g.b),ch==3.);}
  else{
   col=vec3f(.32,.31,.29)*(.18+.67*b.r+.36*g.b)*(.65+.35*smoothstep(.01,.1,b.a));
+  if(ch==0.&&id==24u&&p.z>-285.&&p.z<-175.){
+   let gateRoad=1.-smoothstep(2.4,5.2,abs(p.x-34.)+a.g*1.2);
+   col=mix(col,vec3f(.38,.31,.21)*(.62+.42*gDetail),gateRoad*smoothstep(-285.,-245.,p.z));
+  }
+  if(ch==3.&&id==24u){col=mix(col,vec3f(.12,.095,.085)*(.65+.45*b.r),.72);}
   if(ch==4.){
    let hatchR=mix(.62,1.,smoothstep(.35,.68,sin((uv.x+uv.y)*16.+b.r*4.)*.5+.5));
    col*=mix(1.,hatchR,(1.-smoothstep(25.,95.,d))*.65);
@@ -469,7 +473,7 @@ struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) li
   let wind=select((e3-.35)*48.*t,0.,smoke);
   let drift=sin(phase*23.+t*(4.+e2*6.))*t*select(4.+e3*14.,16.,smoke)+wind;
   let h=select(pow(t,1.15)*(18.+e2*95.+e3*40.)+e3*8.,t*(110.+phase*55.)+8.,smoke);
-  let emberSz=(.85+pow(e2,3.1)*2.9)*(1.-t*.65);
+  let emberSz=(.65+pow(e2,3.4)*2.1)*(1.-t*.65);
   let size=select(emberSz,18.+t*30.+phase*12.,smoke);
   let sp=vec3f(bx+drift+cos(phase*41.+f32(idx))*select(6.+e2*18.,10.,smoke),by+h,bz+drift*.45+sin(phase*29.+f32(idx))*select(6.+e3*14.,10.,smoke));
   let p=sp+(uv.x*U.r.xyz+uv.y*U.u.xyz*select(.9+.55*e3,1.35,smoke))*size-U.cam.xyz;
@@ -538,7 +542,8 @@ fn zAt(p:vec2i)->f32{return .1/max(.00006,textureLoad(depth,clamp(p,vec2i(0),vec
   let dNoise2=textureSampleLevel(tex,samp,vec3f(uAxis*1.4,dir.y*0.6,0.35),0.).r;
   let w1=.5+.5*sin(uAxis*22.+dir.y*3.2+U.cam.w*.03);
   let w2=.5+.5*sin(uAxis*39.+1.7-dir.y*4.0);
-  let shafts=smoothstep(.20,.94,w1*.58+w2*.26+(dNoise-.5)*.58+(dNoise2-.5)*.22)*smoothstep(-.18,.26,dir.y+.06);
+  let w3=.5+.5*sin(uAxis*13.+0.9+dir.y*2.1);
+  let shafts=smoothstep(.18,.92,w1*.44+w2*.24+w3*.32+(dNoise-.5)*.48+(dNoise2-.5)*.20)*smoothstep(-.18,.26,dir.y+.06);
   return vec4f(search,1.-tr,beam*step*.00048*phase*select(1.,.26+4.2*shafts*shafts,U.wx.y==1.),z);
 }
 @group(0) @binding(6) var fogmap:texture_2d<f32>;
