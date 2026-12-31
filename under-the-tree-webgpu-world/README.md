@@ -19,9 +19,15 @@ When the camera sits at the active view position, a chapter switch moves it to t
 |---|---|---|---|
 | [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, ring wall and valley town | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
 | [Toward the Tree on That Hill](index.html?chapter=ch139) | Late sun over the valley town | Late Sun | [Afternoon](screenshots/chapter-ch139.jpg) |
-| [Extra 1 · The city remembers](index.html?chapter=extra1) | Memorial fence, lamps, vintage cars and stone town | Memorial | [Memorial](screenshots/chapter-extra1.jpg) |
-| [Extra 2 · War at night](index.html?chapter=extra2) | Bombers strike the valley beyond two eight-wheel launchers | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
-| [Extra 3 · Ruins and the giant tree](index.html?chapter=extra3) | Birds circle the crown above a hollow framed by roots and ruins | Giant Tree | [Ruins](screenshots/chapter-extra3.jpg) |
+| [Extra 1 · The city remembers](index.html?chapter=extra1) | Iron fence, vintage cars and a gravel drive through grass | Memorial | [Memorial](screenshots/chapter-extra1.jpg) |
+| [Extra 2 · War at night](index.html?chapter=extra2) | X-47B aircraft drop 3D bombs beyond two eight-wheel launchers | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
+| [Extra 3 · Ruins and the giant tree](index.html?chapter=extra3) | Birds circle a 168 m tree above the hollow and broken walls | Giant Tree | [Ruins](screenshots/chapter-extra3.jpg) |
+
+In Extra 1 and Extra 2, one gravel drive crosses the grassy hill. Both scenes omit street lamps and paving.
+Select **Vintage Cars** or **Smoke Towers** to see the drive.
+**Night Siege** and **Air Raid** show the aircraft markings and bomb fins in a magnified inset.
+In Extra 3, **Hollow Arch** frames the 6.27 m wide opening. **Trunk Ascent** looks up the trunk.
+**Crown Flight** shows the upper branches and birds.
 
 The first visit starts at `ch1`. The page saves your choice in `localStorage` under `underTreeChapter`.
 A valid URL such as `index.html?chapter=extra2` overrides the saved choice on load.

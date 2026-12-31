@@ -1,7 +1,7 @@
 # Under the Tree
 
 Five chapters share one hill, one summit tree and one aligned valley town. One metre equals one world unit. Y points up.
-Each chapter has six unique views and its own 60-second tour. Omit people and text from every frame.
+Each chapter has six unique views and its own 60-second tour. Omit people. Limit scene text to the aircraft markings.
 
 ## Reference and frame
 
@@ -17,7 +17,8 @@ Pillow measured four horizontal bands of equal height in each source. Each cell 
 
 The map places the hill outside the central district. The seventh image sets the framing for ch1.
 View 1 frames each chapter against its reference image: `ref1` for `ch1`, `ref2` for `ch139`, `ref3` for `extra1`, `ref4` for `extra2` and `ref5` for `extra3`.
-Use `ref8` for the carriers and `ref9` for the arch and flock. Omit the figure.
+Use `ref8` for the carriers and `ref9` for the arch and flock.
+Use `ref10` for the X-47B silhouette and `ref11` for the memorial fence and cars. Omit all figures.
 Use the same 40.61° vertical field of view in landscape. The sources give no lens data.
 
 ### Rendered palette baseline
@@ -41,8 +42,8 @@ Compare each channel with the approved render at a tolerance of 10 units. Retain
 4. Draw the wall only in `ch1`. Keep the summit at `(0, 22, 0)`.
 5. Sort grass, flowers and stones in 16 × 16 cells. Reserve all 30 camera positions and all 3,000 tour samples.
 6. Remove the old near-hill building ring for `extra1` to `extra3`. Keep the chapter props at the hill.
-7. Add a paved road and a 14 m iron fence with finials for `extra1`. Add hedges, lamps, memorial benches and vintage cars.
-8. Keep exposed roots, two tilted launcher trucks, two swept aircraft formations with contrail dashes, rubble, fires and embers for `extra2`.
+7. Keep the iron fence at radius 14 m in `extra1`. Keep its finials, low hedges, benches and three vintage cars.
+8. Keep exposed roots, two tilted launcher trucks, two flying-wing formations, rubble, fires and embers for `extra2`.
 9. Add valley smoke columns and fire flares across `(0, -700)` in the `extra2` particle shader.
 10. Keep broken walls, lintels, fallen roof beams, moss, ivy, rubble and conifers for `extra3`. Omit aircraft, fires and smoke.
 
@@ -57,7 +58,7 @@ Compare each channel with the approved render at a tolerance of 10 units. Retain
 | Start of mountains from town centre | 700 | 700 | 700 | 700 | 700 |
 | Half-width of valley | 1400 | 1400 | 1400 | 1400 | 1400 |
 | Height of central streets | 44 | 34 | 34 | 34 | 34 |
-| Tree height | 18 | 20 | 20 | 26 | 42 |
+| Tree height | 18 | 20 | 20 | 26 | 168 |
 | Valley town look | Intact tile roofs | Intact tile roofs | 5–7 storey stone houses | Broken towers and fires | Collapsed mossy ruins |
 
 ### Construction
@@ -86,10 +87,28 @@ In `extra3`, collapsed mossy blocks sit 0.8 to 16.3 m high with irregular spacin
 The full scatter starts with 102000 grass samples, 26000 flower samples and 1020 stones.
 Reject flowers beyond 45 m. Keep about one flower in eight for the late sun.
 
+### Memorial and siege hill
+
+Draw grass tufts in both chapters. Remove paving, kerbs and street lamps.
+One gravel drive starts at (0, ?6) and crosses the north slope to (0, ?70).
+It widens from 5 to 7 m. The centre then curves through the gap in the groves to (0, ?232).
+The route covers 247.62 m in plan. Sample the existing terrain directly for the road surface.
+Blend the edges into grass and space the wheel ruts 1.70 m apart.
+In `extra1`, open the fence on the north side. Park the cars along the shoulders.
+In `extra2`, add cracks and loose rubble. Retain both military searchlights.
+
 ### War at night
 
-Only `extra2` draws the bomber mesh. Six straight lanes carry eight swept-wing aircraft each at Y = 91 to 110 m.
+Only `extra2` draws the bomber mesh. Six straight lanes carry eight X-47B aircraft each at Y = 91 to 110 m.
 The two formations cross 1,800 m in 60 s at 30 m/s. The XZ directions use unit vectors from (±1, −0.27), (±1, −0.06) and (±1, 0.15).
+Each airframe has 156 triangles, a span of 18.9 m and a length of 11.6 m.
+Give the centre section a depth of 1.4 m. Add a raised inlet and a recessed exhaust.
+Use a grey faceted shell with a darker underside, pointed tips and a shallow W at the rear.
+Apply WGSL stencils for ?N3? at both tips and ?NANY? and ?505? on the centre panel.
+Night Siege and Air Raid include an enlarged top view and a bomb profile. Both use the flight meshes.
+The inset disappears during movement or the tour.
+Each bomb has 180 triangles. A 2.4 m shell has a 0.32 m body diameter, an ogive nose and a tapered tail.
+Add four tail fins, two mid-body strakes and a faint glow on the tail.
 Each aircraft releases three bombs from its belly every 60 s. Releases within a group differ by 0.72 s.
 Groups start 1.25 s apart. Each bomb follows a parabola at constant horizontal speed and falls at 9.81 m/s².
 The shader sets the horizontal speed for each bomb to hit the same roof at 2 m intervals.
@@ -104,16 +123,17 @@ The front bumper carries tow hooks.
 ## Summit tree
 
 Anchor the trunk at `(0, 22, 0)`. Flute the bark and widen the root collar.
-Extend 15 roots across the paving. Split 23 primary limbs three times and add leaf sprays at their tips.
+Extend 15 roots across the ground. Split 23 primary limbs three times and add leaf sprays at their tips.
 Normalize the highest leaf to 20 m. The vertex shader scales the tree to 18, 20, 20 and 26 m from `ch1` to `extra2`.
-The separate `extra3` mesh reaches Y = 64 m, or 42 m above the hill. Eight tiers of boughs form the crown.
-The v4 trunk had a nominal base diameter of 5.26 m and no opening.
-The flared collar leaves a 6.60 m cut with a 6.41 m rise after height adjustment.
-The inner edges of the paired roots leave about 6.27 m clear at ground level. The rim rises about 6.21 m inside the arch.
+The separate `extra3` mesh reaches Y = 190 m, or 168 m above the hill. Eight tiers of boughs form the crown.
+Scale the trunk, buttresses, bark, boughs and foliage to four times their v5 size.
+Keep the arch and rim at their v5 size. The flared collar leaves a 6.60 m cut with a 6.41 m rise.
+The paired roots leave 6.27 m clear at ground level. The inner rim rises 6.21 m.
 A concave wall extends 4.3 m into the collar. The shade fades across the terrain at the threshold.
-Fifteen roots spread around the back. Eight twisting ridges join the collar to the trunk.
-Only `extra3` draws the 20 birds. They circle the crown every 60 s at radii of 24.39 to 35.29 m.
-Their mean heights range from 9.34 to 19.47 m above the crown. Each bird has a small body and two wing quads.
+Fifteen roots follow the slope. Eight twisting ridges join the collar to the trunk.
+Only `extra3` draws the 20 birds. They circle every 60 s at radii of 97.54 to 141.14 m.
+Their mean heights range from 9.34 to 19.47 m above the crown. Vertical motion adds up to 0.42 m in either direction.
+Each bird has a small body and two wing quads.
 The wings beat every 0.5 s with a separate phase for each bird.
 Apply only gentle wind sway to `extra3` foliage in the vertex shader so leaves do not stretch. Apply the same transform to the shadows.
 
@@ -130,7 +150,9 @@ Lower fog density in `extra1`, `extra2` and `extra3` so the aligned valley town 
 | extra2 | -24/38 | 0.42/0.52/0.88 | 0.012/0.020/0.052 | 0.18/0.075/0.055 | 0.065/0.072/0.11 | 0.16/0.085/0.078 | 0.26/0.27/0.38 | 0.18/0.18/0.16 | 1.06/0.96/0.98 | 0.11/0.85/0.0014/0/0.38 |
 | extra3 | 14/56 | 1.28/1.38/1.34 | 0.72/0.78/0.80 | 1.25/1.30/1.28 | 1.55/1.58/1.56 | 0.78/0.82/0.80 | 0.62/0.68/0.66 | 0.17/0.26/0.14 | 0.96/0.98/0.97 | 0.030/0.38/0.0011/0/1.08 |
 
-Use a 1024 × 1024 detail map. The close shadow map covers 84 m around `(0, 29, 0)`.
+Use a 1024 × 1024 detail map. The close shadow map covers 84 m around `(0, 29, 0)` in the first four chapters.
+In `extra3`, use a 192 m span and 260 m depth around `(0, 106, 0)`.
+Use 15.5% of the base fog density within 260 m of the trunk. Restore full density by 460 m.
 The wide shadow map covers 1440 m around `(0, 40, -610)` in all five chapters.
 Cloud noise fills a 128³ volume. A 4096 × 1024 panorama stores the light through the clouds.
 Render into RGBA16Float. Integrate shafts at half resolution. Use six levels of bloom, one ACES curve, gamma and triangular dither.
@@ -181,18 +203,18 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | 3 | Air Raid | -24, 38, 24 | -14, 46, -140 |
 | 4 | Burning City | 12, 68, -210 | -10, 36, -700 |
 | 5 | Fire Aerial | 175, 185, 115 | 0, 34, -510 |
-| 6 | Smoke Towers | -120, 76, 65 | 10, 42, -520 |
+| 6 | Smoke Towers | -40, 58, 14 | 10, 29, -70 |
 
 ### extra3 — Ruins and the giant tree
 
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
-| 1 | Giant Tree | 8, 33, 66 | 0, 41, 0 |
-| 2 | Broken Walls | 21, 27.5, 20 | 4, 25, -4 |
-| 3 | Mossy Rubble | -26, 29.0, 18 | -4, 29, -2 |
-| 4 | Lost Streets | 0, 62, -205 | 0, 28, -700 |
-| 5 | Ruin Aerial | 175, 185, 115 | 0, 32, -500 |
-| 6 | Conifer Slope | 68, 60, 56 | 0, 38, 0 |
+| 1 | Giant Tree | 118, 86, 235 | 0, 99, 0 |
+| 2 | Hollow Arch | 16, 28, 34 | 8, 25, 16 |
+| 3 | Trunk Ascent | -54, 43, 35 | 0, 112, 0 |
+| 4 | Lost Streets | -70, 74, -215 | 0, 28, -700 |
+| 5 | Ruin Aerial | 212, 303, 60 | 0, 58, -100 |
+| 6 | Crown Flight | 116, 183, 80 | 0, 148, 0 |
 
 ## Tours
 
@@ -203,11 +225,11 @@ The builder samples each tenth of a second (600 samples per chapter, 3000 total)
 | Seconds | ch1 | ch139 | extra1 | extra2 | extra3 |
 |---|---|---|---|---|---|
 | 0 | Wall Meadow | Late Sun | Memorial | Night Siege | Giant Tree |
-| 10 | Flower Slope | Trunk Valley | Iron Fence | Launchers | Broken Walls |
-| 20 | Outer Gate | Town Crest | Vintage Cars | Air Raid | Mossy Rubble |
+| 10 | Flower Slope | Trunk Valley | Iron Fence | Launchers | Hollow Arch |
+| 20 | Outer Gate | Town Crest | Vintage Cars | Air Raid | Trunk Ascent |
 | 30 | Wall Walk | Market Roofs | Stone Streets | Burning City | Lost Streets |
 | 40 | Valley Aerial | Basin Aerial | City Aerial | Fire Aerial | Ruin Aerial |
-| 50 | Hill Crest | Grove Edge | Spire Overlook | Smoke Towers | Conifer Slope |
+| 50 | Hill Crest | Grove Edge | Spire Overlook | Smoke Towers | Crown Flight |
 
 ## Sound and quality
 

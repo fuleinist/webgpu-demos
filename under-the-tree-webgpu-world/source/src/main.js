@@ -7,7 +7,7 @@ let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
-let flightPipe,flightBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
+let flightPipe,flightBG,burstPipe,burstBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
 // Directions, eight RGB triples, bloom, shafts, extinction, cloud gap and exposure.
 const lightSets=[[-93,25,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.258],
 [22,19,2.45,2.02,1.22,0.06,0.105,0.135,0.34,0.44,0.48,0.15,0.19,0.23,0.34,0.40,0.36,0.26,0.33,0.30,0.125,0.23,0.078,1.00,1.01,0.92,0.056,2.2,0.00088,0.16,0.48],
@@ -83,7 +83,9 @@ function pipelines(){
  closeSunPipe=pipeline(sc,'shadowFS',null,'closeShadowVS',layouts,1,true)
  skyPipe=pipeline(sc,'back',hdr,'full',[],AA,true)
  let seedBlend={srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'}
- flightPipe=pipeline(module(airborne),'fs',hdr,'vs',layouts,AA,true,{color:seedBlend,alpha:{}})
+ const air=module(airborne)
+ flightPipe=pipeline(air,'fs',hdr,'vs',layouts,AA,true)
+ burstPipe=pipeline(air,'fs',hdr,'vs',layouts,AA,true,{color:seedBlend,alpha:{}})
  seedPipe=pipeline(module(motes),'fs',hdr,'vs',[],AA,true,{color:seedBlend,alpha:{}})
  rayPipe=pipeline(ra,'march');blurPipe=pipeline(ra,'blur');postPipe=pipeline(ra,'post',fmt)
  karisPipe=pipeline(bl,'karis');downPipe=pipeline(bl,'tent')
@@ -134,7 +136,7 @@ function sortCells(){
 function drawCells(p,bake){
  for(let i=0;i<(bake?256:visible);i++){
     let c=cells[bake?i:ord[i]],d=bake?0:ranges[i],lod=d>729?2:d>225?1:0
-    if(!bake&&chapter!==2&&chapter!==3&&c.t)mesh(p,grass[lod],c.t,c.start)
+    if(!bake&&c.t)mesh(p,grass[lod],c.t,c.start)
     if(!bake&&chapter<2&&c.s>=(chapter?8:1))mesh(p,stalks[lod],chapter?c.s>>3:c.s,c.start+c.t)
     if(c.b&&chapter!==2)mesh(p,rocks[d>300?1:0],c.b,c.start+c.t+c.s)
  }
@@ -154,7 +156,18 @@ function landscape(enc){
  let air=cities[chapter].flight
  if(air){
   p.setPipeline(flightPipe);p.setBindGroup(0,flightBG);p.setVertexBuffer(1,air.lanes)
-  mesh(p,air.model,air.count)
+  if(chapter===4)mesh(p,air.model,air.count)
+  else{
+   p.setVertexBuffer(0,air.model.v);p.setIndexBuffer(air.model.i,'uint32')
+   p.drawIndexed(air.solid,air.count)
+   const v=VIEWS[3][viewIdx]
+   if(!flying&&(viewIdx===0||viewIdx===2)&&F[0]===v[1]&&F[1]===v[2]&&F[2]===v[3]&&F[3]===Math.atan2(v[4]-v[1],v[3]-v[6])){
+    p.drawIndexed(6,1,air.panel,0,48)
+    p.drawIndexed(air.plane+(air.solid-air.plane)/3,1,0,0,48)
+   }
+   p.setPipeline(burstPipe);p.setBindGroup(0,burstBG)
+   p.drawIndexed(air.panel-air.solid,air.count,air.solid)
+  }
  }
  if(chapter===3){p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,3800)}
  p.end()
@@ -217,7 +230,7 @@ async function bake(){
  solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow)
  sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
- flightBG=group(flightPipe,uni)
+ flightBG=group(flightPipe,uni);burstBG=group(burstPipe,uni)
  seedBG=group(seedPipe,uni)
 }
 function bakeLight(){
@@ -251,7 +264,8 @@ function collide(){
   }
  }
  let r=hypot(x,z)
- if(y<22+heights[chapter]*.68&&r<2.45){F[0]=x=x*2.45/(r||1);F[2]=z=z*2.45/(r||1)}
+ let limit=chapter===4?giantRadius(y):y<22+heights[chapter]*.68?2.45:0
+ if(r<limit){F[0]=x=x*limit/(r||1);F[2]=z=r?z*limit/r:limit}
  let d=dist(x,y,z)
  if(d<.56){
   let a=dist(x+.24,y,z)-dist(x-.24,y,z),b=dist(x,y+.24,z)-dist(x,y-.24,z),c=dist(x,y,z+.24)-dist(x,y,z-.24)

@@ -15,7 +15,7 @@ for(let f of ['index','dev','readable']){
  if(matches||(f==='index'&&h.length>=150000))process.exitCode=1
 }
 // Evaluate the same normalized tree and chapter scale used by the vertex shader.
-const {m,heights,VIEWS,townRows}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
+const {m,giant,heights,VIEWS,townRows,air,birds,margin,tours}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
 const townRows=[]
 const origSweep=Mesh.prototype.sweep
 for(let ch=0;ch<5;ch++){
@@ -29,12 +29,44 @@ for(let ch=0;ch<5;ch++){
  Mesh.prototype.sweep=origSweep
  townRows.push({ch,count:cnt,cx:sx/cnt,cz:sz/cnt,dist:hypot(sx/cnt,sz/cnt-townZ)})
 }
-;({m:tree(),heights,VIEWS,townRows})`)
+const upload=m=>m,buffer=a=>a,B={VERTEX:1}
+const margin=min(...tours[4].map(([x,y,z])=>hypot(x,z)-giantRadius(y)))
+;({m:tree(),giant:redwood(),heights,VIEWS,townRows,air:flight([[200,50,-400]]),birds:flight(null),margin,tours})`)
 let top=0
 for(let i=0;i<m.n;i++)top=Math.max(top,m.v[4*i+1]-22)
 assert(Math.abs(top-20)<.001)
 assert.deepEqual([...heights.slice(0,4)],[18,20,20,26])
-assert(top*heights[4]/20>=30,'Giant tree below 30 m')
+assert.equal(heights[4],168)
+let crown=0
+for(let i=0;i<giant.n;i++)crown=Math.max(crown,giant.v[4*i+1])
+assert(crown-22>=160,'Giant tree below 160 m')
+assert(Math.abs(crown-22-heights[4])<.001,'Unexpected crown height')
+assert(margin>0,'Giant tree intersects tour')
+console.log('Giant top',crown,'minimum tour margin',margin.toFixed(2))
+let orbitGap=Infinity
+for(let i=0;i<birds.lanes.length;i+=4){
+ assert(birds.lanes[i]>=96&&birds.lanes[i]<=144)
+ assert(birds.lanes[i+1]-crown>=8.42&&birds.lanes[i+1]-crown<=21.58)
+ for(const [x,y,z] of tours[4]){
+  orbitGap=Math.min(orbitGap,Math.hypot(Math.hypot(x,z)-birds.lanes[i],y-birds.lanes[i+1]))
+ }
+}
+assert(orbitGap>2,'Bird orbit intersects tour')
+console.log('Bird orbit clearance',orbitGap.toFixed(2))
+assert.equal(air.count,48)
+function extent(begin,end,axis){
+ let lo=Infinity,hi=-Infinity
+ for(let k=begin;k<end;k++){
+  const value=air.model.v[4*air.model.i[k]+axis]
+  lo=Math.min(lo,value);hi=Math.max(hi,value)
+ }
+ return hi-lo
+}
+const bomb=(air.solid-air.plane)/3
+assert(Math.abs(extent(0,air.plane,2)-18.9)<.001)
+assert(Math.abs(extent(0,air.plane,0)-11.6)<.001)
+assert(Math.abs(extent(air.plane,air.plane+bomb,0)-2.4)<.001)
+console.log('Triangles per aircraft',air.plane/3,'per bomb',bomb/3)
 console.log('Summit tree heights',heights)
 const allLabels=new Set()
 for(let ch=0;ch<5;ch++){

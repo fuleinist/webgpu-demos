@@ -44,7 +44,7 @@ try{
  assert.equal(extra3Labels.length,6)
  assert.notDeepEqual(extra3Labels,extra2Labels)
  const initial3=await coords()
- assert(initial3[0]===8&&Math.abs(initial3[1]-33)<.06&&initial3[2]===66)
+ assert(initial3[0]===118&&Math.abs(initial3[1]-86)<.06&&initial3[2]===235)
  for(let k=1;k<=6;k++){
   await p.keyboard.press('Digit'+k)
   assert.equal(await p.inputValue('#views'),String(k-1))
@@ -67,7 +67,7 @@ try{
  await c.send('Input.dispatchTouchEvent',{type,touchPoints:points});await p.waitForTimeout(500)
  }
  }
- if(touch)assert((await coords())[2]<65.5)
+ if(touch)assert((await coords())[2]<initial3[2]-.5)
  await p.keyboard.press('m');await p.waitForTimeout(600)
  assert.equal(await p.locator('#sound').textContent(),'Sound off')
  assert(await p.locator('#hud').isVisible());console.log(await p.locator('#hud').textContent())

@@ -55,8 +55,11 @@ fn lightuv(p:vec3f)->vec3f{
  return vec3f(.5+dot(a,r)/span,.5-dot(a,cross(U.sun.xyz,r))/span,.5-dot(a,U.sun.xyz)/1440.);
 }
 fn fieldLightUV(p:vec3f)->vec3f{
- let a=p-vec3f(0,29,0);let r=normalize(cross(vec3f(0,1,0),U.sun.xyz));
- return vec3f(.5+dot(a,r)/84.,.5-dot(a,cross(U.sun.xyz,r))/84.,.5-dot(a,U.sun.xyz)/180.);
+ let giant=U.wx.y==4.;
+ let a=p-vec3f(0,select(29.,106.,giant),0);
+ let r=normalize(cross(vec3f(0,1,0),U.sun.xyz));
+ let span=select(84.,192.,giant);
+ return vec3f(.5+dot(a,r)/span,.5-dot(a,cross(U.sun.xyz,r))/span,.5-dot(a,U.sun.xyz)/select(180.,260.,giant));
 }
 struct Screen{@builtin(position) p:vec4f,@location(0) uv:vec2f};
 @vertex fn full(@builtin(vertex_index) i:u32)->Screen{
@@ -169,6 +172,14 @@ const scene=common+light+dome+/*wgsl*/`
 @group(0) @binding(5) var ambient:texture_3d<f32>;
 @group(0) @binding(7) var closeShadow:texture_depth_2d;
 struct VIn{@builtin(instance_index) k:u32,@location(0) p:vec3f,@location(1) n:vec4f,@location(2) obj:vec4f};
+// Distance inside the gravel shoulder. The road meets the first city street.
+fn avenue(z:f32)->f32{
+ return .21*z*smoothstep(68.,110.,-z)*(1.-smoothstep(176.,232.,-z));
+}
+fn drive(p:vec2f)->f32{
+ let width=2.5+smoothstep(6.,70.,-p.y);
+ return min(min(-p.y-6.,232.+p.y),width-abs(p.x));
+}
 struct Out{@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) @interpolate(flat) id:u32,@location(3) tint:f32};
 fn world(i:VIn)->Out{
  var id=u32(round(i.n.w*127.));
@@ -193,9 +204,9 @@ fn world(i:VIn)->Out{
   let giant=U.wx.y==4.;
   if(giant){
    if(id==10u){
-    let ht=clamp((p.y-42.)/22.,0.,1.);
-    p.x+=.045*sin(p.z*1.1+U.cam.w*1.6)+.02*sin(p.x*3.2+U.cam.w*2.6);
-    tint=clamp(.32+.68*ht+.22*sin(atan2(p.z,p.x)*3.+p.y*.5),0.,1.);
+    let ht=clamp((p.y-102.)/88.,0.,1.);
+    p.x+=.18*sin(p.z*.275+U.cam.w*1.6)+.08*sin(p.x*.8+U.cam.w*2.6);
+    tint=clamp(.32+.68*ht+.22*sin(atan2(p.z,p.x)*3.+(p.y-22.)*.125+11.),0.,1.);
    }
   }else{
    let gw=1.+.44*(U.wx.z-1.);
@@ -204,7 +215,10 @@ fn world(i:VIn)->Out{
    if(id==10u){p.x+=.052*sin(p.z*1.3+U.cam.w*1.8)+.024*sin(p.x*4.+U.cam.w*3.);tint=t;}
   }
  }
- if(U.wx.y==4.&&id==3u&&length(i.obj.xz)<5.8){p=vec3f(0.,20.,0.);}
+ if(id==3u){
+  if(U.wx.y==4.&&length(i.obj.xz)<19.5){p=vec3f(0.,20.,0.);}
+  if((U.wx.y==2.||U.wx.y==3.)&&drive(i.obj.xz)>.05){p=i.obj.xyz-vec3f(0,1,0);}
+ }
  let q=p-U.cam.xyz;
  return Out(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),p,norm,id,tint);
 }
@@ -272,38 +286,22 @@ fn surface(i:Out)->vec4f{
     col*=.74+.47*grain.b;
    }
    ao*=textureSampleLevel(ambient,samp,clamp((p+vec3f(80,4,80))/vec3f(160,32,160),vec3f(.01),vec3f(.99)),0.).r;
-   if(ch==2.||ch==3.){
-    var crack=1.-smoothstep(.0,.052,a.a);
-    var stoneVar=1.;
-    if(ch==2.){
-     let rad=max(1.,r);
-     let ring=rad*.68;
-     let row=floor(ring);
-     let segs=max(12.,floor(row*4.2));
-     let ang=(atan2(p.x,p.z)+3.14159265)/6.2831853*segs+row*.5;
-     let cell=vec2f(row,floor(ang));
-     let chash=fract(sin(dot(cell,vec2f(12.9898,78.233)))*43758.5453);
-     let fR=abs(fract(ring)-.5);
-     let fA=abs(fract(ang)-.5);
-     crack=smoothstep(.452,.496,max(fR,fA));
-     stoneVar=.83+.29*chash;
-    }
-    let paveBase=select(vec3f(.41,.38,.36),vec3f(.50,.49,.47),ch==2.);
-    var paving=paveBase*stoneVar*value*(1.-.46*crack);
-    if(ch==2.){
-     let bevel=smoothstep(.40,.452,max(abs(fract(r*.68)-.5),abs(fract((atan2(p.x,p.z)+3.14159265)/6.2831853*max(12.,floor(floor(r*.68)*4.2))+floor(r*.68)*.5)-.5)))*(1.-crack);
-     paving*=1.+.075*bevel;
-    }
-    let edgeR=select(11.8,10.6+(a.r-.5)*3.4,ch==3.);
-    col=mix(col,paving,smoothstep(edgeR,edgeR+.9,r));
-    if(ch==2.){
-     col*=.82+.34*g.b;
-     col*=mix(.86+.28*map(p.xz*.85).b,1.,smoothstep(10.5,13.0,r));
-     ao*=.72+.27*smoothstep(.25,.65,a.r+.17*sin(p.z*.7));
-     ao*=.58+.42*smoothstep(0.,1.35,abs(r-14.));
-     ao*=.72+.28*smoothstep(0.,.85,abs(r-12.6));
-    }
+  }
+  if((ch==2.||ch==3.)&&id!=3u){
+   let road=vec2f(p.x-avenue(p.z),p.z);
+   let edge=drive(road);
+   if(edge> -1.){
+    let gravel=map(p.xz*.24);
+    let track=abs(abs(road.x+.085*(a.g-.5))-.85);
+    let rut=1.-smoothstep(.09,.29,track+.06*(g.b-.5));
+    let cracks=select(0.,1.-smoothstep(.012,.065,a.a),ch==3.);
+    let dirt=select(vec3f(.36,.27,.17),vec3f(.24,.21,.082),ch==2.)*value*(.71+.58*gravel.b)*(1.-.32*rut-.57*cracks);
+    col=mix(col,dirt,smoothstep(-.62,.53,edge+.47*(gravel.g-.5)+.31*(g.b-.5)));
    }
+  }
+  if(ch==2.){
+   col*=vec3f(1.40,1.20,2.38);
+   ao*=.72+.28*smoothstep(0.,.85,abs(r-12.6));
   }
   if(id==3u){ao*=.32+.95*i.tint;direct=.3+.59*facing;}
   ao*=.38+.62*smoothstep(1.,6.,r);
@@ -318,36 +316,37 @@ fn surface(i:Out)->vec4f{
   glow=col*select(.104,.138,ch==0.);
  }else if(id==5u){col=vec3f(.96,.57,.08);}
  else if(id==8u||id==9u){
-  let isHero=id==8u&&r<6.;
-  let ty=max(0.,p.y-22.);
+  let isHero=id==8u&&r<select(6.,24.,ch==4.);
+  let wood=select(p,(p-vec3f(0,22,0))*.25+vec3f(0,22,0),ch==4.);
+  let ty=max(0.,wood.y-22.);
   let gw=select(1.+.44*(U.wx.z-1.),1.,ch==4.);
   let czOff=select(-.22*ty*(gw/max(.1,U.wx.z)),0.,ch==4.);
   let cxOff=select(.19*sin(ty*.7/max(.1,U.wx.z))*gw,0.,ch==4.);
-  let rel=p.xz-vec2f(cxOff,czOff);
+  let rel=wood.xz-vec2f(cxOff,czOff);
   let angUV=atan2(rel.x,rel.y);
   let uCyl=angUV*.15915494;
-  let bend=map(p.xz*.052+p.y*.017);
-  let barkUV=p.xz+vec2f(.59*bend.g,.44*bend.r)+.077*sin(p.y*1.4+p.xz);
-  let vein=select(map(barkUV*.34),map(vec2f(uCyl*4.+sin(p.y*.38+bend.g*2.2)*.03,p.y*.11+bend.r*.18)),isHero);
-  let fineBark=mix(select(map(barkUV*2.1).g,map(vec2f(uCyl*12.,p.y*.24)).g,isHero),.5,smoothstep(8.,34.,d));
-  let fissure=select(1.-smoothstep(.03,.21,vein.a),smoothstep(.26,.74,.5+.5*sin(angUV*26.+bend.g*7.+sin(p.y*.9)*.8))*.65+.35*(1.-smoothstep(.04,.24,vein.a)),isHero);
+  let bend=map(wood.xz*.052+wood.y*.017);
+  let barkUV=wood.xz+vec2f(.59*bend.g,.44*bend.r)+.077*sin(wood.y*1.4+wood.xz);
+  let vein=select(map(barkUV*.34),map(vec2f(uCyl*4.+sin(wood.y*.38+bend.g*2.2)*.03,wood.y*.11+bend.r*.18)),isHero);
+  let fineBark=mix(select(map(barkUV*2.1).g,map(vec2f(uCyl*12.,wood.y*.24)).g,isHero),.5,smoothstep(8.,34.,d));
+  let fissure=select(1.-smoothstep(.03,.21,vein.a),smoothstep(.26,.74,.5+.5*sin(angUV*26.+bend.g*7.+sin(wood.y*.9)*.8))*.65+.35*(1.-smoothstep(.04,.24,vein.a)),isHero);
   let bark=.34+.84*vein.g+.42*vein.b+.24*b.r-select(.28,.22,isHero)*fissure+(fineBark-.5)*.28;
-  let lines=select(map(barkUV*.93+.083*vein.g),map(vec2f(uCyl*6.+.04*vein.g,p.y*.16)),isHero);
+  let lines=select(map(barkUV*.93+.083*vein.g),map(vec2f(uCyl*6.+.04*vein.g,wood.y*.16)),isHero);
   let ink=smoothstep(.006,.074,lines.a);
   col=mix(vec3f(.195,.141,.094),vec3f(.13,.17,.071),smoothstep(.58,.82,b.r+.13*n.y))*bark*(.33+1.12*lines.g)*(.73+.27*ink);
   if(isHero){
-   let collarMoss=smoothstep(23.8,22.1,p.y)*smoothstep(.15,.72,n.y+.35*(b.g-.5));
+   let collarMoss=smoothstep(23.8,22.1,wood.y)*smoothstep(.15,.72,n.y+.35*(b.g-.5));
    if(ch!=3.){col=mix(col,col*vec3f(.62,.92,.48),collarMoss*select(.42,.62,ch==4.));}
    ao*=.80+.20*(1.-fissure*.75);
   }
   if(ch==4.){
    let hatchFade=1.-smoothstep(35.,115.,d);
-   let h1=smoothstep(.36,.68,sin((p.x*1.1+p.z*1.1)*18.+p.y*2.4+vein.g*6.)*.5+.5);
-   let h2=smoothstep(.38,.70,sin((p.x-p.z)*14.-p.y*9.5+lines.r*5.)*.5+.5);
+   let h1=smoothstep(.36,.68,sin((wood.x*1.1+wood.z*1.1)*18.+wood.y*2.4+vein.g*6.)*.5+.5);
+   let h2=smoothstep(.38,.70,sin((wood.x-wood.z)*14.-wood.y*9.5+lines.r*5.)*.5+.5);
    let hatch=mix(.54,1.,h1*.65+h2*.35);
    col*=mix(1.,hatch,hatchFade*.72);
   }
-  ao*=.42+.58*smoothstep(21.85,23.25,p.y);
+  ao*=.42+.58*smoothstep(21.85,23.25,wood.y);
  }else if(id==10u||id==23u){
   let fleck=map((p.xz+p.y*vec2f(.46,1.))*.24);
   let microFade=smoothstep(6.,32.,d);
@@ -494,21 +493,26 @@ fn surface(i:Out)->vec4f{
  }
  if(ch==4.){
   if(id==23u){c*=.24;}
+  if(id<=3u||id==7u){c*=mix(.32,1.,smoothstep(180.,370.,r));}
   if(id==8u||id==9u){c*=.46;}
   if(id==10u){c*=.48;}
   if(id==24u||id==16u){c*=.46;}
-  let recess=dot(p.xz,vec2f(.444,.896));
+  let recess=dot(p.xz,vec2f(.444,.896))-14.8;
   if(id==25u){
    let edge=smoothstep(-1.3,3.1,recess);
    return vec4f(vec3f(.002,.001,.0007)+vec3f(.21,.14,.082)*edge*edge*(.32+g.b),1.);
   }
-  if((id==1u||id==7u)&&r<7.){
-   c*=.45+.55*smoothstep(1.,7.,r);
+  if((id==1u||id==7u)&&r<22.){
+   c*=.45+.55*smoothstep(13.,21.,r);
    let lip=smoothstep(1.6,5.8,recess+.52*g.b);
-   c*=.012+.988*max(lip,smoothstep(3.4,5.,r));
+   c*=.012+.988*max(lip,smoothstep(18.,20.5,r));
   }
  }
  if(ch==3.){
+  if(id<=3u){
+   let moon=c*vec3f(.95,1.,1.46)+vec3f(.034,.038,.066)*(.5+.65*g.b);
+   c=mix(moon,c,smoothstep(46.,96.,r));
+  }
   if(id==20u||id==22u||id==18u){
    c+=col*(vec3f(.24,.29,.44)*(.66+.33*n.y)+vec3f(.72,.24,.07)*max(0.,-n.x*sign(p.x)));
   }
@@ -519,7 +523,7 @@ fn surface(i:Out)->vec4f{
   let fRim=pow(clamp(1.-abs(dot(v,n)),0.,1.),2.2)*smoothstep(-.3,.5,dot(n,vec3f(0.,-.2,-1.)));
   c+=col*vec3f(2.1,.42,.075)*fDist*(fNorm+.45*fRim)*(1.+.12*sin(U.cam.w*8.));
  }
- let haze=1.-exp(-select(1.,.62,ch==4.&&id==23u)*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
+ let haze=1.-exp(-select(1.,mix(.155,1.,smoothstep(260.,460.,r)),ch==4.)*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
  let fogMix=select(U.fogCol.rgb,mix(vec3f(.48,.43,.28),U.fogCol.rgb,smoothstep(34.,110.,p.y)),ch==1.);
  return vec4f(mix(c+glow,fogMix,haze),1.);
 }
@@ -527,12 +531,13 @@ fn surface(i:Out)->vec4f{
 @fragment fn foliageFS(i:Out)->@location(0) vec4f{return surface(i);}
 `
 const airborne=common+/*wgsl*/`
-struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) uv:vec2f};
+struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) uv:vec2f,@location(2) decal:vec3f};
 @vertex fn vs(@location(0) p:vec3f,@location(1) n:vec4f,@location(2) lane:vec4f,@builtin(instance_index) j:u32)->Air{
  let t=U.cam.w;
  var pos:vec3f;
  var uv=vec2f(0.);
  var color=vec4f(.001,.001,.002,1.);
+ var decal=vec3f(0.);
  if(U.wx.y==4.){
   let a=(t+lane.w)*.104719755;
   let radial=vec3f(sin(a),0.,cos(a));
@@ -541,30 +546,51 @@ struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) u
   pos.y=lane.y+p.y+.42*sin(3.*a+lane.z)+abs(p.z)*(.14+.52*beat);
  }else{
   let part=u32(round(n.w*127.));
+  let plane=part<2u||part==14u;
+  if(plane){
+   let diffuse=select(.16+.07*n.z,.32+.21*n.y+.36*n.z+.28*n.x,part==0u);
+   color=vec4f(vec3f(.88,.95,1.)*select(diffuse,.009,part==14u),1.);
+   if(part==0u){decal=vec3f(p.z,p.x,1.);}
+  }else if(part==2u){
+   color=vec4f(vec3f(.073,.082,.089)*(.76+.62*n.y+.24*n.z),1.);
+  }else if(part==3u){color=vec4f(.91,.23,.046,1.);}
+  if(j==48u){
+   // Orthographic recognition inset. The bomb uses a separate magnification.
+   let scale=min(.31,.55*U.res.y/U.res.x);
+   var q=vec2f(p.z,.87*p.x+.49*p.y+1.23);
+   var depth=.78+.012*(.87*p.y-.49*p.x);
+   if(part==15u){q=p.xy*vec2f(10.5,7.2);depth=.55;decal=vec3f(p.xy,2.);}
+   else if(!plane){
+    q=vec2f(3.7*p.x,3.7*(p.y*.9+p.z*.436)-5.11);
+    depth=.8+.08*(p.z*.9-p.y*.436);
+    if(part==2u){color=vec4f(color.rgb*3.,1.);}
+   }
+   let unit=vec2f(scale,scale*U.res.x/U.res.y)/21.;
+   return Air(vec4f(vec2f(1.)+unit*(q-vec2f(11.7,8.4)),depth,1.),color,uv,decal);
+  }
   let row=f32((j%6u)/2u);
   let along=normalize(vec3f(sign(lane.x),0.,-.27+.21*row));
   let across=vec3f(-along.z,0.,along.x);
   let up=vec3f(0.,1.,0.);
   let altitude=91.+6.*row+f32(j%8u);
   let fall=sqrt((altitude-1.-lane.y)/4.905);
-  let drop=select(round(n.x*127.),0.,part<2u||part==14u);
+  let drop=select(round(n.x*127.),0.,plane);
   let age=60.*(fract((t-lane.w)/60.+.5)-.5)-drop*.72;
   let speed=30.-drop*19.6/fall;
   let hit=lane.xyz+along*(drop*2.-2.);
   let center=vec3f(hit.x,altitude,hit.z)+along*(speed*(age-fall));
-  if(part<2u||part==14u){
-   pos=center+along*p.x+up*(p.y+p.z*.36*sign(lane.x))+across*p.z;
-   if(part==1u){color=vec4f(.35,.31,.35,.64);}
-   if(part==14u){color=vec4f(.82,.39,.23,1.);}
+  if(plane){
+   let bank=-sign(lane.x)*.44;
+   pos=center+along*p.x+up*(p.y*cos(bank)+p.z*sin(bank))+across*(p.z*cos(bank)-p.y*sin(bank));
   }else if(part<4u){
-   if(age<0.||age>fall){return Air(vec4f(0.,0.,-1.,1.),color,uv);}
+   if(age<0.||age>fall){return Air(vec4f(0.,0.,-1.,1.),color,uv,decal);}
    let axis=normalize(along*speed-up*(9.81*age));
    pos=center-up*(1.+4.905*age*age)+axis*p.x+cross(across,axis)*p.y+across*p.z;
-   if(part==3u){color=vec4f(8.,2.7,.32,1.);}
+
   }else{
    let dt=age-fall;
    let life=select(select(1.1,.42,part==4u),3.6,part==5u);
-   if(dt<0.||dt>life){return Air(vec4f(0.,0.,-1.,1.),color,uv);}
+   if(dt<0.||dt>life){return Air(vec4f(0.,0.,-1.,1.),color,uv,decal);}
    let f=dt/life;
    uv=p.xy;
    pos=hit;
@@ -583,9 +609,33 @@ struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) u
   }
  }
  let q=pos-U.cam.xyz;
- return Air(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),color,uv);
+ return Air(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),color,uv,decal);
+}
+// Six rows of five bits per stencil. Read left to right from above.
+fn stencil(p:vec2f,bits:vec4u)->bool{
+ let q=vec2i(floor(p/vec2f(.166,.20)));
+ if(any(q<vec2i(0))||q.x>=24||q.y>=6||q.x%6==5){return false;}
+ return (bits[q.x/6] & (1u<<u32(5*q.y+4-q.x%6)))!=0u;
 }
 @fragment fn fs(i:Air)->@location(0) vec4f{
+ let q=i.decal.xy;
+ if(i.decal.z>1.5){
+  let d=1.-abs(q);
+  let corner=max(d.x,d.y)<.118;
+  let line=min(d.x*1.46,d.y);
+  let tick=abs(q.x)<.003||abs(q.y)<.004;
+  let mark=line<select(.007,.019,corner)||(tick&&line<.06);
+  return vec4f(select(vec3f(.028,.036,.055)*(.95-.25*dot(q,q)),vec3f(.31,.36,.4),mark),1.);
+ }
+ if(i.decal.z>.5){
+  let pt=vec2f(q.x,-q.y);
+  let n=588896049u;
+  let five=487651871u;
+  if(stencil(pt+vec2f(1.91,-.86),vec4u(n,589284910u,n,138553905u))){return vec4f(1.9,2.,2.,1.);}
+  if(stencil(pt+vec2f(1.4,.76),vec4u(five,488295982u,five,0u))||
+     stencil(pt-vec2f(sign(q.x)*6.17-.91,1.57),vec4u(n,487626814u,0u,0u))){return vec4f(.003,.004,.006,1.);}
+ }
+
  let fade=max(0.,1.-dot(i.uv,i.uv));
  return vec4f(i.color.rgb,i.color.a*fade*fade);
 }`
