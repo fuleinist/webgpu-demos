@@ -142,6 +142,95 @@ function tree(){
  for(let i=1;i<m.n*4;i+=4)if(m.b[4*i+11]!==9)m.v[i]=22+(m.v[i]-22)*20/(top-22)
  return m
 }
+function redwood(){
+ rseed(827)
+ const m=new Mesh(8),K=36
+ const cx=y=>.24*sin(y*.14)+.09*sin(y*.37)
+ const cz=y=>.16*cos(y*.12)-.12
+ // Tall straight fluted redwood column tapering cleanly over 42 m above y=22.
+ for(let i=0;i<=48;i++){
+  let y=i*(42/48)-.5,u=clamp(y/41.5)
+  let r=1.48*(1-.86*u**1.15)+1.15*exp(-max(0,y)*.42)
+  let ox=cx(y),oz=cz(y)
+  for(let j=0;j<K;j++){
+   let a=j*tau/K
+   let flute=1+.095*exp(-max(0,y)*.18)*sin(9*a+y*.12)+.055*cos(5*a-y*.21)+.03*sin(13*a)
+   let R=r*flute
+   let k=m.add(ox+R*sin(a),22+y,oz+R*cos(a),sin(a),.06+exp(-max(0,y)*.7),cos(a))
+   let q=j===K-1?k+1-K:k+1
+   if(i)m.quad(k,q,q-K,k-K)
+  }
+ }
+ // 15 prominent buttress roots emerging cleanly around the flared collar.
+ for(let j=0;j<15;j++){
+  let a=tau*j/15+.06*(rand()-.5),p=[cx(2.2)+.82*sin(a),24.65,cz(2.2)+.82*cos(a)],r=.82,d=1.05
+  for(let k=1;k<=9;k++){
+   a+=.09*(rand()-.5);d+=.42+rand()*.52
+   let q=[sin(a)*d,21.68+2.95*exp(-k*.58),cos(a)*d]
+   m.tube(p,q,r,9,10,r*.78);p=q.map((x,i)=>mix(x,p[i],.14));r*=.78
+  }
+ }
+ // Lush un-warped redwood foliage clusters placed straight along each spreading bough.
+ function pad([x,y,z],sx,sy,count=220){
+  for(let i=0;i<count;i++){
+   let a=rand()*tau,b=rand()*2-1,c=sqrt(1-b*b),d=rand()**.44
+   let u=c*cos(a),v=c*sin(a),X=x+u*d*sx,Y=y+b*d*sy,Z=z+v*d*sx
+   let w=.11+rand()*.24,l=rand()*tau,A=cos(l)*w,B=sin(l)*w
+   for(let s of [-1,1]){
+    let n=m.n
+    m.add(X-A*.48,Y-w*.32,Z-B*.48,u,b+.22,v,10)
+    m.add(X+A*.12-B*.42*s,Y-w*.15,Z+B*.12+A*.42*s,u,b+.45,v,10)
+    m.add(X+A*.68,Y+w*.42,Z+B*.68,u,b+.68,v,10)
+    m.add(X+A*.12+B*.14*s,Y+w*.16,Z+B*.12-A*.14*s,u,b+.45,v,10)
+    m.quad(n,n+1,n+2,n+3)
+   }
+  }
+ }
+ const tiers=[
+  [22.4,5,5.9,.33,-1.25,1.08],
+  [24.9,5,6.9,.32,-.92,1.16],
+  [27.4,6,7.0,.30,-.55,1.12],
+  [29.9,5,6.1,.27,-.28,1.06],
+  [32.5,5,5.2,.24,.02,.98],
+  [34.9,5,4.2,.21,.22,.90],
+  [37.2,4,3.2,.18,.42,.80],
+  [39.4,4,2.2,.14,.62,.68]
+ ]
+ for(let ti=0;ti<tiers.length;ti++){
+  let [ty,nb,tlen,tr,droop,ps]=tiers[ti]
+  for(let bi=0;bi<nb;bi++){
+   let a=bi*tau/nb+ti*1.37+(rand()-.5)*.45
+   let y0=22+ty+(rand()-.5)*1.25
+   let len=tlen*(.78+.38*rand())
+   let p0=[cx(ty)+sin(a)*.42,y0,cz(ty)+cos(a)*.42]
+   let p1=[p0[0]+sin(a)*len*.50,y0+droop*.68+(rand()-.5)*.55,p0[2]+cos(a)*len*.50]
+   let p2=[p0[0]+sin(a)*len,y0+droop*.32+.28+(rand()-.5)*.55,p0[2]+cos(a)*len]
+   m.tube(p0,p1,tr,8,7,tr*.64)
+   m.tube(p1.map((x,i)=>mix(x,p0[i],.08)),p2,tr*.66,8,6,tr*.24)
+   pad([mix(p0[0],p1[0],.7),mix(p0[1],p1[1],.7)+.15,mix(p0[2],p1[2],.7)],1.75*ps,1.05*ps,140)
+   pad(p1,2.05*ps,1.22*ps,185)
+   pad(p2,2.15*ps,1.18*ps,205)
+   for(let s of [-1,1]){
+    let sa=a+s*(.45+rand()*.36),sl=len*(.34+.20*rand())
+    let q=[p1[0]+sin(sa)*sl,p1[1]+.1+(rand()-.5)*.65,p1[2]+cos(sa)*sl]
+    m.tube(p1,q,tr*.42,8,5,tr*.16)
+    pad(q,1.72*ps,1.02*ps,160)
+   }
+  }
+ }
+ // Irregular feathered apical leader crown capping at y=64 m (42 m above hill).
+ for(let i=0;i<5;i++){
+  let a=i*tau/5+.3,p0=[cx(40.5),62.2,cz(40.5)]
+  let q=[p0[0]+sin(a)*.95,62.8+i*.22,p0[2]+cos(a)*.95]
+  m.tube(p0,q,.12,8,5,.05)
+  pad(q,1.35,.92,150)
+ }
+ pad([cx(41.4),63.4,cz(41.4)],1.32,1.05,190)
+ let top=0
+ for(let i=1;i<m.n*4;i+=4)top=max(top,m.v[i])
+ for(let i=1;i<m.n*4;i+=4)if(m.b[4*i+11]!==9)m.v[i]=22+(m.v[i]-22)*42/(top-22)
+ return m
+}
 function wall(){
  const at=(a,y,r=520)=>[sin(a)*r,y,cos(a)*r+townZ]
  let m=new Mesh(11),N=192
@@ -630,7 +719,7 @@ function makeWorld(D){
   }
   ambient=volume(a,NX/4,NY/4,NZ/4)
   cells=Array.from({length:256},(_,k)=>({x:(k%16-7.5)*7,z:(floor(k/16)-7.5)*7,items:[[],[],[]]}))
-  farHills=mountains(true);valley=foothills();works=upload(tree());rampart=wall();cities=chapters.map((_,k)=>city(D,k))
+  farHills=mountains(true);valley=foothills();works=upload(tree());giantTree=upload(redwood());rampart=wall();cities=chapters.map((_,k)=>city(D,k))
   for(let j=0;j<3;j++){
     grass.push(tuft(j,false));stalks.push(bloomMesh(j))
     if(j<2){let m=new Mesh(7);m.icosphere(j||LV===2?1:2);rocks.push(upload(m))}

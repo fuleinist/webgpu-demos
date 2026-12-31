@@ -1,7 +1,7 @@
 const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,closeSunPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
-let terrain,farHills,valley,works,cells,instances,ambient,rampart,cities,vapourMap
+let terrain,farHills,valley,works,giantTree,cells,instances,ambient,rampart,cities,vapourMap
 let uni,tex,shadow,closeShadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0
@@ -139,7 +139,7 @@ function drawCells(p,bake){
  }
 }
 function scenery(p){
- mesh(p,works);mesh(p,terrain)
+ mesh(p,chapter===4?giantTree:works);mesh(p,terrain)
  mesh(p,valley)
  if(!chapter)mesh(p,rampart)
  mesh(p,cities[chapter])

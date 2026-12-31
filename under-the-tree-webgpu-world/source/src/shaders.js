@@ -192,30 +192,10 @@ fn world(i:VIn)->Out{
   let t=(p.y-22.)*.05;
   let giant=U.wx.y==4.;
   if(giant){
-   let r0=length(p.xz);
-   let ang=atan2(p.z,p.x);
    if(id==10u){
-    let u=clamp((t-.43)/.57,0.,1.);
-    let nTiers=5.;
-    let wave=u*nTiers*6.2831853;
-    let shelf=.48+.52*(.5+.5*cos(wave-.65));
-    let lobe=mix(1.,.72+.18*sin(ang*7.+u*6.)+.12*cos(ang*11.-u*8.),smoothstep(1.5,4.0,r0));
-    let cone=mix(1.04,.24,pow(u,.82));
-    let edgePull=mix(1.,.82,smoothstep(7.8,13.0,r0));
-    let gw=cone*shelf*lobe*edgePull;
-    p.x*=gw;p.z*=gw;
-    let yc=.39+.61*u;
-    p.y=22.+20.*U.wx.z*min(1.,yc);
-    p.x+=.038*sin(p.z*1.3+U.cam.w*1.8)+.018*sin(p.x*4.+U.cam.w*3.);
-    tint=mix(.16,1.,(.5+.5*cos(wave-.65))*.68+u*.32);
-   }else{
-    let bole=.56+.40*exp(-max(0.,t)*9.5)-.16*t;
-    let boleR=max(.15,1.76-1.42*t+1.56*exp(-max(0.,t)*24.6));
-    let limbPull=min(1.,(boleR*1.19)/max(r0,.01));
-    let u=clamp((t-.40)/.60,0.,1.);
-    let yc=mix(t,.44+.56*u,smoothstep(.30,.52,t));
-    p.x*=bole*limbPull;p.z*=bole*limbPull;
-    p.y=22.+20.*U.wx.z*min(1.,yc);
+    let ht=clamp((p.y-42.)/22.,0.,1.);
+    p.x+=.045*sin(p.z*1.1+U.cam.w*1.6)+.02*sin(p.x*3.2+U.cam.w*2.6);
+    tint=clamp(.32+.68*ht+.22*sin(atan2(p.z,p.x)*3.+p.y*.5),0.,1.);
    }
   }else{
    let gw=1.+.44*(U.wx.z-1.);
@@ -473,7 +453,7 @@ struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) li
   let wind=select((e3-.35)*48.*t,0.,smoke);
   let drift=sin(phase*23.+t*(4.+e2*6.))*t*select(4.+e3*14.,16.,smoke)+wind;
   let h=select(pow(t,1.15)*(18.+e2*95.+e3*40.)+e3*8.,t*(110.+phase*55.)+8.,smoke);
-  let emberSz=(.65+pow(e2,3.4)*2.1)*(1.-t*.65);
+  let emberSz=(.55+pow(e2,3.8)*1.55)*(1.-t*.65);
   let size=select(emberSz,18.+t*30.+phase*12.,smoke);
   let sp=vec3f(bx+drift+cos(phase*41.+f32(idx))*select(6.+e2*18.,10.,smoke),by+h,bz+drift*.45+sin(phase*29.+f32(idx))*select(6.+e3*14.,10.,smoke));
   let p=sp+(uv.x*U.r.xyz+uv.y*U.u.xyz*select(.9+.55*e3,1.35,smoke))*size-U.cam.xyz;

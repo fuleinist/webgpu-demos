@@ -75,8 +75,9 @@ Reject flowers beyond 45 m. Keep about one flower in eight for the late sun.
 
 Anchor the trunk at `(0, 22, 0)`. Flute the bark and widen the root collar.
 Extend 15 roots across the paving. Split 23 primary limbs three times and add leaf sprays at their tips.
-Normalize the highest leaf to 20 m before the vertex shader scales to 18, 20, 20, 26 and 42 m.
-Shape the crown in `extra3` into five continuous tiered redwood bough whorls in the vertex shader and pull oak limbs inside the trunk radius. Apply the same transform to the shadows.
+Normalize the highest leaf to 20 m before the vertex shader scales to 18, 20, 20 and 26 m for `ch1` to `extra2`.
+For `extra3`, build a separate un-warped `redwood()` mesh 42 m tall with a fluted columnar trunk, 15 buttress roots and eight tiered spreading bough whorls.
+Apply only gentle wind sway to `extra3` foliage in the vertex shader so leaves do not stretch. Apply the same transform to the shadows.
 
 ## Light
 
