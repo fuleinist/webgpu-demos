@@ -1,0 +1,414 @@
+const POSES=[[28,21.85,6,-1,26.35,-4],[1,29.1,12.6,4,25.8,0],[-9,24,12,3,26,1],[4,23.5,16,0,26.5,0],[58,41,71,8,39,0],[25,82,45,0,16,-10]]
+const FLY=[[28,21.85,6,-1,26.35,-4],[21,24,14,0,25,1],[1,29.1,12.6,4,25.8,0],[-15,26,16,0,28,0],[-36,39,5,0,28,1],[-33,54,-8,0,24,-3],[0,68,-10,0,22,0],[34,52,-8,0,25,-4],[31,35,-5,0,27,-7],[30,25,0,0,26,-8]]
+const heights=[18,20,20,26,42]
+const obstacles=[]
+const spine=[16,70,22,0]
+function mountains(){
+ const m=new Mesh(2),K=LV===2?256:480
+ // A level valley meets the zero rim of the summit mesh.
+ m.sweep([-520,-.56,-170],[520,-.56,-170],1080,1,2)
+ for(let j=0;j<3;j++){
+  for(let b=0;b<=34;b++)for(let i=0;i<=K;i++){
+   let a=tau*(i%K)/K,t=b/34,r=290+120*j+t*194,x=r*sin(a),z=-170-r*cos(a)
+   let f=fbm(x*.011,19+j,z*.011),g=fbm(x*.045,1,z*.045)
+   let y=-2+sin(PI*t)*(8+j*8+f*f*(100+j*36)+g*12)
+   let k=m.add(x,y,z,-sin(a)*cos(t*PI),1,cos(a)*cos(t*PI))
+   if(i&&b)m.quad(k,k-1,k-2-K,k-1-K)
+  }
+ }
+ return upload(m)
+}
+function tree(){
+ rseed(613)
+ const m=new Mesh(8),K=40
+ // A continuous lobed bole gives each root a ridge at the collar.
+ for(let i=0;i<=28;i++){
+  let y=i*.5-.5,r=1.76-.071*y+1.56*exp(-max(0,y)*1.23)
+  for(let j=0;j<K;j++){
+   let a=j*tau/K,R=r*(1+.086*sin(8*a+y*.27)+.062*cos(5*a-y*.41)+.037*sin(13*a))
+   let k=m.add(.19*sin(y*.7)+R*sin(a),22+y,R*cos(a)-.22*y,sin(a),.08+exp(-y),cos(a))
+   let q=j===K-1?k+1-K:k+1
+   if(i)m.quad(k,q,q-K,k-K)
+  }
+ }
+ for(let j=0;j<15;j++){
+  let a=tau*j/15,p=[.55*sin(a),23.55,.55*cos(a)],r=.76,d=.85
+  for(let k=1;k<=8;k++){
+   a+=.103*(rand()-.5);d+=.42+rand()*.6
+   let q=[sin(a)*d,21.74+1.94*exp(-k*.69),cos(a)*d]
+   m.tube(p,q,r,9,11,r*.77);p=q.map((x,i)=>mix(x,p[i],.16));r*=.77
+  }
+ }
+ // Separate sprays overlap in three dimensions. Their normals follow each bough.
+ function spray([x,y,z]){
+  for(let i=0;i<210;i++){
+   let a=rand()*tau,b=rand()*2-1,c=sqrt(1-b*b),d=rand()**.36
+   let u=c*cos(a),v=c*sin(a),X=x+u*d*2.05,Y=y+b*d*1.86,Z=z+v*d*2.05
+   let w=.083+rand()*.33,l=rand()*tau,A=cos(l)*w,B=sin(l)*w
+   for(let s of [-1,1]){
+    let n=m.n
+    m.add(X-A*.46,Y-w*.39,Z-B*.46,u,b+.1,v,10)
+    m.add(X+A*.12-B*.39*s,Y-w*.18,Z+B*.12+A*.39*s,u,b+.35,v,10)
+    m.add(X+A*.69,Y+w*.58,Z+B*.69,u,b+.57,v,10)
+    m.add(X+A*.12+B*.11*s,Y+w*.18,Z+B*.12-A*.11*s,u,b+.35,v,10)
+    m.quad(n,n+1,n+2,n+3)
+   }
+  }
+ }
+ function limb(p,a,len,r,h,k){
+  let q=[p[0]+sin(a)*len,p[1]+h,p[2]+cos(a)*len]
+  let mid=[mix(p[0],q[0],.43)+.36*cos(a),p[1]+h*.6,mix(p[2],q[2],.43)-.36*sin(a)]
+  m.tube(p,mid,r,8,9,r*.78);m.tube(mid.map((x,i)=>mix(x,p[i],.085)),q,r*.79,8,9,r*.43)
+  if(k)for(let s of [-1,1])limb(q,a+s*(.34+rand()*.68),len*(.6+.32*rand()),r*.44,.4+rand()*1.28,k-1)
+  else spray(q)
+ }
+ for(let i=0;i<23;i++){
+  let t=i/22,y=5+8*t
+  limb([.1,22+y,-.22*y],i*2.4,(3.35+rand()*.93)*(1-.67*t*t),.76-.49*t,3.55-2.34*t+rand()*.95,3)
+ }
+ // Normalize once so the highest leaf tracks the chapter height exactly.
+ let top=0
+ for(let i=1;i<m.n*4;i+=4)top=max(top,m.v[i])
+ for(let i=1;i<m.n*4;i+=4)if(m.b[4*i+11]!==9)m.v[i]=22+(m.v[i]-22)*20/(top-22)
+ return m
+}
+function wall(){
+  const at=(a,y,r=150)=>[sin(a)*r,y,cos(a)*r-170]
+ let m=new Mesh(11),N=96
+ for(let j=0;j<N;j++){
+  let a=j*tau/N,b=(j+1)*tau/N
+
+  let gate=j===87||j===88
+  m.sweep(at(a-.002,gate?34:24),at(b+.002,gate?34:24),5,gate?30:50)
+  m.sweep(at(a-.002,49),at(b+.002,49),5.6,2,12)
+  if(j!==88)m.sweep(at(a,24,146),at(a,24,154),1.45,50,12)
+  for(let k=0;k<3;k++)m.sweep(at(mix(a,b,(k+.5)/3),50.4),at(mix(a,b,(k+.5)/3),51.1),2.1,1.3,12)
+ }
+ for(let j of [87,89]){
+  let a=j*tau/N
+  m.sweep(at(a,0),at(a,54),9,9,12);m.sweep(at(a,53),at(a,55),10,10,11)
+ }
+ return upload(m)
+}
+function roof(m,x,y,z,w,d,h){
+ for(let side of [-1,1]){
+  let k=m.n
+  for(let s of [-1,1]){
+   m.add(x+s*w,y,z+side*d,0,d,side*h,14)
+   m.add(x+s*w,y+h,z,0,d,side*h,14)
+  }
+  m.quad(k,k+1,k+3,k+2)
+  k=m.n
+  for(let s of [-1,1])m.add(x+side*w,y,z+s*d,side,0,0,13)
+  m.tri(k,k+1,m.add(x+side*w,y+h,z,side,0,0,13))
+ }
+}
+function car(m,x,y,z,truck){
+ const box=(a,b,c,w,h,d,id)=>m.sweep([x+a-w/2,y+b,z+c],[x+a+w/2,y+b,z+c],d,h,id)
+ let l=truck?6.9:4.6,d=truck?2.5:1.94
+ box(0,.69,0,l,.65,d,20)
+ box(-.38,1.36,0,l*.5,.79,d*.91,21)
+ box(-.38,1.37,0,.13,.84,d*.96,20)
+ box(1.34,1.03,0,1.62,.36,d*.82,20)
+ box(2.18,.94,0,.12,.54,d*.58,17)
+ for(let j=-3;j<=3;j++)box(2.26,.94,j*.13,.035,.48,.036,18)
+ box(-.38,1.8,0,l*.55,.14,d,20)
+ box(-.38,1.91,0,l*.45,.11,d*.91,20)
+ for(let side of [-1,1]){
+  box(0,.52,side*d*.52,l*.74,.13,.23,18)
+  box(-.41,1.17,side*d*.48,l*.53,.11,.055,18)
+  for(let i of [-1,1]){
+   box(.47*i-.57,1.05,side*d*.52,.17,.033,.04,18)
+   m.tube([x+i*l*.34-.47,y+.54,z+side*d*.54],[x+i*l*.34+.47,y+.54,z+side*d*.54],.095,20)
+  }
+ }
+ for(let i of [-1,1]){
+  box(i*l*.45,.58,0,.55,.21,d+.17,18)
+  for(let j of [-1,1]){
+   let p=[x+l*i*.34,y+.46,z+j*d*.5]
+   m.pin(p,[p[0],p[1],p[2]+j*.18],.46,17,14)
+   m.pin(p,[p[0],p[1],p[2]+j*.2],.22,18,10)
+   box(i*1.1-.38,1.4,j*.45*d,.11,.72,.16,20)
+   box(i*l*.5,.86,j*d*.32,.1,.17,.22,19)
+  }
+ }
+ if(truck){
+  for(let i=-1;i<=1;i++)m.sweep([x-2,y+2,z+i*.84],[x+2.7,y+8,z+i*.84],.8,1.45,22)
+  for(let j of [-1,1]){
+   m.sweep([x-2,y+2,z+j*1.32],[x+2.7,y+8,z+j*1.32],.12,.28,18)
+   m.sweep([x-.45,y+1.02,z+j*.91],[x+.58,y+4.4,z+j*.91],.27,.28,17)
+  }
+  for(let i=0;i<9;i++)m.sweep([x-2+i*.58,y+2+i*.74,z-1.38],[x-2+i*.58,y+2+i*.74,z+1.38],1.87,.15,17)
+ }
+}
+function memorial(m){
+ const at=(a,h,r=14)=>[r*sin(a),22+h,r*cos(a)]
+ for(let k=0;k<180;k++){
+  let a=tau*k/180,b=tau*(k+1)/180
+  if(k>=33&&k<44)continue
+  m.tube(at(a,-.16),at(a,1.05),k%6?.034:.086,17)
+  for(let y of [.29,.9])m.tube(at(a,y),at(b,y),.036,17)
+  if(k%15<10&&(k<24||k>56))m.sweep(at(a,.29,12.9),at(b,.29,12.9),.88,.68,23)
+  if(k%15===6){
+   let p=at(a,0,15)
+   m.lathe(p,[[0,.27],[.4,.21],[.58,.09],[3.51,.064],[3.63,.33]],17)
+   m.lathe(p,[[3.63,.21],[4.23,.32]],19)
+   m.lathe(p,[[4.23,.44],[4.58,.03]],17)
+  }
+ }
+ for(let x of [-9,-3,4,10])car(m,x,groundRoad(x),-15,false)
+ car(m,15,21.86,-6,false)
+ function groundRoad(x){return 22-.02*max(0,abs(x)-4)}
+}
+// The town climbs west from the valley floor onto terraces above the skyline.
+function terraces(m){
+ rseed(213)
+ for(let i=0;i<6;i++)for(let j=0;j<16;j++){
+  let x=-72-i*10,z=-102+j*9,y=16+i*1.63+2.4*sin(j*.6)
+  if(i>3&&j>13)continue
+  let h=y+5+rand()*5,w=3.65+rand()*.56
+  m.sweep([x,-2,z],[x,y,z],9.15,10.05,12)
+  if(rand()<.13)continue
+  m.sweep([x,y,z],[x,h,z],7.8,8.4,13)
+  roof(m,x,h,z,4.48,w,3.21)
+  m.sweep([x+2,h,z-1],[x+2,h+3.3,z-1],.59,.64,12)
+  if((j===6||j===9||j===14)&&i===3){
+   m.sweep([x,y,z],[x,h+8,z],5,5,15)
+   m.sweep([x,h+7,z],[x,h+8,z],5.55,5.55,12)
+   m.tube([x,h+8,z],[x,h+17,z],3.91,14,4,.04)
+  }
+ }
+}
+function ruins(m,D){
+ // Near walls retain staggered lintels, empty window bays and exposed reinforcement.
+ for(let [X,Z,N] of [[12,-9,5],[7,11,4],[-21,-8,6]]){
+  for(let i=0;i<N;i++){
+   let x=X+i*.9,z=Z-i*1.53,y=ground(D,x,z)
+   let h=2.5+(i%3)*.57
+   m.sweep([x,y-.72,z],[x+.79,y+h,z+.33],.56,.63,24)
+   m.sweep([x-.41,y+.5,z+.23],[x+1.45,y+.42,z-1.52],.91,.32,24)
+   if(i<N-1)m.sweep([x+.44,y+h-.32,z+.34],[x+1.96,y+h-.63,z-1.29],.76,.47,24)
+   for(let j=0;j<3;j++){
+    m.tube([x+.67,y+h-.3,z+.15*j],[x+1.12,y+h+.53,z+.15*j],.029,17,5)
+    let p=[x+.87,y+h,z+.17*j]
+    for(let k=1;k<=6;k++){
+     let q=[p[0]+.088,p[1]-.32,p[2]+.083*sin(k+j)]
+     m.tube(p,q,.038,23,4)
+     for(let side of [-1,1])m.tube(p,[p[0]+.09,p[1]-.11,p[2]+.16*side],.089,23,5,.012)
+     p=q
+    }
+   }
+  }
+ }
+}
+function city(D,ch){
+ let m=new Mesh(13)
+ rseed(306)
+ for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
+  let x=i*9+rand()*1.6,z=-170+j*9+rand()*1.6
+  if(hypot(x,z+170)>(ch===1?135:110)||rand()<.12)continue
+  let w=4+rand()*3.6,d=4+rand()*3,h=6+rand()*3
+  if(ch<2){
+   m.sweep([x,-1,z],[x,h-2,z],d,w)
+   roof(m,x,h-2,z,w*.54,d*.54,2)
+   if(rand()<.46)m.sweep([x+1,h-2,z],[x+1,h+.4,z],.7,.6,12)
+  }else{
+   h=ch===2?h*2.5:ch===3?h*(2+rand()*4):h*rand()
+   m.sweep([x,-1,z],[x,h,z],d,w,ch===2?15:16)
+  }
+ }
+ if(ch===1)terraces(m)
+ if(ch===2)memorial(m)
+ if(ch===3){
+  car(m,-8,22,-6,true);car(m,7,22,-8,true)
+  // Stagger the formations in depth. Each wing sweeps back to the tail.
+  for(let j=0;j<6;j++)for(let k=0;k<8;k++){
+   let x=-53-k*16,y=47+1.63*k+3.6*(j%3),z=20-7*(j%3)-2.5*k
+   if(j>=3){z=-78-k*10;x=-56+(j-3)*12-k*8;y=59+k*2.2}
+   m.sweep([x,y,z-2],[x,y,z+2],.58,.53,25)
+   for(let d of [-1,1]){
+    m.sweep([x,y,z+.36],[x+d*2.56,y+.17,z-.98],.89,.25,25)
+    m.sweep([x,y,z-1.23],[x+d*.99,y+.12,z-1.86],.49,.19,25)
+   }
+  }
+ }
+ if(ch>=2){
+  rseed(421)
+  for(let j=0;j<4;j++)for(let k=0;k<14+j*6;k++){
+   let a=k*tau/(14+j*6)+.17*j,r=32+14*j,x=r*sin(a),z=r*cos(a)
+   let y=ground(D,x,z),h=ch===2?16+floor(rand()*3)*3:ch===3?14+rand()*19:2+rand()*9
+   if(ch===3&&x<0&&z>-67)h*=.64
+   if(nearPose(x,y+h/2,z,8+h*.19)||nearFly(x,y+h/2,z,8+h*.19)||rand()<.17)continue
+   let w=8+rand()*3,lean=ch===2?0:rand()*4-2
+   obstacles.push([x,z,w*.66,y+h+1,y-5,ch])
+   m.sweep([x,y-5,z],[x+lean,y+h,z],w,w,ch===2?15:16)
+   if(ch===2){
+    for(let b of [0,h-1,h])m.sweep([x,y+b,z],[x,y+b+.36,z],w+.55,w+.55,12)
+    for(let f=1;f<=5;f++)for(let face of [-1,1]){
+     if(f===1)for(let dir of [-1,1]){
+      let p=x+dir*w*.42,q=z+face*w*.42
+      m.sweep([p,y-1,q],[p,y+h,q],.36,.4,12)
+     }
+     m.sweep([x-w*.52,y+3*f,z+face*w*.5],[x+w*.52,y+3*f,z+face*w*.5],.42,.24,12)
+    }
+    roof(m,x,y+h+.36,z,w*.52,w*.52,2.1)
+    m.sweep([x-2,y+h,z],[x-2,y+h+3,z],.91,.92,12)
+   }else{
+    for(let l=0;l<6;l++){
+     let u=x+lean+(rand()-.5)*w
+     m.sweep([u,y+h-2,z],[u+rand(),y+h+rand()*4,z],w*rand(),.48+rand()*1.17,24)
+    }
+    m.sweep([x+lean-6,y+h-1,z],[x+lean+5,y+h+2,z],w,.48,24)
+   }
+  }
+ }
+ if(ch===4)ruins(m,D)
+ if(ch>2){
+  rseed(200)
+  for(let k=0;k<1550;k++){
+   let a=rand()*tau,r=6+rand()*62,x=r*sin(a),z=r*cos(a),y=ground(D,x,z),w=.32+rand()**3*(ch===4?5:2)
+   if(nearPose(x,y,z,w+1.6)||nearFly(x,y,z,w+1.6)||r<15&&w>1||x>11&&abs(z)<6&&ch===3)continue
+   let rise=rand()
+   if(x>5&&abs(z-3)<15&&w>1.1)continue
+   m.sweep([x,y-.42*w,z],[x+cos(a*7)*w,y+rise*w,z+sin(a*7)*w],w,w*.38,24)
+   if(ch===4&&w>1.9){
+    m.sweep([x-w*.45,y-.28*w,z],[x+cos(a*7)*w,y+rise*w+.4,z+sin(a*7)*w],w*.43,w*.32,16)
+    for(let j=0;j<6;j++){
+     let u=x+cos(a*7)*w+.15*j
+     m.tube([u,y+rise*w,z+sin(a*7)*w],[u-.22,y+rise*w+.79,z+sin(a*7)*w],.024,17,4)
+    }
+   }
+  }
+ }
+ if(ch===4||ch===1){
+  rseed(238)
+  for(let k=0;k<(ch===4?3600:560);k++){
+   let a=rand()*tau,r=32+rand()*77,x=r*sin(a),z=r*cos(a)
+   if(ch===4&&k<240){x=-20-rand()*22;z=-42+rand()*70}
+   let y=max(abs(x),abs(z))<77?ground(D,x,z):0,h=ch===4?(k<240?14:5)+rand()*14:2+rand()*5
+   if((ch===1&&z<0&&abs(x)<36)||(ch===4&&x>0&&abs(z)<16)||nearPose(x,y+h*.5,z,h*.5+1)||nearFly(x,y+h*.5,z,h*.5+1))continue
+   m.tube([x,y-.6,z],[x,y+h*.68,z],h*.022,9,5,h*.01)
+   for(let j=0;j<7;j++){
+    let Y=y+h*(.18+j*.107),w=h*(.17-.018*j)
+    for(let i=0;i<14;i++){
+     let n=m.n
+     for(let l of [i,i+1]){
+      let b=l*PI/7+j,scale=1-.44*(l%2)
+      m.add(x+w*scale*sin(b),Y-h*(.049+.052*noise(x,j,l))*(1-l%2),z+w*scale*cos(b),sin(b),.45,cos(b),23)
+     }
+     m.tri(n,n+1,m.add(x,Y+h*.19,z,0,1,0,23))
+    }
+   }
+  }
+ }
+ return upload(m)
+}
+function bloomMesh(lod){
+ let m=new Mesh(4),k=lod?3:6
+ m.tube([0,-.06,0],[.06,.59,0],.007,3,3,.004)
+ for(let i=0;i<6;i++){
+  let a=tau*i/6,u=sin(a),v=cos(a)
+  let h=.066+i*.062,x=h*.1,n=m.n
+  m.add(x,h,0,u,.6,v,3)
+  for(let s of [-1,1])m.add(x+u*.093+s*v*.037,h+.08,v*.093-s*u*.037,u,.94,v,3)
+  m.add(x+u*.17,h+.155,v*.17,u,1,v,3)
+  m.quad(n,n+1,n+3,n+2)
+ }
+ // Cupped petals, pale throats and a scalloped outer edge.
+ for(let i=0;i<5;i++){
+  let a=tau*i/5,u=sin(a),v=cos(a)
+  for(let j=0;j<=k;j++){
+   let b=(j/k-.5)*PI*1.5,w=.05*sin(b),r=.075+.037*cos(b)
+   for(let f of [0,1]){
+    let d=f?r:.009,l=f?w:w*.11
+    m.add(.06+u*d+v*l,.59+d*(.35+.13*sin(i)-.52*v)+l*(.52*u+2*l),v*d-u*l,
+      .34*u,.68+f*.24,.55+.31*v,f?4:6)
+   }
+   let t=m.n
+   if(j)m.quad(t-4,t-3,t-1,t-2)
+  }
+ }
+ m.pin([.06,.584,0],[.06,.612,0],.022,5,7)
+ return upload(m)
+}
+function spline(t,j){
+  let u=t/6%10,k=floor(u),f=u-k,a=FLY[(k+9)%10][j],b=FLY[k][j],c=FLY[(k+1)%10][j],d=FLY[(k+2)%10][j]
+  return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
+}
+const tour=Array.from({length:600},(_,k)=>[spline(k/10,0),spline(k/10,1),spline(k/10,2)])
+const near=(path,x,y,z,r)=>path.some(p=>abs(p[0]-x)<r&&abs(p[2]-z)<r&&abs(p[1]-y)<2*r)
+const nearPose=(...v)=>near(POSES,...v),nearFly=(...v)=>near(tour,...v)
+// The density field is linear along Y. Interpolate its zero crossing under each root.
+function ground(D,x,z){
+  x=x*2+160;z=z*2+160
+  let i=floor(x)+8*NX+floor(z)*S,a=x-floor(x),b=z-floor(z)
+  return -mix(mix(D[i],D[i+1],a),mix(D[i+S],D[i+S+1],a),b)
+}
+function tuft(lod,seedHead){
+  let m=new Mesh(seedHead?4:3)
+  rseed(seedHead?320:417)
+  for(let j=0;j<(seedHead?3:[10,6,3][lod]);j++){
+    let a=rand()*tau,x=cos(a),z=sin(a),r=.22*sqrt(rand()),h=.16+rand()*.24
+    let w=(.007+rand()*.008)*(1+.45*lod)*sqrt(THIN)
+    let bend=.04+rand()*.23
+    if(seedHead){w*=.37;h+=.18;bend*=.52}
+    let K=lod?1:3
+    for(let k=0;k<=K;k++){
+      let t=k/K,d=r+bend*t*t,u=w*(1-.95*t)
+      let i=m.add(x*d-z*u,h*t-.048,z*d+x*u,x,.8+t,z)
+      m.add(x*d+z*u,h*t-.048,z*d-x*u,x,.8+t,z)
+      if(k)m.quad(i-2,i-1,i+1,i)
+    }
+    let d=r+bend
+    if(seedHead)m.tube([x*d,h-.044,z*d],[x*(d+.024),h+.042,z*(d+.024)],.006,4,4,.0012)
+    else m.tri(m.n-2,m.n-1,m.add(x*(d+.038),h,z*(d+.038),x,1,z))
+  }
+  return upload(m)
+}
+function makeWorld(D){
+  clean(D);terrain=upload(surfaceNets(D))
+  let a=new Uint8Array(N/64)
+  for(let z=2,j=0;z<NZ;z+=4)for(let y=2;y<NY;y+=4)for(let x=2;x<NX;x+=4){
+    let h=0
+    for(let i=-6;i<=6;i+=3)for(let k=-6;k<=6;k+=3)if(D[x+i+(y+3)*NX+(z+k)*S]<0)h++
+    a[j++]=255-h*7
+  }
+  ambient=volume(a,NX/4,NY/4,NZ/4)
+  cells=Array.from({length:256},(_,k)=>({x:(k%16-7.5)*7,z:(floor(k/16)-7.5)*7,items:[[],[],[]]}))
+  hills=mountains();works=upload(tree());rampart=wall();cities=chapters.map((_,k)=>city(D,k))
+  for(let j=0;j<3;j++){
+    grass.push(tuft(j,false));stalks.push(bloomMesh(j))
+    if(j<2){let m=new Mesh(7);m.icosphere(j||LV===2?1:2);rocks.push(upload(m))}
+    rseed([402,913,914][j])
+    for(let k=0;k<[102000,26000,1020][j];k++){
+      let x=rand()*108-54,z=rand()*108-54,size=.52+rand()*.81
+      
+      if(j<2){
+        let bias=k%5
+        if(bias<2){x*=.48;z=z*.46+9}
+        else if(bias<4){x*=.74;z=z*.72+5}
+      }else if(floor(k/4)%4<3){x*=.48;z=z*.46+10}
+      let y=ground(D,x,z)
+      if(j===2)size=.04+rand()**4*.37
+      else size*=.52+.63*noise(x*.52,9,z*.52)
+      if(k%THIN)continue
+      if(j===1){if(k%13===0){x=23+rand()*5;z=0+rand()*10;y=ground(D,x,z)}if(hypot(x,z)>45)continue;size*=x>22&&abs(z)<10?1.37:.34+noise(x*.46,5,z*.46)*.76}
+      let r=j===2?size+.48:j===1?1.04:.49
+      if(nearPose(x,y,z,r)||nearFly(x,y,z,r))continue
+      let sink=j===2?.055+size*.16:.018
+      cells[floor((x+56)/7)+16*floor((z+56)/7)].items[j].push(x,y-sink,z,size)
+    }
+  }
+
+  let data=[0,0,0,1]
+  for(let c of cells){
+    c.start=data.length/4;c.t=c.items[0].length/4;c.s=c.items[1].length/4;c.b=c.items[2].length/4
+    for(let list of c.items)data.push(...list)
+    c.items=null
+  }
+  instances=buffer(new Float32Array(data),B.VERTEX)
+  for(let p of [...POSES,...tour]){
+    if(dist(...p)<.58||obstacles.some(a=>p[1]<a[3]+.5&&p[1]>a[4]&&hypot(p[0]-a[0],p[2]-a[1])<a[2]+.48))
+      throw Error('Camera clearance at '+p.join(','))
+  }
+}
