@@ -51,12 +51,13 @@ const detail=noiseLib+/*wgsl*/`
  textureStore(tex,id.xy,vec4f(f*.82,g*.81,vn(p*128.,128.),clamp(sqrt(next)-sqrt(near),0.,1.)));
 }
 `
-// Four tileable 512x512 procedural weapon surface maps baked once at load:
+// Five tileable 512x512 procedural weapon surface maps baked once at load:
 // 0: blade steel (fine lengthwise grind scratches, isotropic hammer dimples & micro-pitting)
-// 1: cast/forged guard, pommel & Dragon Slayer raw pitted iron (isotropic forge scale)
+// 1: cast/forged guard, pommel & raw pitted iron (isotropic forge scale)
 // 2: wound leather/cloth grip wrap (oblique wrap seams, worn ridges & fibre grain)
 // 3: weathered spear timber (longitudinal wood grain & splits)
-// Channels: RG = packed normal slopes (dH/dU, dH/dV), B = roughness, A = wear/high-spot mask.
+// 4: Dragon Slayer pitted gunmetal & dense multi-directional scratches (diagonal, horizontal, vertical)
+// Channels: RG = packed normal slopes (dH/dU, dH/dV), B = roughness, A = wear/scratch highlight mask.
 const forgeGen=noiseLib+/*wgsl*/`
 @group(0) @binding(0) var outTex:texture_storage_2d_array<rgba8unorm,write>;
 fn v2(uv:vec2f,sx:f32,sy:f32,z:f32)->f32{
@@ -74,6 +75,26 @@ fn dimple(uv:vec2f,n:f32,z:f32)->f32{
   md=min(md,length(pt-q));
  }}
  return clamp(md,0.,1.);
+}
+fn scratchPass(uv:vec2f,n:f32,ang:f32,jit:f32,lMin:f32,lMax:f32,w:f32,keep:f32,z:f32)->f32{
+ let q=uv*n;let base=floor(q);var acc=0.;
+ for(var j=-1;j<=1;j++){for(var i=-1;i<=1;i++){
+  let c=base+vec2f(f32(i),f32(j));
+  let wr=c-n*floor(c/n);
+  let r4=hash(vec3f(wr,z+83.));
+  if(r4<keep){continue;}
+  let ctr=c+vec2f(hash(vec3f(wr,z)),hash(vec3f(wr,z+17.)));
+  let a=ang+(hash(vec3f(wr,z+37.))-.5)*jit;
+  let dir=vec2f(cos(a),sin(a));
+  let hl=mix(lMin,lMax,hash(vec3f(wr,z+59.)));
+  let d=q-ctr;
+  let along=clamp(dot(d,dir),-hl,hl);
+  let perp=length(d-dir*along);
+  let taper=1.-.65*pow(abs(along)/max(hl,.001),2.);
+  let line=(1.-smoothstep(w*.22,w,perp))*taper*(.48+.52*r4);
+  acc=max(acc,line);
+ }}
+ return acc;
 }
 fn evalForge(uv:vec2f,layer:u32)->vec3f{
  let tau=6.2831853;
@@ -113,6 +134,32 @@ fn evalForge(uv:vec2f,layer:u32)->vec3f{
   let wear=clamp(.60-.66*groove+.24*(med-.5)+.14*(pebble-.5),0.,1.);
   let rough=clamp(.62+.28*groove+.14*(1.-pebble)+.08*(weave-.5),.44,.96);
   return vec3f(h,rough,wear);
+ }else if(layer==4u){
+  // Dragon Slayer dark pitted gunmetal + dense multi-directional scratches.
+  // uv.x runs vertically along blade height, uv.y runs horizontally across blade width.
+  let dmp1=dimple(uv,18.,141.);
+  let dmp2=dimple(uv,40.,157.);
+  let grain=v2(uv,64.,64.,163.)*.55+v2(uv,144.,144.,173.)*.45;
+  let pit=smoothstep(.60,.90,v2(uv,52.,52.,181.))*.55+smoothstep(.68,.94,v2(uv,116.,116.,191.))*.45;
+  // Long diagonal top-left to bottom-right scratches (uv.x up, uv.y right => ang ~ -0.82).
+  let diagA=scratchPass(uv,6.,-.86,.34,.55,.92,.040,.08,211.);
+  let diagB=scratchPass(uv,13.,-.76,.48,.48,.90,.052,.04,227.);
+  // Secondary crossing diagonal scratches (bottom-left to top-right).
+  let diagC=scratchPass(uv,10.,.88,.42,.42,.88,.046,.32,241.);
+  // Dense horizontal scratches (along uv.y => ang = PI/2).
+  let horA=scratchPass(uv,18.,1.5708,.18,.48,.92,.056,.0,257.);
+  let horB=scratchPass(uv,32.,1.5708,.14,.42,.88,.070,.05,271.);
+  // Sparse vertical scratches (along uv.x => ang = 0).
+  let verA=scratchPass(uv,12.,0.,.20,.42,.88,.050,.48,283.);
+  let scrStrong=max(diagA,max(diagB*.88,diagC*.75));
+  let scrFine=max(horA*.78,max(horB*.62,verA*.70));
+  let scr=max(scrStrong,scrFine);
+  let h=.28*dmp1+.20*dmp2+.18*grain-.68*pit-.44*scrStrong-.24*scrFine+.08*fine;
+  // Encode pitted base below 0.5 and crisp raised scratch highlight above 0.55.
+  let baseWear=clamp(.44+.26*(dmp1-.45)+.18*(grain-.5)-.48*pit,.06,.60);
+  let wear=clamp(max(baseWear,.54+.46*scr),0.,1.);
+  let rough=clamp(.52+.30*(1.-baseWear)+.26*pit-.42*scr,.18,.95);
+  return vec3f(h,rough,wear);
  }
  let grain=v2(uv,6.,128.,107.)*.6+v2(uv,14.,256.,113.)*.4;
  let rings=.5+.5*sin(tau*(uv.y*10.+2.0*v2(uv,4.,12.,127.)));
@@ -128,7 +175,7 @@ fn evalForge(uv:vec2f,layer:u32)->vec3f{
  let c=evalForge(uv,id.z);
  let hx=evalForge(fract(uv+vec2f(e,0.)),id.z).x-evalForge(fract(uv-vec2f(e,0.)),id.z).x;
  let hy=evalForge(fract(uv+vec2f(0.,e)),id.z).x-evalForge(fract(uv-vec2f(0.,e)),id.z).x;
- let gain=select(2.4,3.3,id.z==1u||id.z==2u);
+ let gain=select(2.4,3.3,id.z==1u||id.z==2u||id.z==4u);
  textureStore(outTex,id.xy,id.z,vec4f(clamp(.5-hx*gain,0.,1.),clamp(.5-hy*gain,0.,1.),c.y,c.z));
 }
 `
@@ -321,16 +368,16 @@ fn world(i:VIn)->Out{
  let id=u32(round(i.n.w*127.));
  var p=i.p;
  if(id==19u){
-  // Loose leather band ends flutter in the wind. info.x holds the sway weight.
+  // Smooth low-frequency wind wave along the leather band tails. info.x holds sway weight, info.y tail phase.
   let w=clamp(i.info.x,0.,1.);
   let k=w*w;
   let t=U.cam.w;
-  let ph=dot(p.xz,vec2f(2.1,1.7))+p.y*2.4;
-  let s=sin(t*3.3+ph)*.55+sin(t*5.9+ph*1.6+1.3)*.30+sin(t*1.7+ph*.5)*.15;
+  let ph=w*2.2+i.info.y*3.14;
+  let s=sin(t*2.1-ph)*.65+sin(t*1.15-ph*.55+1.1)*.35;
   let wd=vec3f(.82,.05,.57);
-  p+=wd*(k*.28*(.55+.45*s));
-  p+=vec3f(-wd.z,0.,wd.x)*(k*.10*sin(t*4.3+ph*1.9+2.1));
-  p.y+=k*(.10*sin(t*3.7+ph*1.2)-.03);
+  p+=wd*(k*.24*(.60+.40*s));
+  p+=vec3f(-wd.z,0.,wd.x)*(k*.07*sin(t*1.65-ph*.85+1.8));
+  p.y+=k*(.07*sin(t*1.85-ph*.75)-.02);
  }
  let q=p-U.cam.xyz;
  return WOut(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),p,i.n.xyz,i.tan.xyz,i.uv,i.info,clamp(i.tan.w,0.,1.),id);
@@ -403,22 +450,53 @@ fn envSky(r:vec3f)->vec3f{
  let isDS=id==15u||id==16u;
  let isBlade=id==5u||id==9u||id==16u;
  let isGuard=id==6u||id==10u;
- let layer=select(select(select(0u,1u,isGuard||id==15u),2u,isLeather),3u,isWood);
+ let layer=select(select(select(0u,1u,isGuard),2u,isLeather),3u,isWood);
+ let dsLayer=select(layer,4u,isDS);
  let uvShift=vec2f(seed*.73,fract(seed*3.17)*.61);
- let fm=textureSample(forgeTex,samp,i.uv+select(uvShift,vec2f(0.),isLeather),layer);
- let fmFine=textureSample(forgeTex,samp,i.uv*2.2+vec2f(.29,.17),select(layer,0u,isDS));
+ let fm=textureSample(forgeTex,samp,i.uv+select(uvShift,vec2f(0.),isLeather||isDS),dsLayer);
+ let fmFine=textureSample(forgeTex,samp,select(i.uv*2.2+vec2f(.29,.17),i.uv.yx*vec2f(1.35,1.85)+vec2f(.17,.41),isDS),select(layer,0u,isDS));
+ let fmMacro=textureSample(forgeTex,samp,i.uv*vec2f(.48,.58)+vec2f(.23,.37),4u);
  // Perturb normal from cached slope map (higher relief on leather wrap & forged iron).
- let nStr=select(select(.58,.82,isGuard||id==15u),1.25,isLeather||isWood);
- let slope=(fm.rg-.5)*nStr+(fmFine.rg-.5)*.22*select(1.,.25,isLeather);
+ let dpDS=p.xz-vec2f(-4.4,0.);
+ let dsX=dpDS.x*.9359-dpDS.y*.3523;
+ let dsZ=dpDS.x*.3523+dpDS.y*.9359;
+ let dsY=groundH;
+ let dsBladeMask=clamp((1.-smoothstep(1.91,1.965,dsY))+smoothstep(.252,.268,abs(dsX))*(1.-smoothstep(2.14,2.20,dsY)),0.,1.);
+ let nStr=select(select(select(.58,.82,isGuard||id==15u),1.25,isLeather||isWood),.44,id==19u);
+ var slope=(fm.rg-.5)*nStr+(fmFine.rg-.5)*select(select(.22,.06,isLeather),select(.22*dsBladeMask,.42,id==16u),isDS);
+ if(isDS){slope+=(fmMacro.rg-.5)*.38*dsBladeMask;}
+ var dsHeroScr=0.;
+ if(isDS&&dsBladeMask>.01){
+  // Organic tapered long slashes across the blade face (broken slightly by pitted surface).
+  let sFlip=select(.13,0.,dsZ>=0.);
+  let bx=dsX+sFlip*.25;
+  let sn=map(vec2f(bx*5.5+sFlip,dsY*4.2));
+  let jx=(sn.r-.5)*.014;let jy=(sn.g-.5)*.014;
+  let brk=.45+.55*smoothstep(.22,.76,fm.a+.35*(sn.b-.5));
+  let d1=(1.-smoothstep(.0016,.0055,abs(dsY+jy+(bx+jx)*1.16-1.66)))*(1.-smoothstep(.16,.31,abs(bx+.04)));
+  let d2=(1.-smoothstep(.0014,.0048,abs(dsY+jy+(bx+jx)*1.24-1.54)))*(1.-smoothstep(.14,.28,abs(bx-.03)));
+  let d3=(1.-smoothstep(.0018,.0060,abs(dsY+jy+(bx+jx)*1.04-1.15)))*(1.-smoothstep(.18,.33,abs(bx+.01)));
+  let d4=(1.-smoothstep(.0015,.0052,abs(dsY+jy+(bx+jx)*1.34-.72)))*(1.-smoothstep(.15,.29,abs(bx-.05)));
+  let d5=(1.-smoothstep(.0014,.0048,abs(dsY+jy+(bx+jx)*.88-1.82)))*(1.-smoothstep(.14,.27,abs(bx+.06)));
+  let c1=(1.-smoothstep(.0014,.0050,abs(dsY+jy-(bx+jx)*1.22-1.34)))*(1.-smoothstep(.13,.26,abs(bx-.04)));
+  let c2=(1.-smoothstep(.0014,.0048,abs(dsY+jy-(bx+jx)*1.42-.80)))*(1.-smoothstep(.12,.25,abs(bx+.07)));
+  let v1=(1.-smoothstep(.0014,.0048,abs(bx+jx-.08-dsY*.03)))*(1.-smoothstep(.24,.44,abs(dsY-1.22)));
+  let v2=(1.-smoothstep(.0014,.0048,abs(bx+jx+.11+dsY*.025)))*(1.-smoothstep(.22,.40,abs(dsY-.78)));
+  let slashDiag=max(max(d1,d2),max(d3,max(d4,d5)));
+  let slashCross=max(c1,c2)*.78;
+  let slashVer=max(v1,v2)*.68;
+  dsHeroScr=max(max(slashDiag,slashCross),slashVer)*brk*dsBladeMask;
+  slope+=vec2f((slashDiag-slashCross)*.28,(slashVer*.26+(slashDiag+slashCross)*.28))*dsHeroScr;
+ }
  let N=normalize(geoN+T*slope.x+B*slope.y);
  // Ground-contact soil, subtle localized rust patches and pitting near the buried base.
  let baseMask=1.-smoothstep(-.04,.44+seed*.22,groundH);
  let soilMask=smoothstep(.30,.82,baseMask*(.68+.48*(1.-fm.a)))*select(1.,.20,isLeather)*select(1.,0.,isPale);
  let rustField=fm.a*.64+fmFine.a*.36;
  let rustPatch=smoothstep(.48,.82,map(p.xz*.55+vec2f(seed*3.7,p.y*.45)).r);
- let rustRate=select(.14+seed*.32,.18,isDS);
+ let rustRate=select(.14+seed*.32,.12,isDS);
  let rustMask=smoothstep(.70-.18*rustRate,.90-.15*rustRate,(1.-rustField)+baseMask*.38)*(.28+.72*rustPatch)*select(1.,0.,isLeather||isWood);
- let pitDark=1.-.22*smoothstep(.66,.95,1.-fm.a)*select(1.,.28,isLeather);
+ let pitDark=1.-.24*smoothstep(.58,.92,1.-fm.a)*select(1.,.24,isLeather);
  // Cohesive metallic PBR parameters: surface texture driven by roughness & normals, not stone-like albedo noise.
  var baseCol=vec3f(.5);var metal=.92;var rough=.32;var aniso=0.;
  if(id==5u||id==9u){
@@ -431,13 +509,18 @@ fn envSky(r:vec3f)->vec3f{
   aniso=select(.56,.68,edge);
  }else if(id==15u||id==16u){
   let bevel=id==16u;
-  // Blackened matte forged iron central flat vs honed steel chipped bevels.
-  let rawIron=vec3f(.23,.245,.27)*(.78+.36*fm.a);
-  let chipEdge=vec3f(.60,.64,.70)*(.84+.24*fmFine.a);
-  baseCol=select(rawIron,chipEdge,bevel);
-  metal=select(.82,.96,bevel);
-  rough=select(clamp(.42+fm.b*.42,.40,.82),clamp(.12+fmFine.b*.28,.12,.34),bevel);
-  aniso=select(.14,.62,bevel);
+  // Dark pitted gunmetal flat vs cooler honed bevel, overlaid with multi-directional raised scratches.
+  let bakedScr=max(smoothstep(.56,.88,fm.a),smoothstep(.60,.90,fmMacro.a)*.78*dsBladeMask);
+  let horGrind=smoothstep(.60,.90,fmFine.a)*select(.34*dsBladeMask,.78,bevel);
+  let scrHi=clamp(max(max(bakedScr,horGrind),dsHeroScr*.88),0.,1.);
+  let pitGrain=.72+.44*min(fm.a,.58)/.58;
+  let rawIron=vec3f(.19,.205,.225)*pitGrain;
+  let chipEdge=vec3f(.54,.58,.63)*(.80+.26*fmFine.a);
+  let scrCol=select(vec3f(.47,.50,.54),vec3f(.75,.79,.83),bevel);
+  baseCol=mix(select(rawIron,chipEdge,bevel),scrCol,scrHi*select(.56,.46,bevel));
+  metal=mix(select(.82,.96,bevel),.96,scrHi*.65);
+  rough=mix(select(clamp(.46+fm.b*.40,.42,.86),clamp(.16+fmFine.b*.30,.14,.40),bevel),select(.24,.12,bevel),scrHi*.68);
+  aniso=select(.18,.68,bevel);
  }else if(id==6u||id==10u){
   let brass=id==10u;
   // Tarnished muted antique bronze/brass rather than bright paint.
@@ -446,8 +529,8 @@ fn envSky(r:vec3f)->vec3f{
   metal=select(.88,.93,brass);
   rough=clamp(.22+fm.b*.46,.20,.68);
  }else if(isLeather){
-  let wrapCol=select(select(vec3f(.18,.11,.085),vec3f(.24,.15,.105),id==11u),vec3f(.60,.52,.40),isPale);
-  baseCol=wrapCol*(.56+.68*fm.a);
+  let wrapCol=select(select(vec3f(.18,.11,.085),vec3f(.24,.15,.105),id==11u),select(vec3f(.62,.54,.42),vec3f(.72,.63,.49),id==19u),isPale);
+  baseCol=wrapCol*select(.56+.68*fm.a,.84+.24*fm.a,id==19u);
   metal=0.;
   rough=clamp(fm.b*.94+.06,.48,.95);
  }else{
@@ -460,15 +543,43 @@ fn envSky(r:vec3f)->vec3f{
  baseCol=mix(baseCol,rustCol,rustMask*.62);
  metal=mix(metal,.24,rustMask*.72);
  rough=mix(rough,.84,rustMask*.70);
- // Dried blood-rust smears on the Dragon Slayer flat and its chipped bevels.
- if(id==15u||id==16u){
-  let streak=smoothstep(.54,.84,map(vec2f(p.x*1.05+seed,p.y*.42)).r);
-  let blot=smoothstep(.40,.72,map(vec2f(p.x*.36+seed*.4,p.y*.24)).g);
-  let smear=streak*(.45+.55*blot);
-  let blood=vec3f(.27,.055,.03)*(.72+.55*fm.a);
-  baseCol=mix(baseCol,blood,smear*select(.58,.30,id==16u));
-  metal=mix(metal,.16,smear*.55);
-  rough=mix(rough,.82,smear*.5);
+ // Dried dark maroon blood stains on the Dragon Slayer blade: centre splotch + organic drips,
+ // lower-left smear & sharp dabs, right-edge vertical streaks, and bottom-edge smear.
+ if(isDS&&dsBladeMask>.01){
+  let bFlip=select(.31,0.,dsZ>=0.);
+  let bxB=select(-dsX,dsX,dsZ>=0.);
+  let w1=map(vec2f(bxB*2.4+bFlip,dsY*1.55+.17));
+  let w2=map(vec2f(bxB*6.2+.41,dsY*4.5+bFlip));
+  let wx=bxB+(w1.r-.5)*.12+(w2.r-.5)*.036;
+  let wy=dsY+(w1.g-.5)*.18+(w2.g-.5)*.045;
+  // 1. Large irregular splotch near the middle of the blade + broken organic drip trails below it.
+  let dMid=length(vec2f((wx+.01)/.19,(wy-.94)/.31));
+  let midSplotch=smoothstep(1.08,.26,dMid+(w1.g-.5)*.48)*(.56+.44*w2.r);
+  let dw1=.014+.010*w2.r;
+  let drip1=smoothstep(dw1,.003,abs(bxB+.036+(w1.r-.5)*.028))*smoothstep(.20,.44,dsY)*smoothstep(.92,.66,dsY)*smoothstep(.22,.62,w2.g+.18);
+  let drip2=smoothstep(.011+.008*w1.g,.0025,abs(bxB-.048+(w2.r-.5)*.024))*smoothstep(.34,.56,dsY)*smoothstep(.88,.64,dsY)*smoothstep(.28,.68,w1.r+.15);
+  // 2. Smeared patch + sharper dried dabs on lower left.
+  let dLL=length(vec2f((wx+.24)/.16,(wy-.50)/.34));
+  let llSmear=smoothstep(1.08,.26,dLL+(w1.r-.5)*.44)*(.55+.45*w2.g);
+  let dab1=1.-smoothstep(.014,.026,length(vec2f(bxB+.288,(dsY-.45)*.72)));
+  let dab2=1.-smoothstep(.012,.024,length(vec2f(bxB+.258,(dsY-.68)*.78)));
+  let dab3=1.-smoothstep(.010,.020,length(vec2f(bxB+.302,(dsY-.81)*.82)));
+  let dab4=1.-smoothstep(.011,.022,length(vec2f(bxB+.218,(dsY-.34)*.75)));
+  let dab5=1.-smoothstep(.010,.019,length(vec2f(bxB+.276,(dsY-.56)*.80)));
+  let llDabs=max(max(max(dab1,dab2),max(dab3,dab4)),dab5);
+  // 3. Vertical streaks along the right edge.
+  let rStrTex=map(vec2f(bxB*9.5+.23,dsY*.72+bFlip)).r;
+  let rightBand=smoothstep(.13,.29,bxB+(w1.r-.5)*.06)*smoothstep(.10,.30,dsY)*smoothstep(1.48,1.02,dsY);
+  let rLine=smoothstep(.018,.004,abs(bxB-.242+(w1.g-.5)*.024))*smoothstep(.22,.40,dsY)*smoothstep(1.38,1.02,dsY)*smoothstep(.20,.58,w2.r+.15);
+  let rightStreaks=max(rightBand*smoothstep(.30,.66,rStrTex+.24*(w2.g-.5)),rLine*.82);
+  // 4. Smear along the bottom edge near the ground.
+  let botSmear=smoothstep(.58,.12,wy+(w1.r-.5)*.17)*smoothstep(-.02,.08,dsY)*(.55+.45*smoothstep(.22,.74,w1.g*.6+w2.r*.4));
+  let bloodMask=clamp(max(max(midSplotch,max(drip1,drip2)),max(max(llSmear,llDabs),max(rightStreaks,botSmear)))*dsBladeMask,0.,1.);
+  let bloodDark=mix(vec3f(.34,.028,.028),vec3f(.17,.013,.015),smoothstep(.45,.90,bloodMask));
+  let bloodCol=bloodDark*(.78+.42*w2.r);
+  baseCol=mix(baseCol,bloodCol,bloodMask*.92);
+  metal=mix(metal,.06,bloodMask*.88);
+  rough=mix(rough,.66,bloodMask*.74);
  }
  let soilCol=vec3f(.095,.078,.062);
  baseCol=mix(baseCol,soilCol,soilMask*.88);
@@ -515,7 +626,8 @@ fn envSky(r:vec3f)->vec3f{
  let topCatch=pow(max(0.,N.y),3.0)*select(.18,.58,isGuard||id==16u);
  let rimVis=.22+.78*vis;
  let rim=key*rimVis*(.34+.66*opening)*((fresRim*rimMask+sideCatch)*(.55+1.15*backAlign)+topCatch)*mix(vec3f(.42),baseCol*1.6,metal);
- var c=(diff*ndl+spec*ndl)*key*directVis*2.6+(envDiff+envRefl)*occ+rim*cav;
+ let leatherTrans=select(vec3f(0.),key*baseCol*(.09+.22*backAlign)*(.45+.55*vis),id==19u);
+ var c=(diff*ndl+spec*ndl)*key*directVis*2.6+(envDiff+envRefl)*occ+rim*cav+leatherTrans;
  // Winter snow caps on upward faces, base snow mounding & rime in Dragon Slayer notches.
  if(U.wx.z>.5){
   let cap=smoothstep(.26,.68,N.y+.12*(fm.a-.5))*select(1.,.35,isLeather);

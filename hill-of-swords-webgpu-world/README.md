@@ -3,8 +3,9 @@
 ![Golden hour from the hollow](screenshots/pose_1.jpg)
 
 Swords and spears mark the graves of the Band of the Falcon.
-The Dragon Slayer rises above the summit. Its model follows the Wushimowan Studio replica, with a chipped iron flat, a D-flange collar, a pale leather spiral wrap and a hex pommel.
-A loose pale leather band hangs from the grip and streams in the wind.
+The Dragon Slayer rises above the summit. Its model follows the Wushimowan Studio replica.
+The sword has a chipped scratched iron flat with dried blood stains. Its collar is a grooved block with a half-circle lock plate and a D-ring. The grip has a pale leather spiral wrap and a hex pommel.
+A loose pale leather band ties at the top of the handle under the pommel and streams in the wind.
 Wind bends the grass in Summer and drives snow over the hill in Winter.
 The scene takes its setting from the [Hill of Swords in Berserk](https://berserk.fandom.com/wiki/Hill_of_Swords).
 

@@ -120,8 +120,8 @@ function place(m,base,x,y,z,s,tilt,yaw){
     }
   }
 }
-// The Wushimowan replica: chipped slab, D-flange collar with eyelet and ring,
-// pale leather spiral wrap, hex pommel and a loose band that streams in the wind.
+// The Wushimowan replica: chipped slab, grooved collar block with half-circle lock plate
+// and hanging D-ring, pale leather spiral wrap, hex pommel and a loose band tied at the top.
 function dragonSlayer(m,y){
   const base=m.n
   m.uvS=2;m.seed=.17
@@ -156,16 +156,115 @@ function dragonSlayer(m,y){
       prev=row;prevNotch=notch;prevH=h
     }
   }
-  // Chunky rounded D-flange collar with a bored eyelet, rivets and a side D-ring.
-  m.sweep([-.196,2.14,0],[.196,2.14,0],.205,.15,15,.66)
-  m.pin([0,2.095,-.104],[0,2.095,.104],.168,15,28,.62)
-  m.pin([0,2.095,-.113],[0,2.095,.113],.072,10,22,.44)
-  m.pin([0,2.095,-.121],[0,2.095,.121],.036,15,16,.18)
-  for(let k=0;k<9;k++){
-    let a0=tau*k/9+.35,a1=tau*(k+1)/9+.35
-    m.tube([.212+.05*cos(a0),2.10+.062*sin(a0),0],[.212+.05*cos(a1),2.10+.062*sin(a1),0],.014,15,6,.014,.86)
+  // Rectangular collar block with parallel vertical grooves on each side of centre.
+  m.sweep([-.255,2.090,0],[.255,2.090,0],.196,.250,15,.64)
+  for(let sz of [-1,1]){
+    for(let sx of [-1,1]){
+      // Five raised vertical ribs forming four deep parallel vertical grooves per side.
+      for(let rx of [.178,.196,.214,.232,.249]){
+        m.sweep([sx*rx,1.972,sz*.101],[sx*rx,2.208,sz*.101],.011,.009,15,.86)
+      }
+      for(let gx of [.187,.205,.223,.2405]){
+        let s=m.n,z=sz*.0986,x0=sx*gx-.0048,x1=sx*gx+.0048
+        let pts=[[x0,1.972,z],[x1,1.972,z],[x1,2.208,z],[x0,2.208,z]]
+        for(let p of pts)m.add(...p,0,0,sz,15,p[1]*2,p[0]*2,p[1],0,1,0,.22)
+        if(sz>0)m.quad(s,s+1,s+2,s+3);else m.quad(s,s+3,s+2,s+1)
+      }
+    }
   }
-  for(let sx of [-1,1])m.pin([sx*.125,2.145,-.109],[sx*.125,2.145,.109],.024,6,14,.88)
+  // Helper for extruded half-circle plates (flat top edge at yTop, curved bottom edge).
+  function halfArc(yTop,rIn,rOut,z0,z1,sz,id,cavF,cavE){
+    const K=28,s0=m.n
+    for(let i=0;i<=K;i++){
+      let a=PI*i/K,ca=cos(a),sa=sin(a)
+      let xO=rOut*ca,yO=yTop-rOut*sa,xI=rIn*ca,yI=yTop-rIn*sa
+      m.add(xO,yO,sz*z1,0,0,sz,id,yO*2,xO*2,yO,0,1,0,cavF)
+      m.add(xI,yI,sz*z1,0,0,sz,id,yI*2,xI*2,yI,0,1,0,cavF)
+      if(i){
+        let p=s0+(i-1)*2,c=s0+i*2
+        if(sz>0)m.quad(p,p+1,c+1,c);else m.quad(p,c,c+1,p+1)
+      }
+    }
+    // Outer curved wall
+    const sO=m.n
+    for(let i=0;i<=K;i++){
+      let a=PI*i/K,ca=cos(a),sa=sin(a),x=rOut*ca,y=yTop-rOut*sa
+      m.add(x,y,sz*z0,ca,-sa,0,id,y*2,a*.5,y,0,0,sz,cavE)
+      m.add(x,y,sz*z1,ca,-sa,0,id,y*2,a*.5+.1,y,0,0,sz,cavE)
+      if(i){let p=sO+(i-1)*2,c=sO+i*2;if(sz>0)m.quad(p,p+1,c+1,c);else m.quad(p,c,c+1,p+1)}
+    }
+    // Inner curved wall when building an annular rim
+    if(rIn>0){
+      const sI=m.n
+      for(let i=0;i<=K;i++){
+        let a=PI*i/K,ca=cos(a),sa=sin(a),x=rIn*ca,y=yTop-rIn*sa
+        m.add(x,y,sz*z0,-ca,sa,0,id,y*2,a*.5,y,0,0,sz,cavE)
+        m.add(x,y,sz*z1,-ca,sa,0,id,y*2,a*.5+.1,y,0,0,sz,cavE)
+        if(i){let p=sI+(i-1)*2,c=sI+i*2;if(sz>0)m.quad(p,c,c+1,p+1);else m.quad(p,p+1,c+1,c)}
+      }
+    }
+    // Straight top edge cap(s)
+    const spans=rIn>0?[[-rOut,-rIn],[rIn,rOut]]:[[-rOut,rOut]]
+    for(let [xa,xb] of spans){
+      let sT=m.n
+      m.add(xa,yTop,sz*z0,0,1,0,id,xa*2,z0*2,yTop,1,0,0,cavE)
+      m.add(xb,yTop,sz*z0,0,1,0,id,xb*2,z0*2,yTop,1,0,0,cavE)
+      m.add(xb,yTop,sz*z1,0,1,0,id,xb*2,z1*2,yTop,1,0,0,cavE)
+      m.add(xa,yTop,sz*z1,0,1,0,id,xa*2,z1*2,yTop,1,0,0,cavE)
+      if(sz>0)m.quad(sT,sT+1,sT+2,sT+3);else m.quad(sT,sT+3,sT+2,sT+1)
+    }
+  }
+  // Smooth closed tube loop for the hanging D-shaped ring lock.
+  function ringLoop(pts,r,id,cav){
+    const L=pts.length,K=8,s0=m.n
+    let uCum=0
+    for(let i=0;i<=L;i++){
+      let p=pts[i%L],prev=pts[(i+L-1)%L],next=pts[(i+1)%L]
+      if(i)uCum+=hypot(...sub(p,prev))
+      let tan=unit(sub(next,prev))
+      let side=unit(cross(tan,[0,0,1]))
+      let bin=unit(cross(tan,side))
+      for(let j=0;j<=K;j++){
+        let a=tau*j/K,ca=cos(a),sa=sin(a)
+        let n=[side[0]*ca+bin[0]*sa,side[1]*ca+bin[1]*sa,side[2]*ca+bin[2]*sa]
+        let q=[p[0]+n[0]*r,p[1]+n[1]*r,p[2]+n[2]*r]
+        m.add(...q,...n,id,uCum*3,j/K,q[1],...tan,cav)
+      }
+      if(i){
+        let rA=s0+(i-1)*(K+1),rB=s0+i*(K+1)
+        for(let j=0;j<K;j++)m.quad(rA+j,rA+j+1,rB+j+1,rB+j)
+      }
+    }
+  }
+  // Half-circle lock plate (outer rim, recessed arc groove, inner plate), vertical slot and D-ring.
+  const yPlate=2.222
+  for(let sz of [-1,1]){
+    halfArc(yPlate,.145,.168,.095,.118,sz,15,.82,.72)
+    halfArc(yPlate,.132,.145,.095,.104,sz,15,.26,.28)
+    halfArc(yPlate,0,.132,.095,.114,sz,15,.74,.66)
+    // Recessed dark vertical slot at the centre of the half-circle plate with raised rim.
+    let sSlot=m.n,zs=sz*.1148
+    for(let p of [[-.010,2.132,zs],[.010,2.132,zs],[.010,2.198,zs],[-.010,2.198,zs]])
+      m.add(...p,0,0,sz,15,p[1]*2,p[0]*2,p[1],0,1,0,.12)
+    if(sz>0)m.quad(sSlot,sSlot+1,sSlot+2,sSlot+3);else m.quad(sSlot,sSlot+3,sSlot+2,sSlot+1)
+    for(let sx of [-1,1])m.sweep([sx*.014,2.130,sz*.117],[sx*.014,2.200,sz*.117],.010,.008,15,.80)
+    m.sweep([-.018,2.200,sz*.117],[.018,2.200,sz*.117],.010,.008,15,.80)
+    m.sweep([-.018,2.130,sz*.117],[.018,2.130,sz*.117],.010,.008,15,.80)
+    // Small staple lug inside the vertical slot holding the D-ring.
+    m.pin([0,2.166,sz*.110],[0,2.166,sz*.129],.009,15,10,.78)
+    // D-shaped ring: straight bar across the top through the slot, smooth rounded bow hanging below.
+    const dPts=[[-.027,2.160,sz*.125],[0,2.160,sz*.125],[.027,2.160,sz*.125]]
+    const arcN=16
+    for(let k=1;k<arcN;k++){
+      let a=PI*k/arcN,ca=cos(a),sa=sin(a)
+      let rx=.029*ca,ry=2.156-.056*Math.pow(sa,.82)
+      let rz=sz*(.125+.009*sa)
+      dPts.push([rx,ry,rz])
+    }
+    ringLoop(dPts,.0084,15,.94)
+  }
+  // Two rivets flanking the central lock assembly.
+  for(let sx of [-1,1])m.pin([sx*.095,2.186,-.123],[sx*.095,2.186,.123],.017,6,14,.94)
   // Grip core under a diagonal spiral wrap of pale leather strip.
   m.lathe([0,2.23,0],[[0,.060],[.16,.057],[.32,.053],[.514,.049]],18,.62)
   {
@@ -188,45 +287,65 @@ function dragonSlayer(m,y){
   m.tube([0,2.72,0],[0,2.744,0],.074,15,12,.078,.7)
   m.tube([0,2.74,0],[0,2.862,0],.093,15,6,.086,.74)
   m.pin([0,2.862,0],[0,2.888,0],.070,15,6,.62)
-  // Leather band tied at the grip base; two loose ends flutter in the wind (id 19).
-  m.tube([0,2.262,0],[0,2.30,0],.078,18,12,.076,.82)
-  function ribbon(x0,y0,z0,len,drift,phase,tw,width){
-    const N=26,pts=[]
-    for(let i=0;i<=N;i++){
-      let t=i/N
-      pts.push([x0+drift*t+.07*sin(t*3.3+phase)*t,
-        y0-len*t+.04*sin(t*4.1+phase*1.6)*t,
-        z0+.055*sin(t*2.7+phase)*t+t*.05])
+  // Leather band tied at the top of the handle just under the pommel; two smooth tails stream in the wind (id 19).
+  m.tube([0,2.682,0],[0,2.728,0],.081,18,16,.080,.86)
+  m.pin([.042,2.706,.054],[.068,2.704,.082],.024,18,10,.92)
+  function ribbon(x0,y0,z0,driftX,dropY,driftZ,phase,tw,width,tailSeed){
+    const prevSeed=m.seed;m.seed=tailSeed
+    // Smooth dense station parameter array including rounded tip refinement.
+    const ts=[]
+    for(let i=0;i<=38;i++)ts.push(i/38*.91)
+    for(let u of [.93,.95,.968,.983,.994,1])ts.push(u)
+    const M=ts.length-1,pts=[]
+    for(let i=0;i<=M;i++){
+      let t=ts[i]
+      pts.push([
+        x0+driftX*Math.pow(t,.90)+.048*sin(t*2.5+phase)*t*t,
+        y0-dropY*(.76*t+.24*t*t)+.045*sin(t*2.8+phase)*t*(1-.2*t),
+        z0+driftZ*t+.032*sin(t*2.1+phase)*t
+      ])
     }
-    let prev=null,cum=0
-    for(let i=0;i<=N;i++){
-      let t=i/N,p=pts[i],a=pts[max(0,i-1)],b=pts[min(N,i+1)]
-      let tan=unit(sub(b,a)),side=unit(cross(tan,[0,0,1]))
-      let cs=cos(tw*t),sn=sin(tw*t)
-      let sd=unit([side[0]*cs,side[1]*cs,side[2]*cs+sn*.35])
-      let n=unit(cross(sd,tan))
-      let hw=width*sqrt(max(0,1-max(0,(t-.86)/.14)**2))*mix(.92,1.04,t)
+    const frames=[]
+    let cum=0
+    for(let i=0;i<=M;i++){
+      let t=ts[i],p=pts[i],a=pts[max(0,i-1)],b=pts[min(M,i+1)]
+      if(i)cum+=hypot(...sub(p,pts[i-1]))
+      let tan=unit(sub(b,a))
+      let s0=unit(cross(tan,[0,0,1]))
+      let n0=unit(cross(s0,tan))
+      let ang=tw*t,cs=cos(ang),sn=sin(ang)
+      let sd=[s0[0]*cs+n0[0]*sn,s0[1]*cs+n0[1]*sn,s0[2]*cs+n0[2]*sn]
+      let n=[n0[0]*cs-s0[0]*sn,n0[1]*cs-s0[1]*sn,n0[2]*cs-s0[2]*sn]
+      // Smooth pinch at knot, gentle taper along body, smooth rounded semicircular tip.
+      let pinch=mix(.74,1,min(1,t/.14))
+      let body=mix(1,.80,t)
+      let tipU=max(0,(t-.91)/.09)
+      let cap=sqrt(max(0,1-tipU*tipU))
+      let hw=width*pinch*body*cap
       let A=[p[0]+sd[0]*hw,p[1]+sd[1]*hw,p[2]+sd[2]*hw]
       let B=[p[0]-sd[0]*hw,p[1]-sd[1]*hw,p[2]-sd[2]*hw]
-      if(i)cum+=hypot(...sub(p,pts[i-1]))
-      let pr={A,B,tan,n,sway:Math.pow(t,1.35),u:cum*2}
-      if(prev)for(let f of [1,-1]){
-        let s=m.n,nn=[n[0]*f,n[1]*f,n[2]*f],off=[nn[0]*.003,nn[1]*.003,nn[2]*.003]
-        let vA=[prev.A[0]+off[0],prev.A[1]+off[1],prev.A[2]+off[2]]
-        let vB=[prev.B[0]+off[0],prev.B[1]+off[1],prev.B[2]+off[2]]
-        let cA=[pr.A[0]+off[0],pr.A[1]+off[1],pr.A[2]+off[2]]
-        let cB=[pr.B[0]+off[0],pr.B[1]+off[1],pr.B[2]+off[2]]
-        m.add(...vA,...nn,19,prev.u,width*2,prev.sway,...prev.tan,1)
-        m.add(...vB,...nn,19,prev.u,-width*2,prev.sway,...prev.tan,1)
-        m.add(...cA,...nn,19,pr.u,width*2,pr.sway,...pr.tan,1)
-        m.add(...cB,...nn,19,pr.u,-width*2,pr.sway,...pr.tan,1)
-        m.quad(s,s+1,s+2,s+3)
-      }
-      prev=pr
+      frames.push({A,B,tan,n,sway:Math.pow(t,1.25),u:cum*.35,hw})
     }
+    // Emit continuous smooth strip per side with opposing thickness offset (zero bowties, zero z-fighting).
+    for(let f of [1,-1]){
+      const s0=m.n
+      for(let i=0;i<=M;i++){
+        let fr=frames[i],nn=[fr.n[0]*f,fr.n[1]*f,fr.n[2]*f]
+        let off=[nn[0]*.0028,nn[1]*.0028,nn[2]*.0028]
+        let vA=[fr.A[0]+off[0],fr.A[1]+off[1],fr.A[2]+off[2]]
+        let vB=[fr.B[0]+off[0],fr.B[1]+off[1],fr.B[2]+off[2]]
+        m.add(...vA,...nn,19,fr.u,fr.hw*2,fr.sway,...fr.tan,1)
+        m.add(...vB,...nn,19,fr.u,-fr.hw*2,fr.sway,...fr.tan,1)
+        if(i){
+          let pA=s0+(i-1)*2,pB=pA+1,cA=s0+i*2,cB=cA+1
+          if(f>0)m.quad(pA,pB,cB,cA);else m.quad(pA,cA,cB,pB)
+        }
+      }
+    }
+    m.seed=prevSeed
   }
-  ribbon(.055,2.27,.105,.64,.085,.7,1.1,.042)
-  ribbon(-.05,2.27,.115,.48,-.15,2.4,-.9,.036)
+  ribbon(.058,2.705,.076,.46,.58,.14,.4,.38,.034,.17)
+  ribbon(.050,2.695,.082,.26,.64,.13,2.0,-.28,.029,.63)
   place(m,base,-4.4,y,0,1,0,-.36)
   obstacles.push([-4.4,0,.37,y+2.89,y-.31])
 }

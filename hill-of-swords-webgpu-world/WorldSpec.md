@@ -41,12 +41,14 @@ The shape follows the Wushimowan Studio 1/2 scale replica.
 Cut notches into the slab at 0.84 m, 1.20 m, 1.335 m, 1.52 m, 2.03 m and the top corners.
 The honed bevel takes the outer 12% of each half-width. The broad flat stays dark forged iron.
 Shape a chisel point near the ground and a flat shoulder under the collar.
-A chunky D-flange collar holds a bored eyelet with a bronze ring, two rivets and a side D-ring loop.
+A rectangular collar block at the blade shoulder carries four parallel vertical grooves on each side of centre.
+On its face sits a proud dark metal half-circle lock plate. The plate has a flat top edge, a recessed semicircular rim groove and a central vertical slot. A D-shaped ring lock hangs from the slot. Two rivets flank it.
 A pale leather strip winds in a 5.2-turn diagonal spiral over the grip core. A hex block pommel with a chamfered cap tops the grip.
-A tied leather band at the grip base feeds two pale tails. IDs 18 and 19 mark the wrap and the tails.
-The tails carry a sway weight in `info.x`. The weapon vertex shader pushes them along the wind vector (.82, .05, .57) with three harmonics.
+A tied pale leather band just under the pommel at the top of the handle feeds two smooth tapered tails with rounded ends. IDs 18 and 19 mark the wrap and the tails.
+The tails carry a sway weight in `info.x` and per-tail phase in `info.y`. The weapon vertex shader pushes them along the wind vector (.82, .05, .57) with two low-frequency traveling harmonics.
 Pose 3 frames the sword field. Pose 4 shows the iron close to the camera.
-Surface maps cover grind scratches, hammer dimples, pitting, leather seams, edge wear and blood-rust smears.
+Five 512 × 512 procedural surface layers cover blade grind, cast iron, leather wrap, spear timber and Dragon Slayer pitted gunmetal with scratches.
+The Dragon Slayer shader adds cross-blade slashes and height-varying maroon blood stains. The stains sit at the centre splotch, the lower-left smear and dabs, the right-edge streaks and the bottom edge.
 
 ## Light
 

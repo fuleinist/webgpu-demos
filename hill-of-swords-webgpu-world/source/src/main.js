@@ -204,11 +204,11 @@ function render(){
 }
 function bakeForgeMaps(){
  const size=512,levels=10
- const t=dev.createTexture({size:[size,size,4],format:'rgba8unorm',mipLevelCount:levels,usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
- compute(forgeGen,[t.createView({dimension:'2d-array',baseMipLevel:0,mipLevelCount:1})],size/8,size/8,4)
+ const t=dev.createTexture({size:[size,size,5],format:'rgba8unorm',mipLevelCount:levels,usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
+ compute(forgeGen,[t.createView({dimension:'2d-array',baseMipLevel:0,mipLevelCount:1})],size/8,size/8,5)
  const mipPipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:forgeMip}),entryPoint:'cs'}})
  const enc=dev.createCommandEncoder()
- for(let layer=0;layer<4;layer++){
+ for(let layer=0;layer<5;layer++){
   for(let m=1,w=size>>1;m<levels;m++,w=max(1,w>>1)){
    const p=enc.beginComputePass()
    p.setPipeline(mipPipe)
