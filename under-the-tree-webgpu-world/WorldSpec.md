@@ -54,18 +54,18 @@ The approach bends east outside the hill mesh.
 
 The city generator uses a 79 × 79 grid with 12 m spacing and seed `306`. Offset the rows and columns to bend the streets.
 Reserve every sixth column and every seventh row for avenues. Raise the streets gently toward the centre so the inner roofs clear the parapet in `ch1`.
-In `ch139`, all blocks keep pitched warm terracotta roofs across the full valley.
-In `extra1`, stone blocks rise 15 to 21.5 m with pitched roofs, cornices, chimneys and occasional spires inside 260 m.
+In `ch139`, all blocks keep pitched terracotta roofs across the full valley with varied lot sizes, hash-driven roof tones and broken avenues.
+In `extra1`, stone blocks rise 13.5 to 22 m with pitched roofs, stepped parapets, corner turrets and spires along the near city edge.
 In `extra2`, dark concrete blocks rise 12 to 54 m with lean and tilted roof slabs inside 260 m.
-In `extra3`, collapsed mossy blocks sit 1.1 to 13.6 m high with lean and broken slabs inside 260 m.
+In `extra3`, collapsed mossy blocks sit 0.8 to 16.3 m high with irregular spacing, multi-axis lean and base rubble.
 
 | Chapter | Town buildings | Centroid XZ | Distance from (0, −700) | Town vertices | Town triangles |
 |---|---|---|---|---|---|
-| ch1 | 3083 | (−0.12, −699.36) | 0.65 m | 119301 | 65256 |
-| ch139 | 3227 | (1.70, −701.38) | 2.19 m | 154459 | 81042 |
-| extra1 | 3195 | (−1.00, −699.77) | 1.03 m | 198967 | 105522 |
-| extra2 | 3195 | (−1.00, −699.77) | 1.02 m | 104697 | 59316 |
-| extra3 | 3195 | (−1.02, −699.78) | 1.05 m | 99897 | 56916 |
+| ch1 | 3021 | (−2.09, −704.65) | 5.10 m | 117661 | 64440 |
+| ch139 | 3637 | (−3.68, −701.06) | 3.83 m | 173415 | 90118 |
+| extra1 | 3757 | (0.62, −683.87) | 16.14 m | 217717 | 118408 |
+| extra2 | 3198 | (0.58, −700.91) | 1.08 m | 104793 | 59364 |
+| extra3 | 3136 | (1.42, −700.10) | 1.42 m | 163137 | 88536 |
 
 The full scatter starts with 102000 grass samples, 26000 flower samples and 1020 stones.
 Reject flowers beyond 45 m. Keep about one flower in eight for the late sun.
@@ -75,7 +75,7 @@ Reject flowers beyond 45 m. Keep about one flower in eight for the late sun.
 Anchor the trunk at `(0, 22, 0)`. Flute the bark and widen the root collar.
 Extend 15 roots across the paving. Split 23 primary limbs three times and add leaf sprays at their tips.
 Normalize the highest leaf to 20 m before the vertex shader scales to 18, 20, 20, 26 and 42 m.
-Stretch the lower bole and narrow the upper crown in `extra3`. Apply the same transform to the shadows.
+Shape the crown in `extra3` into five tiered redwood bough whorls in the vertex shader and pull edge leaves inward. Apply the same transform to the shadows.
 
 ## Light
 
@@ -85,8 +85,8 @@ Lower fog density in `extra1`, `extra2` and `extra3` so the aligned valley town 
 | Chapter | Azimuth / elevation | Key | Zenith | Horizon | Cloud | Fog | Ambient | Grass | Tint | Bloom / shafts / fog density / cloud gap / exposure |
 |---|---|---|---|---|---|---|---|---|---|---|
 | ch1 | -93/25 | 1.82/1.62/1.25 | 0.058/0.45/0.85 | 0.42/0.82/1.08 | 1.05/1.32/1.42 | 0.22/0.44/0.66 | 0.32/0.52/0.68 | 0.11/0.24/0.055 | 0.88/1.01/1.12 | 0.05/0.58/0.00115/0/0.285 |
-| ch139 | 22/19 | 2.55/2.08/1.22 | 0.04/0.075/0.095 | 0.36/0.50/0.52 | 0.17/0.21/0.22 | 0.38/0.44/0.35 | 0.28/0.35/0.30 | 0.125/0.23/0.078 | 1.02/1.02/0.88 | 0.062/2.8/0.00095/0.16/0.44 |
-| extra1 | 65/44 | 2.05/1.82/1.42 | 0.56/0.62/0.70 | 0.96/0.96/0.93 | 1.15/1.14/1.12 | 0.74/0.75/0.74 | 0.64/0.66/0.68 | 0.17/0.25/0.12 | 1.0/1.0/0.98 | 0.042/0.45/0.00105/0.06/1.08 |
+| ch139 | 22/19 | 2.45/2.02/1.22 | 0.06/0.105/0.135 | 0.34/0.44/0.48 | 0.15/0.19/0.23 | 0.34/0.40/0.36 | 0.26/0.33/0.30 | 0.125/0.23/0.078 | 1.00/1.01/0.92 | 0.056/2.2/0.00088/0.16/0.44 |
+| extra1 | 65/44 | 1.98/1.82/1.52 | 0.48/0.58/0.72 | 0.95/0.97/1.00 | 1.12/1.15/1.18 | 0.72/0.75/0.78 | 0.62/0.65/0.69 | 0.17/0.25/0.12 | 0.99/1.00/1.00 | 0.036/0.35/0.00058/0.04/1.06 |
 | extra2 | -24/38 | 0.42/0.52/0.88 | 0.012/0.020/0.052 | 0.18/0.075/0.055 | 0.065/0.072/0.11 | 0.16/0.085/0.078 | 0.26/0.27/0.38 | 0.18/0.18/0.16 | 1.06/0.96/0.98 | 0.11/0.85/0.0014/0/0.38 |
 | extra3 | 14/56 | 1.28/1.38/1.34 | 0.72/0.78/0.80 | 1.25/1.30/1.28 | 1.55/1.58/1.56 | 0.78/0.82/0.80 | 0.62/0.68/0.66 | 0.17/0.26/0.14 | 0.96/0.98/0.97 | 0.030/0.38/0.0011/0/1.08 |
 
@@ -103,7 +103,7 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
-| 1 | Wall Meadow | 11, 25.0, 27 | 2, 27.8, -6 |
+| 1 | Wall Meadow | 14.5, 21.6, 29.5 | 1.0, 27.0, -8 |
 | 2 | Flower Slope | 18, 26.5, 24 | -1, 26.5, -2 |
 | 3 | Outer Gate | 32, 38, -105 | 12, 32, -195 |
 | 4 | Wall Walk | 145, 82, -155 | -20, 48, -320 |

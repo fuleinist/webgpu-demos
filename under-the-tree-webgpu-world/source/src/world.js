@@ -1,6 +1,6 @@
 const VIEWS=[
  [
-  ['Wall Meadow',11,25.0,27,2,27.8,-6],
+  ['Wall Meadow',14.5,21.6,29.5,1.0,27.0,-8],
   ['Flower Slope',18,26.5,24,-1,26.5,-2],
   ['Outer Gate',32,38,-105,12,32,-195],
   ['Wall Walk',145,82,-155,-20,48,-320],
@@ -173,8 +173,19 @@ function roof(m,x,y,z,w,d,h){
   m.tri(k,k+1,m.add(x+side*w,y+h,z,side,0,0,13))
  }
 }
-function car(m,x,y,z,truck,dir=1){
+function car(m,x,y,z,truck,dir=1,yaw=0,tilt=0){
+ const startV=m.n
  const box=(a,b,c,w,h,d,id)=>m.sweep([x+(a-w/2)*dir,y+b,z+c],[x+(a+w/2)*dir,y+b,z+c],d,h,id)
+ const rotCar=()=>{
+  if(!yaw)return
+  const cy=cos(yaw),sy=sin(yaw)
+  for(let v=startV;v<m.n;v++){
+   let o=v*4,dx=m.v[o]-x,dz=m.v[o+2]-z
+   m.v[o]=x+dx*cy-dz*sy;m.v[o+2]=z+dx*sy+dz*cy
+   let jo=o*4+12,nx=m.b[jo],nz=m.b[jo+2]
+   m.b[jo]=Math.round(nx*cy-nz*sy);m.b[jo+2]=Math.round(nx*sy+nz*cy)
+  }
+ }
  if(truck){
   const l=7.6,d=2.65
   // Heavy 6x6 military carrier chassis, armoured cab and flatbed deck.
@@ -217,7 +228,7 @@ function car(m,x,y,z,truck,dir=1){
    m.tube([x-.45*dir,y+1.26,z+j*.56],[x-1.45*dir,y+3.35,z+j*.56],.09,17,8)
   }
   // Solid Patriot-style 4-canister launcher pod tilted up at ~56 degrees.
-  let b0=[x-3.0*dir,y+2.05,z],b1=[x+.55*dir,y+7.35,z]
+  let b0=[x-3.0*dir,y+2.05,z],b1=[x+(.55+tilt*.7)*dir,y+7.35-tilt*.6,z]
   let podLen=hypot(b1[0]-b0[0],b1[1]-b0[1]),ux=(b1[0]-b0[0])/podLen,uy=(b1[1]-b0[1])/podLen
   let nx=-uy*dir,ny=ux*dir
   for(let row of [-.52,.52]){
@@ -239,7 +250,7 @@ function car(m,x,y,z,truck,dir=1){
    m.sweep([cx-nx*1.04*dir,cy-ny*1.04*dir,z-1.2],[cx-nx*1.04*dir,cy-ny*1.04*dir,z+1.2],.16,.18,17)
    m.sweep([cx+nx*1.04*dir,cy+ny*1.04*dir,z-1.2],[cx+nx*1.04*dir,cy+ny*1.04*dir,z+1.2],.16,.18,17)
   }
-  return
+  rotCar();return
  }
  let l=4.6,d=1.94
  box(0,.69,0,l,.65,d,20)
@@ -268,17 +279,22 @@ function car(m,x,y,z,truck,dir=1){
    box(i*l*.5,.86,j*d*.32,.1,.17,.22,19)
   }
  }
+ rotCar()
 }
-function memorial(m){
+function memorial(m,D){
  const at=(a,h,r=14)=>[r*sin(a),22+h,r*cos(a)]
  for(let k=0;k<180;k++){
   let a=tau*k/180,b=tau*(k+1)/180
   if(k>=33&&k<44)continue
   m.tube(at(a,-.16),at(a,1.05),k%6?.034:.086,17)
   for(let y of [.29,.9])m.tube(at(a,y),at(b,y),.036,17)
-  // Low stone kerb beneath the circular fence.
-  m.sweep(at(a,.02,14),at(b,.02,14),.28,.22,12)
-  if(k%15<10&&(k<24||k>56))m.sweep(at(a,.22,12.6),at(b,.22,12.6),.7,.48,23)
+  // Fuller raised carved stone kerb blocks beneath the circular fence.
+  let kh=k%2?.30:.34
+  m.sweep(at(a+.002,.09,14),at(b-.002,.09,14),.48,kh,12)
+  if(k%15<10&&(k<24||k>56)){
+   let seg=k%15,hr=.12+.14*sin(PI*(seg+.5)/10)
+   m.tube(at(a,.15,12.6),at(b,.15,12.6),hr,23,8,hr)
+  }
   if(k%15===6){
    let p=at(a,0,15)
    m.lathe(p,[[0,.27],[.4,.21],[.58,.09],[3.51,.064],[3.63,.33]],17)
@@ -286,10 +302,11 @@ function memorial(m){
    m.lathe(p,[[4.23,.44],[4.58,.03]],17)
   }
  }
- // Keep every parked car cleanly outside the r=15 lamp post ring and on the flat crest.
- for(let x of [-11,-4.2,3.4,10.5])car(m,x,groundRoad(x),-18.8,false)
- car(m,15.2,21.92,-6.5,false)
- function groundRoad(x){return 22-.02*max(0,abs(x)-4)}
+ // Seat each parked vintage car cleanly inside an open lamp-post sightline gap from View 1.
+ for(let [x,z,yw] of [[-18.0,-18.8,.08],[0.2,-18.8,-.04],[18.2,0.5,-1.45]]){
+  let gy=max(abs(x),abs(z))<77?ground(D,x,z):22
+  car(m,x,gy-.02,z,false,1,yw)
+ }
 }
 // The streets rise toward the citadel so the inner roofs clear the parapet gently.
 function town(ch){
@@ -302,20 +319,30 @@ function town(ch){
  }
  // Leave avenues between blocks. The fixed grid bounds the number of lots.
  for(let i=-39;i<=39;i++)for(let j=-39;j<=39;j++){
-  if(i%6===0||j%7===0)continue
-  let x=i*12+8*sin(j*.22)+rand()-.5,z=j*12+9*sin(i*.19)+rand()-.5,r=hypot(x,z)
+  let isAve=i%6===0||j%7===0
+  if(ch===1){
+   if(isAve&&hash(i,j,31)<.68)continue
+  }else if(ch===4){
+   if(isAve&&hash(i,j,32)<.55)continue
+  }else if(isAve)continue
+  let jitter=ch===1?3.6:ch===4?4.8:1.0
+  let x=i*12+8*sin(j*.22)+(hash(i,j,21)-.5)*2*jitter+rand()-.5
+  let z=j*12+9*sin(i*.19)+(hash(i,j,22)-.5)*2*jitter+rand()-.5,r=hypot(x,z)
   if(r>radius-7||rand()<.04)continue
   z+=townZ
-  let y=street(r),w=8+rand()*2.5,d=8+rand()*2.5
-  let h=y+(ch===1?4.6+rand()*6.4:6+rand()*9)+4*sin(i*.7+j*.15)+2*cos(j*.7)
+  // Keep View 1's open outer-gate corridor clear of peeking townhouses in ch1.
+  if(ch===0&&z>-360&&z<-180&&x>12&&x<92)continue
+  if(ch===4&&hash(i,j,33)<.16)continue
+  let y=street(r),w=(ch===1?6.2+hash(i,j,23)*5.8:8+rand()*2.5),d=(ch===1?6.2+hash(i,j,24)*5.8:8+rand()*2.5)
+  let h=y+(ch===1?3.5+hash(i,j,25)*9.8:6+rand()*9)+4*sin(i*.7+j*.15)+2*cos(j*.7)
   let detailRoll=r<=260?rand():1
   if(ch<2){
    if(r>260){
     m.sweep([x,y-6,z],[x,h,z],d,w)
-    if(ch===1)roof(m,x,h,z,w*.53,d*.53,2.5)
+    if(ch===1)roof(m,x,h,z,w*.53,d*.53,1.8+hash(i,j,26)*2.4)
    }else{
     m.sweep([x,y-4,z],[x,h,z],d,w)
-    roof(m,x,h,z,w*.53,d*.53,3)
+    roof(m,x,h,z,w*.53,d*.53,2.2+hash(i,j,26)*2.4)
     m.sweep([x+2,h,z-1],[x+2,h+4,z-1],.8,.8,12)
     if(detailRoll<.016){
      h+=9+rand()*15
@@ -325,15 +352,33 @@ function town(ch){
     }
    }
   }else if(ch===2){
-   // Extra 1: intact 5-7 storey stone town across the full valley.
-   let h2=y+15+hash(i,j,1)*6.5
+   // Extra 1: intact 5-7 storey European stone town with turrets and varied parapets.
+   let h2=y+13.5+hash(i,j,1)*8.5
+   let nearEdge=z>-470&&r>180
    m.sweep([x,y-6,z],[x,h2,z],d,w,15)
-   if(r>260){
+   if(r>260&&!nearEdge){
     m.sweep([x,h2,z],[x,h2+.6,z],d+.4,w+.4,13)
    }else{
-    m.sweep([x,h2,z],[x,h2+.45,z],d+.5,w+.5,12)
-    roof(m,x,h2+.45,z,w*.52,d*.52,2.2)
-    m.sweep([x-1.8,h2+.4,z],[x-1.8,h2+3.4,z],.85,.85,12)
+    m.sweep([x,h2,z],[x,h2+.5,z],d+.55,w+.55,12)
+    let roofT=hash(i,j,27)
+    if(roofT<.45){
+     roof(m,x,h2+.5,z,w*.52,d*.52,2.2+hash(i,j,28)*1.8)
+    }else if(roofT<.78){
+     // Stepped parapet crown.
+     m.sweep([x,h2+.5,z],[x,h2+1.9,z],d*.86,w*.86,15)
+     m.sweep([x,h2+1.9,z],[x,h2+2.3,z],d*.92,w*.92,12)
+    }else{
+     roof(m,x,h2+.5,z,w*.48,d*.48,1.8)
+     m.sweep([x-1.8,h2+.4,z],[x-1.8,h2+3.6,z],.85,.85,12)
+    }
+    if(nearEdge&&hash(i,j,29)<.24){
+     // Ornate corner turret with cornice collar and conical dome.
+     let tx=x+(hash(i,j,30)<.5?1:-1)*w*.48,tz=z+(hash(i,j,31)<.5?1:-1)*d*.48
+     let th=h2+3.2+hash(i,j,32)*3.5
+     m.tube([tx,y,tz],[tx,th,tz],1.7,15,8,1.65)
+     m.tube([tx,th-.4,tz],[tx,th+.25,tz],2.05,12,8,2.05)
+     m.tube([tx,th+.25,tz],[tx,th+4.2,tz],1.85,14,8,.18)
+    }
     if(detailRoll<.02){
      let sh=h2+10+hash(i,j,2)*12
      m.sweep([x,y,z],[x,sh,z],6,6,15)
@@ -351,12 +396,17 @@ function town(ch){
     if(hash(i,j,9)<.4)m.sweep([x+lean,h3-.5,z-d*.3],[x+lean+s2*.6,h3+s1+3.2,z+d*.3],w*.42,1.1,24)
    }
   }else{
-   // Extra 3: collapsed mossy ruins and rubble with no fires or smoke.
-   let lean=(hash(i,j,10)-.5)*4.8,h4=y+1.1+hash(i,j,11)*12.5
-   m.sweep([x,y-5,z],[x+lean,h4,z+lean*.4],d,w,hash(i,j,12)<.45?24:16)
-   if(r<=260&&hash(i,j,13)<.72){
-    let rx=x+lean,sl=(hash(i,j,14)-.5)*3.4
-    m.sweep([rx-w*.55,h4-.6,z],[rx+w*.55,h4+1.5+sl,z+sl*.5],d*.75,.85,24)
+   // Extra 3: irregularly scattered mossy ruins with varied multi-axis tilt and rubble.
+   let lx=(hash(i,j,10)-.5)*6.8,lz=(hash(i,j,34)-.5)*5.8
+   let h4=y+0.8+hash(i,j,11)**1.35*15.5
+   m.sweep([x,y-5,z],[x+lx,h4,z+lz],d*(.72+hash(i,j,35)*.45),w*(.72+hash(i,j,36)*.45),hash(i,j,12)<.48?24:16)
+   if(hash(i,j,13)<.62){
+    let rx=x+lx*.85,rz=z+lz*.85,sl=(hash(i,j,14)-.5)*4.2
+    m.sweep([rx-w*.55,h4-.8,rz],[rx+w*.55,h4+1.2+sl,rz+sl*.6],d*.7,.82,24)
+   }
+   if(hash(i,j,37)<.42){
+    let dx=(hash(i,j,38)-.5)*w,dz=(hash(i,j,39)-.5)*d
+    m.sweep([x+dx,y-.4,z+dz],[x+dx+lx*.35,y+1.4+hash(i,j,40)*2.4,z+dz+lz*.35],2.8+hash(i,j,41)*2.4,1.6,24)
    }
   }
  }
@@ -400,9 +450,21 @@ function ruins(m,D){
 function city(D,ch){
  let m=town(ch)
  rseed(306)
- if(ch===2)memorial(m)
+ if(ch===2)memorial(m,D)
  if(ch===3){
-  car(m,-8.2,22,-6.5,true,1);car(m,7.6,22,-7.5,true,-1)
+  car(m,-8.8,22,-5.6,true,1,.22,-.35);car(m,8.2,22,-8.8,true,-1,-.34,.42)
+  // Grounded military searchlight emitters anchored visibly on the hilltop beneath both sky beams.
+  for(let [ex,ez,dx,lensY] of [[-15.5,-11.5,.14,22.9],[16.0,-13.0,-.18,22.6]]){
+   let gy=max(abs(ex),abs(ez))<77?ground(D,ex,ez):21.4
+   m.pin([ex,gy-.35,ez],[ex,lensY-.45,ez],.52,17,8)
+   for(let j=0;j<3;j++){
+    let a=j*tau/3+.4
+    m.tube([ex,gy+.18,ez],[ex+sin(a)*1.15,gy-.28,ez+cos(a)*1.15],.08,17,5)
+   }
+   let base=[ex-dx*.55,lensY-.55,ez],tip=[ex+dx*.45,lensY+.45,ez]
+   m.tube(base,tip,.62,20,10,.68)
+   m.pin([tip[0]-dx*.12,tip[1]-.12,ez],tip,.60,19,10)
+  }
   // Two swept stealth aircraft formations high in the night sky with contrail dashes.
   for(let j=0;j<6;j++)for(let k=0;k<8;k++){
    let side=j<3?-1:1,lane=j%3
@@ -443,16 +505,22 @@ function city(D,ch){
    if(ch===4&&k<240){x=-20-rand()*22;z=-42+rand()*70}
    let y=max(abs(x),abs(z))<77?ground(D,x,z):0,h=ch===4?(k<240?14:5)+rand()*14:2+rand()*4.2
    if((ch===1&&z<0&&abs(x)<36)||(ch===4&&x>0&&abs(z)<16)||nearPose(x,y+h*.5,z,h*.5+1)||nearFly(x,y+h*.5,z,h*.5+1))continue
-   m.tube([x,y-.6,z],[x,y+h*.68,z],h*.022,9,5,h*.01)
-   for(let j=0;j<7;j++){
-    let Y=y+h*(.18+j*.107),w=h*(.17-.018*j)
-    for(let i=0;i<14;i++){
-     let n=m.n
-     for(let l of [i,i+1]){
-      let b=l*PI/7+j,scale=1-.44*(l%2)
-      m.add(x+w*scale*sin(b),Y-h*(.049+.052*noise(x,j,l))*(1-l%2),z+w*scale*cos(b),sin(b),.45,cos(b),23)
+   let leanX=(hash(k,1,7)-.5)*h*.09,leanZ=(hash(k,2,7)-.5)*h*.09
+   m.tube([x,y-.6,z],[x+leanX*.72,y+h*.72,z+leanZ*.72],h*.024,9,5,h*.01)
+   for(let j=0;j<6;j++){
+    let ft=.17+j*.125,Y=y+h*ft,ox=x+leanX*ft,oz=z+leanZ*ft
+    let w=h*(.19-.021*j)
+    for(let sub=0;sub<2;sub++){
+     let sy=Y-sub*h*.042,sw=w*(sub?.78:1.),rotOff=j*.9+sub*1.57
+     let segs=sub?6:10
+     for(let i=0;i<segs;i++){
+      let n=m.n
+      for(let l of [i,i+1]){
+       let b=l*tau/segs+rotOff,scale=1-.38*(l%2)+.12*(noise(x,j+sub*7,l)-.5)
+       m.add(ox+sw*scale*sin(b),sy-h*(.048+.042*noise(x,j,l))*(1-l%2*.6),oz+sw*scale*cos(b),sin(b),.42,cos(b),23)
+      }
+      m.tri(n,n+1,m.add(ox,sy+h*(sub?.11:.17),oz,0,1,0,23))
      }
-     m.tri(n,n+1,m.add(x,Y+h*.19,z,0,1,0,23))
     }
    }
   }
