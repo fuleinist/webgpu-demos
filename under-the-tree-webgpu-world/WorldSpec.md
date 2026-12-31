@@ -118,8 +118,8 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
 | 1 | Late Sun | 8.8, 30.8, 29 | 2.5, 27.5, -140 |
-| 2 | Trunk Valley | 6, 29.5, 14.5 | 0, 26, -10 |
-| 3 | Town Crest | -4, 56, -195 | 0, 32, -680 |
+| 2 | Trunk Valley | 12, 29.0, 15.5 | 0, 26, -10 |
+| 3 | Town Crest | 16, 56, -195 | 0, 32, -680 |
 | 4 | Market Roofs | 95, 72, -320 | -30, 36, -720 |
 | 5 | Basin Aerial | 175, 185, 110 | 0, 30, -520 |
 | 6 | Grove Edge | 74, 62, 56 | 8, 34, -120 |
@@ -129,11 +129,11 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
 | 1 | Memorial | 10, 28.5, 32 | -1, 28, -120 |
-| 2 | Iron Fence | -19.8, 27, 13.6 | 1, 26, 0 |
-| 3 | Vintage Cars | 20, 27.5, -22 | -4, 24.2, -11 |
+| 2 | Iron Fence | -19.8, 27.0, 13.6 | 1, 26, 0 |
+| 3 | Vintage Cars | -20.0, 27.5, -22.0 | -2, 24.2, -12 |
 | 4 | Stone Streets | 4, 68, -210 | 0, 34, -700 |
 | 5 | City Aerial | 170, 180, 110 | 0, 32, -500 |
-| 6 | Clock Plaza | 120, 78, 60 | -20, 34, -500 |
+| 6 | Clock Plaza | 118, 79, 32 | -20, 34, -500 |
 
 ### extra2 — War at night
 
@@ -151,8 +151,8 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
 | 1 | Giant Tree | 8, 33, 66 | 0, 41, 0 |
-| 2 | Broken Walls | 20, 25.5, 12 | 4, 24.5, -6 |
-| 3 | Mossy Rubble | -26, 28, 16 | -4, 30, -2 |
+| 2 | Broken Walls | 21, 27.5, 20 | 4, 25, -4 |
+| 3 | Mossy Rubble | -26, 29.0, 18 | -4, 29, -2 |
 | 4 | Lost Streets | 0, 62, -205 | 0, 28, -700 |
 | 5 | Ruin Aerial | 175, 185, 115 | 0, 32, -500 |
 | 6 | Conifer Slope | 68, 60, 56 | 0, 38, 0 |

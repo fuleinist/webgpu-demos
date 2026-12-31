@@ -410,6 +410,10 @@ fn surface(i:Out)->vec4f{
    col*=.76+.28*gDetail+.10*b.r;
   }else if(n.y>.75&&ch==3.&&id==16u){
    col*=mix(.32,.48,b.r)*(.65+.35*gDetail);
+  }else if(n.y>.75&&ch==4.&&id==16u){
+   let rSpall=map(p.xz*.28+.11*b.rg);
+   let rMoss=smoothstep(.42,.74,b.g+.24*(a.r-.5)+.18*rSpall.b);
+   col=mix(vec3f(.31,.30,.27)*(.62+.38*rSpall.g+.18*gDetail),vec3f(.092,.162,.062)*(.74+.48*g.b),rMoss*.72);
   }else if(n.y<.75){
    if(id==16u){
     col*=.42+.52*b.r;
@@ -458,13 +462,16 @@ fn surface(i:Out)->vec4f{
   }
   if(ch==3.&&id==24u){col=mix(col,vec3f(.12,.095,.085)*(.65+.45*b.r),.72);}
   if(ch==4.){
-   let spall=map(uv*.42+.11*b.rg);
+   let rUV=select(uv,p.xz,n.y>.65);
+   let spall=map(rUV*.42+.11*b.rg);
    let crackR=1.-smoothstep(.0,.065,spall.a);
    col=mix(vec3f(.44,.43,.40),vec3f(.31,.30,.27),b.r)*(.60+.46*spall.g+.24*gDetail)*(1.-.38*crackR);
+   let hatchFade=(1.-smoothstep(25.,95.,d))*(1.-smoothstep(.60,.88,n.y));
    let hatchR=mix(.58,1.,smoothstep(.34,.68,sin((uv.x+uv.y)*17.+b.r*4.)*.5+.5));
-   col*=mix(1.,hatchR,(1.-smoothstep(25.,95.,d))*.56);
+   col*=mix(1.,hatchR,hatchFade*.56);
    let topFace=smoothstep(.12,.68,n.y);
-   let mossAmt=smoothstep(.46,.76,b.g+.26*(a.r-.5)+.14*spall.b)*topFace;
+   let streetMoss=smoothstep(75.,140.,r)*topFace;
+   let mossAmt=max(streetMoss*.86,smoothstep(.46,.76,b.g+.26*(a.r-.5)+.14*spall.b)*topFace);
    let edgeMoss=smoothstep(.64,.88,b.g+.30*(a.r-.5))*(1.-topFace)*.52;
    col=mix(col,vec3f(.092,.162,.062)*(.74+.48*g.b),max(mossAmt,edgeMoss));
    let baseDamp=1.-smoothstep(21.85,23.2,p.y);
