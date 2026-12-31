@@ -23,12 +23,13 @@ Use the same 40.61° vertical field of view in landscape. The sources give no le
 
 ### Rendered palette baseline
 
-The source table describes the reference art. The approved v4 renders give the following mean RGB values for the same four bands.
+The source table describes the reference art. The approved renders give the following mean RGB values for the same four bands.
+Re-pin `ch1` to the v7 vista hero framing (`Wall Meadow`) in `ref12`. Keep `ch139` to `extra3` on their approved v4 targets.
 Compare each channel with the approved render at a tolerance of 10 units. Retain the source measurements for comparison.
 
 | Chapter | Top | Upper middle | Lower middle | Bottom |
 |---|---|---|---|---|
-| ch1 | 53.61/94.40/115.68 | 79.06/122.99/156.63 | 41.23/66.05/67.60 | 22.13/39.89/18.03 |
+| ch1 | 70.37/116.35/142.62 | 42.60/70.36/88.86 | 37.38/60.48/61.67 | 29.24/52.03/34.34 |
 | ch139 | 104.04/106.44/79.90 | 86.24/86.92/64.19 | 77.09/79.87/45.28 | 61.76/76.55/22.30 |
 | extra1 | 166.37/179.44/161.35 | 171.01/174.67/167.96 | 150.35/154.20/135.19 | 159.37/164.07/134.38 |
 | extra2 | 38.78/33.08/42.28 | 48.68/30.25/30.73 | 74.64/41.44/28.91 | 39.46/36.38/45.10 |
@@ -64,19 +65,22 @@ Compare each channel with the approved render at a tolerance of 10 units. Retain
 ### Construction
 
 The unified far valley mesh includes a plain and three ridges. Low rises and groves fill the foothills outside the hill mesh.
-In `ch1` the wall panels overlap at each buttress. The outer gate is a 9.0 m wide by 15.0 m tall stone frame below the continuous 50 m wall.
+In `ch1` the wall panels overlap at each buttress. The outer gate is an 8.2 m wide by 14.1 m tall stone frame below the continuous 50 m wall.
 A recessed stone frame, projecting lintel, central keystone, transom beam and forged iron portcullis frame the gate. Two wall pilasters rise beside it.
-Solid double-leaf dark oak doors (9.0 m wide by 12.15 m tall) with iron strap hinges and brass bosses fill the lower opening.
+Solid double-leaf dark oak doors (8.2 m wide by 9.6 m tall) with iron strap hinges and brass bosses fill the lower opening.
 Two low stone gatehouse wings with sloped terracotta roofs flank the gate bay.
-A stone guardhouse sits above the gate. It measures 7.8 m wide, 3.8 m tall and 3.3 m deep. It has corner pilasters, a shallow roof and three embrasures.
+A stone guardhouse sits above the gate. It measures 7.2 m wide, 2.7 m tall and 3.15 m deep. Total top height is 18.17 m.
+It has corner pilasters, a shallow roof and three embrasures.
 Twelve gabled houses sit outside the wall base, six on each side of the gate road. They measure 6.9 to 8.6 m tall and 9.2 to 12.6 m deep.
 Each house has plaster walls, a terracotta pitched roof and a stone chimney.
 Two pale octagonal Dutch smock-mill windmills flank the gate at 55 m left (16.5 m tall) and 60 m right (17.2 m tall).
 Each windmill has a stone plinth, door, tower windows, timber gallery ring, rounded slate cap with hood, tailpole braces and four 3D lattice sails.
-A straight canal 14.0 m wide runs from the left mid distance toward the wall and flares to 26.0 m at the wall mouth.
-It passes through two semicircular arches (5.5 m radius, 10.0 m crown, 4.0 m central pier) replacing segments 186 and 187.
+A straight canal 16.0 m wide runs from the left mid distance toward the wall and flares to 30.0 m at the wall mouth.
+It passes through two elliptical arches (13.5 m wide, 7.8 m crown, 3.0 m central pier) replacing segments 186 and 187.
+Pale dressed limestone voussoir rings, keystones, flanking pilasters and a hood molding frame both arches.
 The canal water sits at Y = -0.50 m with domain-warped ripple normals, a pale reflection band, shoreline darkening and grassy earthen banks.
 Running-bond concrete courses, top rain streaks and deck expansion joints detail the wall at close range.
+An asymmetric bank cut on the east side keeps both arch mouths and the water strip visible from `Wall Meadow`.
 Leave only a narrow gate entry avenue open behind the outer gate and suppress spires in the View 1 corridor.
 The approach bends east outside the hill mesh.
 

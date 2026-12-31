@@ -303,104 +303,108 @@ function wall(){
   if(j!==2&&j!==187)m.sweep(at(a,24,R-4),at(a,24,R+4),2.15,50,12)
   for(let k=0;k<3;k++)m.sweep(at(mix(a,b,(k+.5)/3),50.4),at(mix(a,b,(k+.5)/3),51.1),2.1,1.3,12)
  }
- // Smaller rectangular gate (9 m wide x 12 m clear doors + portcullis bay to 15 m) with recessed frame, timber leaves, guardhouse and flanking wings.
+ // Compact rectangular gate (8.2 m wide x 9.6 m doors, 14.1 m frame, 18.17 m guardhouse top) matching ref12 proportions.
  {
-  const g=frame(aGate),dG=4.5/R
+  const g=frame(aGate),dG=4.1/R
   const aL=1*dA-.002,aR=3*dA+.002
   m.sweep(at(aL,24),at(aGate-dG,24),5,50)
   m.sweep(at(aGate+dG,24),at(aR,24),5,50)
-  m.sweep(at(aGate-dG-.001,32),at(aGate+dG+.001,32),5,34)
+  m.sweep(at(aGate-dG-.001,30.7),at(aGate+dG+.001,30.7),5,36.6)
   // Flanking wall pilasters framing the central gate bay up to the parapet.
-  for(let s of [-6.2,6.2]){
-   g.box(s,24,0,2.2,50,6.8,12)
-   g.box(s,50.8,0,2.6,1.2,7.4,12)
+  for(let s of [-5.8,5.8]){
+   g.box(s,24,0,2.1,50,6.6,12)
+   g.box(s,50.8,0,2.5,1.2,7.2,12)
   }
-  // Recessed stone jambs, heavy projecting lintel, central keystone and sill transom beam.
-  for(let s of [-5.2,5.2]){
-   g.box(s,7.6,2.95,1.35,17.2,2.1,12)
-   g.box(s*1.02,14.8,3.6,1.65,.55,2.4,12)
+  // Recessed stone jambs, projecting lintel (top y=14.1 m), central keystone and transom beam.
+  for(let s of [-4.75,4.75]){
+   g.box(s,6.5,2.95,1.3,14.2,2.05,12)
+   g.box(s*1.02,12.25,3.55,1.6,.5,2.35,12)
   }
-  g.box(0,15.65,3.25,12.4,1.8,2.9,12)
-  g.box(0,15.75,4.15,1.55,2.25,1.35,12)
+  g.box(0,13.25,3.25,11.5,1.7,2.85,12)
+  g.box(0,13.3,4.1,1.45,2.1,1.3,12)
   // Solid double-leaf heavy timber gate doors recessed behind the portcullis (plank seam, iron strap hinges and brass bosses).
-  g.box(0,6.8,.65,9.0,15.6,1.0,29)
-  for(let side of [-1,1])g.box(side*2.26,5.8,1.55,4.36,12.4,.55,9)
-  g.box(0,5.8,1.86,.18,12.4,.12,29)
-  for(let hy of [2.4,6.1,9.8]){
-   g.box(0,hy,1.87,8.85,.28,.12,17)
+  g.box(0,5.6,.65,8.2,13.2,1.0,29)
+  for(let side of [-1,1])g.box(side*2.06,4.6,1.55,3.96,9.8,.55,9)
+  g.box(0,4.6,1.86,.18,9.8,.12,29)
+  for(let hy of [2.0,5.1,8.2]){
+   g.box(0,hy,1.87,8.05,.26,.12,17)
    for(let side of [-1,1]){
-    g.box(side*3.3,hy,1.93,1.85,.34,.10,17)
-    g.box(side*1.05,hy,1.93,.22,.22,.12,18)
+    g.box(side*3.0,hy,1.93,1.7,.32,.10,17)
+    g.box(side*.96,hy,1.93,.22,.22,.12,18)
    }
   }
   // Recessed soffit, dark side cheeks and transom architrave above the double doors.
-  g.box(0,14.65,1.95,9.2,.38,2.8,29)
-  for(let s of [-4.45,4.45])g.box(s,7.0,1.75,.28,16.0,2.5,29)
-  g.box(0,12.15,2.65,9.1,.52,1.15,12)
-  // Forged iron portcullis grille clearly framed proud in the upper gate opening.
-  for(let hy of [14.35,11.65,9.85,8.25])g.box(0,hy,2.58,9.0,.28,.26,17)
-  for(let k=0;k<7;k++)g.box(mix(-3.9,3.9,k/6),11.3,2.58,.28,6.4,.28,17)
+  g.box(0,12.25,1.95,8.4,.36,2.75,29)
+  for(let s of [-4.05,4.05])g.box(s,5.8,1.75,.28,13.6,2.45,29)
+  g.box(0,9.65,2.65,8.3,.48,1.15,12)
+  // Forged iron portcullis grille filling the upper gate opening right up to the lintel soffit.
+  for(let hy of [12.15,10.30,8.45,6.60])g.box(0,hy,2.58,8.2,.28,.28,17)
+  for(let k=0;k<7;k++)g.box(mix(-3.55,3.55,k/6),9.4,2.58,.28,5.9,.28,17)
   // Low flanking stone gatehouse wings matching ref12 silhouette beside the central tower.
   for(let side of [-1,1]){
-   g.box(side*8.6,6.8,3.6,5.4,13.6,3.2,12)
-   g.box(side*8.6,13.75,3.85,5.9,.38,3.6,12)
-   const wxc=side*8.6,ww=2.85,wd=1.85,wy=13.94,wh=1.25
+   g.box(side*8.0,5.3,3.6,4.9,10.6,3.1,12)
+   g.box(side*8.0,10.75,3.85,5.4,.36,3.5,12)
+   const wxc=side*8.0,ww=2.6,wd=1.8,wy=10.94,wh=1.0
    let k=m.n
    m.add(...g.pt(wxc-ww,wy,3.6+wd),g.sx*wh,wd,g.cz*wh,14)
    m.add(...g.pt(wxc+ww,wy,3.6+wd),g.sx*wh,wd,g.cz*wh,14)
    m.add(...g.pt(wxc+ww,wy+wh,3.6-wd),g.sx*wh,wd,g.cz*wh,14)
    m.add(...g.pt(wxc-ww,wy+wh,3.6-wd),g.sx*wh,wd,g.cz*wh,14)
    m.quad(k,k+1,k+2,k+3)
-   g.box(wxc,11.2,5.22,.62,1.15,.16,29)
-   g.box(wxc,10.55,5.30,.92,.18,.26,12)
+   g.box(wxc,8.6,5.18,.58,1.05,.16,29)
+   g.box(wxc,8.0,5.26,.86,.16,.26,12)
   }
-  // Guardhouse sitting directly above the gate (7.8 m wide x 3.8 m tall) with corbel sill, corner pilasters, shallow roof and three embrasures.
-  g.box(0,16.65,3.5,8.4,.55,3.8,12)
-  for(let s of [-3.3,-1.1,1.1,3.3])g.box(s,16.15,3.3,.46,.7,1.9,12)
-  g.box(0,18.7,3.4,7.8,3.8,3.3,12)
-  for(let s of [-3.85,3.85])g.box(s,18.7,5.02,.52,3.85,.42,12)
-  g.box(0,20.35,5.08,8.1,.28,.28,12)
-  const rw=4.35,rd=2.15,ry=20.6,rh=1.45
+  // Compact guardhouse above the gate (7.2 m wide x 2.7 m tall, total top 18.17 m) with corbels, pilasters, roof and three embrasures.
+  g.box(0,14.18,3.45,7.8,.46,3.65,12)
+  for(let s of [-3.0,-1.0,1.0,3.0])g.box(s,13.72,3.25,.42,.62,1.8,12)
+  g.box(0,15.72,3.35,7.2,2.7,3.15,12)
+  for(let s of [-3.55,3.55])g.box(s,15.72,4.90,.48,2.75,.40,12)
+  g.box(0,16.92,4.96,7.5,.24,.26,12)
+  const rw=4.0,rd=2.05,ry=17.07,rh=1.1
   for(let side of [-1,1]){
    let k=m.n
    for(let u of [-1,1]){
-    m.add(...g.pt(u*rw,ry,3.4+side*rd),g.sx*side*rh,rd,g.cz*side*rh,14)
-    m.add(...g.pt(u*rw,ry+rh,3.4),g.sx*side*rh,rd,g.cz*side*rh,14)
+    m.add(...g.pt(u*rw,ry,3.35+side*rd),g.sx*side*rh,rd,g.cz*side*rh,14)
+    m.add(...g.pt(u*rw,ry+rh,3.35),g.sx*side*rh,rd,g.cz*side*rh,14)
    }
    m.quad(k,k+1,k+3,k+2)
    k=m.n
-   for(let u of [-1,1])m.add(...g.pt(side*rw,ry,3.4+u*rd),g.tx*side,0,g.tz*side,12)
-   m.tri(k,k+1,m.add(...g.pt(side*rw,ry+rh,3.4),g.tx*side,0,g.tz*side,12))
+   for(let u of [-1,1])m.add(...g.pt(side*rw,ry,3.35+u*rd),g.tx*side,0,g.tz*side,12)
+   m.tri(k,k+1,m.add(...g.pt(side*rw,ry+rh,3.35),g.tx*side,0,g.tz*side,12))
   }
-  for(let s of [-2.15,0,2.15]){
-   g.box(s,18.65,5.07,.38,1.35,.18,29)
-   g.box(s,19.42,5.15,.68,.20,.26,12)
-   g.box(s,17.88,5.15,.68,.18,.26,12)
+  for(let s of [-1.95,0,1.95]){
+   g.box(s,15.65,4.95,.36,1.05,.18,29)
+   g.box(s,16.26,5.03,.64,.18,.24,12)
+   g.box(s,15.04,5.03,.64,.16,.24,12)
   }
  }
- // Twin semicircular canal arches (r=5.5 m, crown y=10.0 m, pier=4.0 m) replacing wall segments 186 and 187.
+ // Twin wide elliptical canal arches (13.5 m wide each, 3.0 m pier, 30.0 m total span, crown y=7.8 m) replacing wall segments 186 and 187.
  {
-  const c=frame(aCanal),segSpan=R*dA,ar=5.5,spring=4.5,halfPier=2.0,outer=halfPier+ar*2
+  const c=frame(aCanal),segSpan=R*dA,arx=6.75,ary=5.4,spring=2.4,halfPier=1.5,outer=halfPier+arx*2
   // Solid outer cheek walls and central pier extending down past the water bed (-1.5 m) to parapet (49 m).
   c.box(-(segSpan+outer)*.5,23.75,0,segSpan-outer,50.5,5.0,11)
   c.box((segSpan+outer)*.5,23.75,0,segSpan-outer,50.5,5.0,11)
   c.box(0,23.75,0,halfPier*2,50.5,5.0,11)
-  c.box(0,23.75,0,2.2,50.5,8.0,12)
-  // Smooth semicircular spandrels, dark barrel vaults, jambs and stone voussoir rings.
-  const S=16
-  for(let sc of [-(halfPier+ar),halfPier+ar]){
+  c.box(0,29.5,0,2.0,39.0,7.6,12)
+  // Pale dressed masonry flanking pilasters, central portal pier and low hood molding kissing the keystones.
+  c.box(0,3.8,2.85,2.95,10.6,1.0,12)
+  for(let side of [-1,1])c.box(side*(outer+.9),3.8,2.85,1.8,10.6,1.0,12)
+  c.box(0,9.05,2.95,outer*2+3.6,.55,1.15,12)
+  // Smooth elliptical spandrels, dark barrel vaults, jambs, thick pale voussoir rings and crown keystones.
+  const S=20
+  for(let sc of [-(halfPier+arx),halfPier+arx]){
    for(let side of [-1,1]){
-    const xJamb=sc+side*ar
-    c.box(xJamb,1.5,0,.35,6.0,5.2,29)
-    // Outer stone jamb face column up to springline.
-    c.box(xJamb+side*.4,1.5,2.7,.85,6.0,.75,12)
+    const xJamb=sc+side*arx
+    c.box(xJamb,.45,0,.35,3.9,5.2,29)
+    // Pale dressed stone jamb column up to springline.
+    c.box(xJamb+side*.48,.55,2.95,1.0,4.1,1.15,12)
    }
    // Lower dark shadow rectangle inside the arch below springline.
-   c.box(sc,2.0,-2.2,ar*2-.1,5.1,.25,29)
+   c.box(sc,.95,-2.2,arx*2-.1,3.0,.25,29)
    for(let k=0;k<S;k++){
     const t0=PI*k/S,t1=PI*(k+1)/S
-    const x0=sc+ar*cos(t0),y0=spring+ar*sin(t0)
-    const x1=sc+ar*cos(t1),y1=spring+ar*sin(t1)
+    const x0=sc+arx*cos(t0),y0=spring+ary*sin(t0)
+    const x1=sc+arx*cos(t1),y1=spring+ary*sin(t1)
     // Outer wall spandrel face.
     let n=m.n
     m.add(...c.pt(x0,y0,2.5),c.sx,0,c.cz,11)
@@ -416,7 +420,8 @@ function wall(){
     m.add(...c.pt(x1,49,-2.5),-c.sx,0,-c.cz,11)
     m.quad(n,n+1,n+2,n+3)
     // Dark recessed barrel vault intrados spanning the 5 m wall thickness.
-    const tm=(t0+t1)*.5,nx=-cos(tm)*c.tx,ny=-sin(tm),nz=-cos(tm)*c.tz
+    const tm=(t0+t1)*.5,nx0=-cos(tm)/arx,ny0=-sin(tm)/ary,nl=hypot(nx0,ny0)
+    const nx=(nx0/nl)*c.tx,ny=ny0/nl,nz=(nx0/nl)*c.tz
     n=m.n
     m.add(...c.pt(x0,y0,2.5),nx,ny,nz,29)
     m.add(...c.pt(x1,y1,2.5),nx,ny,nz,29)
@@ -429,33 +434,35 @@ function wall(){
     m.add(...c.pt(x0,y0,-2.2),c.sx,0,c.cz,29)
     m.add(...c.pt(x1,y1,-2.2),c.sx,0,c.cz,29)
     m.tri(n,n+1,n+2)
-    // Projecting stone voussoir ring on the outer wall face.
-    const or=ar+.95
-    const ox0=sc+or*cos(t0),oy0=spring+or*sin(t0)
-    const ox1=sc+or*cos(t1),oy1=spring+or*sin(t1)
+    // Thick projecting pale dressed voussoir ring on the outer wall face.
+    const orx=arx+1.35,ory=ary+1.35
+    const ox0=sc+orx*cos(t0),oy0=spring+ory*sin(t0)
+    const ox1=sc+orx*cos(t1),oy1=spring+ory*sin(t1)
     n=m.n
-    m.add(...c.pt(x0,y0,3.1),c.sx,0,c.cz,12)
-    m.add(...c.pt(x1,y1,3.1),c.sx,0,c.cz,12)
-    m.add(...c.pt(ox1,oy1,3.1),c.sx,0,c.cz,12)
-    m.add(...c.pt(ox0,oy0,3.1),c.sx,0,c.cz,12)
+    m.add(...c.pt(x0,y0,3.65),c.sx,0,c.cz,12)
+    m.add(...c.pt(x1,y1,3.65),c.sx,0,c.cz,12)
+    m.add(...c.pt(ox1,oy1,3.65),c.sx,0,c.cz,12)
+    m.add(...c.pt(ox0,oy0,3.65),c.sx,0,c.cz,12)
     m.quad(n,n+1,n+2,n+3)
     n=m.n
-    m.add(...c.pt(ox0,oy0,2.5),cos(tm)*c.tx,sin(tm),cos(tm)*c.tz,12)
-    m.add(...c.pt(ox1,oy1,2.5),cos(tm)*c.tx,sin(tm),cos(tm)*c.tz,12)
-    m.add(...c.pt(ox1,oy1,3.1),cos(tm)*c.tx,sin(tm),cos(tm)*c.tz,12)
-    m.add(...c.pt(ox0,oy0,3.1),cos(tm)*c.tx,sin(tm),cos(tm)*c.tz,12)
+    m.add(...c.pt(ox0,oy0,2.5),-nx,-ny,-nz,12)
+    m.add(...c.pt(ox1,oy1,2.5),-nx,-ny,-nz,12)
+    m.add(...c.pt(ox1,oy1,3.65),-nx,-ny,-nz,12)
+    m.add(...c.pt(ox0,oy0,3.65),-nx,-ny,-nz,12)
     m.quad(n,n+1,n+2,n+3)
     n=m.n
     m.add(...c.pt(x0,y0,2.5),nx,ny,nz,12)
     m.add(...c.pt(x1,y1,2.5),nx,ny,nz,12)
-    m.add(...c.pt(x1,y1,3.1),nx,ny,nz,12)
-    m.add(...c.pt(x0,y0,3.1),nx,ny,nz,12)
+    m.add(...c.pt(x1,y1,3.65),nx,ny,nz,12)
+    m.add(...c.pt(x0,y0,3.65),nx,ny,nz,12)
     m.quad(n,n+1,n+2,n+3)
    }
+   // Prominent pale crown keystone crowning each elliptical arch.
+   c.box(sc,spring+ary+.68,3.45,1.65,1.75,1.45,12)
   }
   // Low stone training walls flanking the canal mouth outside the cheeks.
   for(let side of [-1,1]){
-   c.box(side*(outer+.55),.25,8.0,.95,3.0,12.5,12)
+   c.box(side*(outer+.6),.25,8.0,1.05,3.0,12.5,12)
   }
  }
  return upload(m)
@@ -950,8 +957,8 @@ function canal(m){
  const x0=ux*520,z0=uz*520+townZ,wy=-.50
  const steps=44,cols=4
  const halfW=along=>{
-  const t=clamp(max(0,along)/32)
-  return 7+6*(1-t*t*(3-2*t))
+  const t=clamp(max(0,along)/42)
+  return 8+7*(1-t*t*(3-2*t))
  }
  for(let i=0;i<=steps;i++){
   const along=mix(-32,185,i/steps),hw=halfW(along)+3.2
