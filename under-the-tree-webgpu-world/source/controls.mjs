@@ -34,11 +34,17 @@ try{
   await p.waitForTimeout(450)
   return (await p.locator('#hud').textContent()).split('fps  ')[1].split(', ').map(Number)
  }
+ const viewLabels=()=>p.locator('#views option').evaluateAll(a=>a.map(o=>o.textContent))
+ const extra2Labels=await viewLabels()
  const initial=await coords()
- assert(initial[0]===28&&Math.abs(initial[1]-21.85)<.06&&initial[2]===6)
+ assert(initial[0]===2&&Math.abs(initial[1]-25.5)<.06&&initial[2]===29)
  await p.keyboard.press('c')
  assert.equal(await selected(),'extra3')
- assert.deepEqual(await coords(),initial)
+ const extra3Labels=await viewLabels()
+ assert.equal(extra3Labels.length,6)
+ assert.notDeepEqual(extra3Labels,extra2Labels)
+ const initial3=await coords()
+ assert(initial3[0]===8&&Math.abs(initial3[1]-33)<.06&&initial3[2]===66)
  for(let k=1;k<=6;k++){
   await p.keyboard.press('Digit'+k)
   assert.equal(await p.inputValue('#views'),String(k-1))
@@ -49,10 +55,10 @@ try{
  await p.keyboard.down('w')
  await p.waitForTimeout(1900);await p.keyboard.up('w')
  const walk=await coords()
- assert(walk[0]<initial[0]-4&&walk[1]>=.45)
+ assert(walk[2]<initial3[2]-4&&walk[1]>=.45)
  await p.keyboard.press('KeyF');await p.waitForTimeout(1400)
  const flying=await coords()
- assert(flying[0]>1)
+ assert(Math.hypot(flying[0]-walk[0],flying[1]-walk[1],flying[2]-walk[2])>1)
  await p.keyboard.press('KeyF')
  console.log('walk',walk,'tour',flying)
  }else{
@@ -61,7 +67,7 @@ try{
  await c.send('Input.dispatchTouchEvent',{type,touchPoints:points});await p.waitForTimeout(500)
  }
  }
- if(touch)assert((await coords())[0]<27.5)
+ if(touch)assert((await coords())[2]<65.5)
  await p.keyboard.press('m');await p.waitForTimeout(600)
  assert.equal(await p.locator('#sound').textContent(),'Sound off')
  assert(await p.locator('#hud').isVisible());console.log(await p.locator('#hud').textContent())

@@ -50,10 +50,9 @@ struct Uniforms {
 fn ign(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711056,.00583715))));}
 fn ray(uv:vec2f)->vec3f{return U.f.xyz+(2.*uv.x-1.)*U.r.xyz*U.r.w+(1.-2.*uv.y)*U.u.xyz*U.u.w;}
 fn lightuv(p:vec3f)->vec3f{
- let far=U.wx.y<2.;
- let a=p-select(vec3f(0,20,-65),vec3f(0,40,-610),far);let r=normalize(cross(vec3f(0,1,0),U.sun.xyz));
- let span=select(420.,1440.,far);
- return vec3f(.5+dot(a,r)/span,.5-dot(a,cross(U.sun.xyz,r))/span,.5-dot(a,U.sun.xyz)/select(520.,1440.,far));
+ let a=p-vec3f(0,40,-610);let r=normalize(cross(vec3f(0,1,0),U.sun.xyz));
+ let span=1440.;
+ return vec3f(.5+dot(a,r)/span,.5-dot(a,cross(U.sun.xyz,r))/span,.5-dot(a,U.sun.xyz)/1440.);
 }
 fn fieldLightUV(p:vec3f)->vec3f{
  let a=p-vec3f(0,29,0);let r=normalize(cross(vec3f(0,1,0),U.sun.xyz));
@@ -71,7 +70,7 @@ const light=/*wgsl*/`
 @group(0) @binding(3) var shadow:texture_depth_2d;
 @group(0) @binding(4) var comp:sampler_comparison;
 fn shade(p:vec3f)->f32{
- let l=lightuv(p);if(any(abs(l-.5)>vec3f(.499))){return 1.;}return textureSampleCompareLevel(shadow,comp,l.xy,l.z-select(.00024,.00046,U.wx.y<2.));
+ let l=lightuv(p);if(any(abs(l-.5)>vec3f(.499))){return 1.;}return textureSampleCompareLevel(shadow,comp,l.xy,l.z-.00046);
 }
 fn map(p:vec2f)->vec4f{return textureSampleLevel(tex,samp,p,0.);}
 `
@@ -307,8 +306,9 @@ fn surface(i:Out)->vec4f{
   let glass=(1.-smoothstep(w-.025,w,q.x))*(1.-smoothstep(.28,.31,q.y));
   let trim=1.-smoothstep(.0,.037,min(q.x,q.y));
   col=vec3f(.63,.54,.43)*(.51+.63*b.g+.16*b.b);
-  if(id==14u||(ch<2.&&id==13u&&n.y>.75)){
-   col=mix(vec3f(.22,.074,.042),vec3f(.59,.23,.1),a.r)*(.76+.32*b.b);
+  if(id==14u||(ch<3.&&id==13u&&n.y>.75)){
+   let tile=mix(vec3f(.22,.074,.042),vec3f(.59,.23,.1),a.r)*(.76+.32*b.b);
+   col=select(tile,mix(vec3f(.26,.22,.19),vec3f(.48,.41,.35),a.r)*(.76+.32*b.b),ch==2.);
   }else if(n.y<.75){
    if(id==16u){col*=.44+.55*b.r;}
    col*=1.-.38*smoothstep(.43,.48,q.y);
@@ -365,7 +365,26 @@ const motes=common+/*wgsl*/`
 struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) life:f32,@location(2) @interpolate(flat) kind:u32};
 @vertex fn vs(@builtin(vertex_index) v:u32,@builtin(instance_index) j:u32)->Spark{
  let st=array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));
- let uv=st[v];let k=j%11u;
+ let uv=st[v];
+ if(j>=2200u){
+  let idx=j-2200u;
+  let smoke=idx<1000u;
+  let site=idx%42u;
+  let phase=fract(sin(f32(idx)*19.73)*317.19);
+  let t=fract(phase+U.cam.w*select(.34,.065,smoke));
+  let ang=fract(sin(f32(site)*73.13)*491.7)*6.2831853;
+  let rad=45.+365.*sqrt(fract(sin(f32(site)*41.37)*251.3));
+  let bx=sin(ang)*rad;
+  let bz=-700.+cos(ang)*rad;
+  let by=36.*max(0.,1.-rad*rad/(470.*470.))+12.;
+  let drift=sin(phase*23.+t*6.)*t*select(4.,18.,smoke);
+  let h=select(t*(14.+phase*18.),t*(95.+phase*48.)+8.,smoke);
+  let size=select((7.+phase*6.)*(1.-t*.65),16.+t*28.+phase*10.,smoke);
+  let sp=vec3f(bx+drift+cos(phase*41.+f32(idx))*select(5.,9.,smoke),by+h,bz+drift*.6+sin(phase*29.+f32(idx))*select(5.,9.,smoke));
+  let p=sp+(uv.x*U.r.xyz+uv.y*U.u.xyz*1.35)*size-U.cam.xyz;
+  return Spark(vec4f(dot(p,U.r.xyz)/U.r.w,dot(p,U.u.xyz)/U.u.w,.1,dot(p,U.f.xyz)),uv,t,select(4u,3u,smoke));
+ }
+ let k=j%11u;
  let kind=select(select(0u,1u,j>700u),2u,j>1360u);
  let phase=fract(sin(f32(j)*31.42)*178.53);
  let t=fract(phase+U.cam.w*select(.46,.11,kind==1u));
@@ -385,6 +404,8 @@ struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) li
  let edge=vec2f((q.x+wave)*(1.25+q.y*.54),q.y);
  let a=max(0.,1.-dot(edge,edge))*(1.-i.life);
  if(i.kind==1u){return vec4f(mix(vec3f(.54,.18,.06),vec3f(.055,.045,.064),smoothstep(.0,.36,i.life)),a*.115);}
+ if(i.kind==3u){return vec4f(mix(vec3f(.62,.20,.06),vec3f(.06,.05,.075),smoothstep(.0,.42,i.life)),a*.22);}
+ if(i.kind==4u){return vec4f(vec3f(5.5,1.25-1.05*i.life,.06),a*.58);}
  return vec4f(vec3f(6.,1.17-1.05*i.life,.046)*select(1.,.51,i.kind==0u),a*.55);
 }`
 const rays=common+light.replace('texture_2d<f32>','texture_3d<f32>').split('fn map')[0]+/*wgsl*/`

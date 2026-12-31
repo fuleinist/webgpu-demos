@@ -25,18 +25,27 @@ await p.click('#enter')
 for(let i=1;i<=6&&!errs;i++){
  await p.keyboard.press('Digit'+i);await p.waitForTimeout(350);await p.screenshot({path:'verify_out/check'+i+'.png'})
 }
+const seenViews=new Set()
+const recordViews=async()=>{
+ const labels=await p.locator('#views option').evaluateAll(a=>a.map(o=>o.textContent))
+ assert.equal(labels.length,6)
+ seenViews.add(labels.join('|'))
+}
+await recordViews()
 for(const step of [1,4]){
  for(let k=1;k<=5;k++){
   await p.keyboard.press(step===1?'c':'x')
   assert.equal(await p.inputValue('#chapter'),chapters[k*step%5])
   assert.equal(await p.evaluate(()=>localStorage.underTreeChapter),chapters[k*step%5])
+  await recordViews()
   await p.waitForTimeout(240)
  }
 }
+assert.equal(seenViews.size,5,'Expected 5 distinct per-chapter view label sets')
 await p.keyboard.press('c')
 await p.keyboard.press('f');await p.waitForTimeout(600);await p.keyboard.press('f')
 await p.keyboard.press('h');await p.keyboard.press('m');await p.waitForTimeout(550)
-assert.match(await p.locator('#hud').textContent(),/^Toward the Tree/)
+assert.match(await p.locator('#hud').textContent(),/^Toward the Tree.* · /)
 console.log(await p.locator('#hud').textContent(),await p.locator('#sound').textContent())
 await p.keyboard.press('Escape');await p.waitForTimeout(200);assert(await p.locator('#menu').isVisible())
 }catch(e){console.log(e.message);errs++}

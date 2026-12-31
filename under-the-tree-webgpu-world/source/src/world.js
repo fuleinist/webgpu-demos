@@ -1,6 +1,45 @@
-const POSES=[[28,21.85,6,-1,26.35,-4],[1,29.1,12.6,4,25.8,0],[-9,24,12,3,26,1],[4,23.5,16,0,26.5,0],[58,41,71,8,39,0],[25,82,45,0,16,-10]]
-const valleyView=[15,62,72,14,45.5,0]
-const FLY=[[28,21.85,6,-1,26.35,-4],[21,24,14,0,25,1],[1,29.1,12.6,4,25.8,0],[-15,26,16,0,28,0],[-36,39,5,0,28,1],[-33,54,-8,0,24,-3],[0,68,-10,0,22,0],[34,52,-8,0,25,-4],[31,35,-5,0,27,-7],[30,25,0,0,26,-8]]
+const VIEWS=[
+ [
+  ['Wall Meadow',15,62,72,14,45.5,0],
+  ['Flower Slope',18,26.5,24,-1,26.5,-2],
+  ['Outer Gate',32,38,-105,12,32,-195],
+  ['Wall Walk',145,82,-155,-20,48,-320],
+  ['Valley Aerial',165,180,115,0,35,-480],
+  ['Hill Crest',72,62,48,4,34,-40]
+ ],
+ [
+  ['Late Sun',15,62,72,14,45.5,0],
+  ['Trunk Valley',6,29.5,14.5,0,26,-10],
+  ['Town Crest',-4,56,-195,0,32,-680],
+  ['Market Roofs',95,72,-320,-30,36,-720],
+  ['Basin Aerial',175,185,110,0,30,-520],
+  ['Grove Edge',74,62,56,8,34,-120]
+ ],
+ [
+  ['Memorial',10,28.5,32,-1,28,-120],
+  ['Iron Fence',-18,27,16,1,26,0],
+  ['Vintage Cars',20,27.5,-22,-4,24.2,-11],
+  ['Stone Streets',4,68,-210,0,34,-700],
+  ['City Aerial',170,180,110,0,32,-500],
+  ['Clock Plaza',120,78,60,-20,34,-500]
+ ],
+ [
+  ['Night Siege',2,25.5,29,-2,30,-100],
+  ['Launchers',20,25.8,14,-2,26.5,-6],
+  ['Air Raid',-24,38,24,-14,46,-140],
+  ['Burning City',12,68,-210,-10,36,-700],
+  ['Fire Aerial',175,185,115,0,34,-510],
+  ['Smoke Towers',-120,76,65,10,42,-520]
+ ],
+ [
+  ['Giant Tree',8,33,66,0,41,0],
+  ['Broken Walls',20,25.5,12,4,24.5,-6],
+  ['Mossy Rubble',-26,28,16,-4,30,-2],
+  ['Lost Streets',0,62,-205,0,28,-700],
+  ['Ruin Aerial',175,185,115,0,32,-500],
+  ['Conifer Slope',68,60,56,0,38,0]
+ ]
+]
 const heights=[18,20,20,26,42]
 const obstacles=[]
 const spine=[16,70,22,0]
@@ -207,17 +246,54 @@ function town(ch){
   if(r>radius-7||rand()<.04)continue
   z+=townZ
   let y=street(r),w=8+rand()*2.5,d=8+rand()*2.5,h=y+6+rand()*9+4*sin(i*.7+j*.15)+2*cos(j*.7)
-  if(r>260){
-   m.sweep([x,y-6,z],[x,h,z],d,w)
+  let detailRoll=r<=260?rand():1
+  if(ch<2){
+   if(r>260){
+    m.sweep([x,y-6,z],[x,h,z],d,w)
+   }else{
+    m.sweep([x,y-4,z],[x,h,z],d,w)
+    roof(m,x,h,z,w*.53,d*.53,3)
+    m.sweep([x+2,h,z-1],[x+2,h+4,z-1],.8,.8,12)
+    if(detailRoll<.016){
+     h+=9+rand()*15
+     m.sweep([x,y,z],[x,h,z],6,6,15)
+     m.sweep([x,h-1,z],[x,h,z],6.8,6.8,12)
+     m.tube([x,h,z],[x,h+12,z],4.8,14,4,.1)
+    }
+   }
+  }else if(ch===2){
+   // Extra 1: intact 5-7 storey stone town across the full valley.
+   let h2=y+15+hash(i,j,1)*6.5
+   m.sweep([x,y-6,z],[x,h2,z],d,w,15)
+   if(r>260){
+    m.sweep([x,h2,z],[x,h2+.6,z],d+.4,w+.4,13)
+   }else{
+    m.sweep([x,h2,z],[x,h2+.45,z],d+.5,w+.5,12)
+    roof(m,x,h2+.45,z,w*.52,d*.52,2.2)
+    m.sweep([x-1.8,h2+.4,z],[x-1.8,h2+3.4,z],.85,.85,12)
+    if(detailRoll<.02){
+     let sh=h2+10+hash(i,j,2)*12
+     m.sweep([x,y,z],[x,sh,z],6,6,15)
+     m.sweep([x,sh-.8,z],[x,sh,z],6.8,6.8,12)
+     m.tube([x,sh,z],[x,sh+11,z],4.5,14,4,.1)
+    }
+   }
+  }else if(ch===3){
+   // Extra 2: ruined burning town with broken towers and tilted slabs.
+   let lean=(hash(i,j,3)-.5)*3.4,h3=y+10+hash(i,j,4)*24+(r<260?hash(i,j,5)*12:0)
+   m.sweep([x,y-6,z],[x+lean,h3,z],d,w,16)
+   if(r<=260&&hash(i,j,6)<.65){
+    let s1=hash(i,j,7)*3.2,s2=(hash(i,j,8)-.5)*4
+    m.sweep([x+lean-w*.45,h3-1.2,z],[x+lean+w*.45+s2,h3+s1,z],d*.8,.9,24)
+    if(hash(i,j,9)<.4)m.sweep([x+lean,h3-.5,z-d*.3],[x+lean+s2*.6,h3+s1+3.2,z+d*.3],w*.42,1.1,24)
+   }
   }else{
-   m.sweep([x,y-4,z],[x,h,z],d,w)
-   roof(m,x,h,z,w*.53,d*.53,3)
-   m.sweep([x+2,h,z-1],[x+2,h+4,z-1],.8,.8,12)
-   if(rand()<.016){
-    h+=9+rand()*15
-    m.sweep([x,y,z],[x,h,z],6,6,15)
-    m.sweep([x,h-1,z],[x,h,z],6.8,6.8,12)
-    m.tube([x,h,z],[x,h+12,z],4.8,14,4,.1)
+   // Extra 3: collapsed mossy ruins and rubble with no fires or smoke.
+   let lean=(hash(i,j,10)-.5)*4.2,h4=y+1.4+hash(i,j,11)*9.5
+   m.sweep([x,y-5,z],[x+lean,h4,z+lean*.4],d,w,hash(i,j,12)<.45?24:16)
+   if(r<=260&&hash(i,j,13)<.72){
+    let rx=x+lean,sl=(hash(i,j,14)-.5)*2.8
+    m.sweep([rx-w*.55,h4-.6,z],[rx+w*.55,h4+1.3+sl,z+sl*.5],d*.75,.85,24)
    }
   }
  }
@@ -246,56 +322,19 @@ function ruins(m,D){
  }
 }
 function city(D,ch){
- let m=ch<2?town(ch):new Mesh(13)
+ let m=town(ch)
  rseed(306)
- if(ch>=2)for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
-  let x=i*9+rand()*1.6,z=-170+j*9+rand()*1.6
-  if(hypot(x,z+170)>110||rand()<.12)continue
-  let w=4+rand()*3.6,d=4+rand()*3,h=6+rand()*3
-  h=ch===2?h*2.5:ch===3?h*(2+rand()*4):h*rand()
-  m.sweep([x,-1,z],[x,h,z],d,w,ch===2?15:16)
- }
  if(ch===2)memorial(m)
  if(ch===3){
   car(m,-8,22,-6,true);car(m,7,22,-8,true)
-  // Stagger the formations in depth. Each wing sweeps back to the tail.
+  // Two swept aircraft formations frame both sides of the tree over the valley.
   for(let j=0;j<6;j++)for(let k=0;k<8;k++){
-   let x=-53-k*16,y=47+1.63*k+3.6*(j%3),z=20-7*(j%3)-2.5*k
-   if(j>=3){z=-78-k*10;x=-56+(j-3)*12-k*8;y=59+k*2.2}
+   let side=j<3?-1:1,lane=j%3
+   let x=side*(22+k*9+lane*7),y=53+k*2.1+lane*3.6,z=-82-k*22-lane*11
    m.sweep([x,y,z-2],[x,y,z+2],.58,.53,25)
    for(let d of [-1,1]){
     m.sweep([x,y,z+.36],[x+d*2.56,y+.17,z-.98],.89,.25,25)
     m.sweep([x,y,z-1.23],[x+d*.99,y+.12,z-1.86],.49,.19,25)
-   }
-  }
- }
- if(ch>=2){
-  rseed(421)
-  for(let j=0;j<4;j++)for(let k=0;k<14+j*6;k++){
-   let a=k*tau/(14+j*6)+.17*j,r=32+14*j,x=r*sin(a),z=r*cos(a)
-   let y=ground(D,x,z),h=ch===2?16+floor(rand()*3)*3:ch===3?14+rand()*19:2+rand()*9
-   if(ch===3&&x<0&&z>-67)h*=.64
-   if(nearPose(x,y+h/2,z,8+h*.19)||nearFly(x,y+h/2,z,8+h*.19)||rand()<.17)continue
-   let w=8+rand()*3,lean=ch===2?0:rand()*4-2
-   obstacles.push([x,z,w*.66,y+h+1,y-5,ch])
-   m.sweep([x,y-5,z],[x+lean,y+h,z],w,w,ch===2?15:16)
-   if(ch===2){
-    for(let b of [0,h-1,h])m.sweep([x,y+b,z],[x,y+b+.36,z],w+.55,w+.55,12)
-    for(let f=1;f<=5;f++)for(let face of [-1,1]){
-     if(f===1)for(let dir of [-1,1]){
-      let p=x+dir*w*.42,q=z+face*w*.42
-      m.sweep([p,y-1,q],[p,y+h,q],.36,.4,12)
-     }
-     m.sweep([x-w*.52,y+3*f,z+face*w*.5],[x+w*.52,y+3*f,z+face*w*.5],.42,.24,12)
-    }
-    roof(m,x,y+h+.36,z,w*.52,w*.52,2.1)
-    m.sweep([x-2,y+h,z],[x-2,y+h+3,z],.91,.92,12)
-   }else{
-    for(let l=0;l<6;l++){
-     let u=x+lean+(rand()-.5)*w
-     m.sweep([u,y+h-2,z],[u+rand(),y+h+rand()*4,z],w*rand(),.48+rand()*1.17,24)
-    }
-    m.sweep([x+lean-6,y+h-1,z],[x+lean+5,y+h+2,z],w,.48,24)
    }
   }
  }
@@ -368,13 +407,16 @@ function bloomMesh(lod){
  m.pin([.06,.584,0],[.06,.612,0],.022,5,7)
  return upload(m)
 }
-function spline(t,j){
-  let u=t/6%10,k=floor(u),f=u-k,a=FLY[(k+9)%10][j],b=FLY[k][j],c=FLY[(k+1)%10][j],d=FLY[(k+2)%10][j]
+function spline(t,j,ch=chapter){
+  const P=VIEWS[ch],n=P.length,u=(t/60*n)%n,k=floor(u),f=u-k
+  let a=P[(k+n-1)%n][j+1],b=P[k][j+1],c=P[(k+1)%n][j+1],d=P[(k+2)%n][j+1]
   return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
 }
-const tour=Array.from({length:600},(_,k)=>[spline(k/10,0),spline(k/10,1),spline(k/10,2)])
+const tours=VIEWS.map((_,ch)=>Array.from({length:600},(_,k)=>[spline(k/10,0,ch),spline(k/10,1,ch),spline(k/10,2,ch)]))
+const allPoses=VIEWS.flatMap(list=>list.map(v=>v.slice(1)))
+const allTours=tours.flat()
 const near=(path,x,y,z,r)=>path.some(p=>abs(p[0]-x)<r&&abs(p[2]-z)<r&&abs(p[1]-y)<2*r)
-const nearPose=(...v)=>near(POSES,...v),nearFly=(...v)=>near(tour,...v)
+const nearPose=(...v)=>near(allPoses,...v),nearFly=(...v)=>near(allTours,...v)
 // The density field is linear along Y. Interpolate its zero crossing under each root.
 function ground(D,x,z){
   x=x*2+160;z=z*2+160
@@ -412,7 +454,7 @@ function makeWorld(D){
   }
   ambient=volume(a,NX/4,NY/4,NZ/4)
   cells=Array.from({length:256},(_,k)=>({x:(k%16-7.5)*7,z:(floor(k/16)-7.5)*7,items:[[],[],[]]}))
-  hills=mountains(false);farHills=mountains(true);valley=foothills();works=upload(tree());rampart=wall();cities=chapters.map((_,k)=>city(D,k))
+  farHills=mountains(true);valley=foothills();works=upload(tree());rampart=wall();cities=chapters.map((_,k)=>city(D,k))
   for(let j=0;j<3;j++){
     grass.push(tuft(j,false));stalks.push(bloomMesh(j))
     if(j<2){let m=new Mesh(7);m.icosphere(j||LV===2?1:2);rocks.push(upload(m))}
@@ -444,8 +486,10 @@ function makeWorld(D){
     c.items=null
   }
   instances=buffer(new Float32Array(data),B.VERTEX)
-  for(let p of [...POSES,valleyView,...tour]){
-    if(dist(...p)<.58||obstacles.some(a=>p[1]<a[3]+.5&&p[1]>a[4]&&hypot(p[0]-a[0],p[2]-a[1])<a[2]+.48))
-      throw Error('Camera clearance at '+p.join(','))
+  for(let ch=0;ch<VIEWS.length;ch++){
+    for(let p of [...VIEWS[ch].map(v=>v.slice(1)),...tours[ch]]){
+      if(dist(...p)<.58||p[1]<.5||abs(p[0])>1200||p[2]>400||p[2]<-1900||p[1]>450||obstacles.some(a=>ch===a[5]&&p[1]<a[3]+.5&&p[1]>a[4]&&hypot(p[0]-a[0],p[2]-a[1])<a[2]+.48))
+        throw Error('Camera clearance at '+p.join(','))
+    }
   }
 }

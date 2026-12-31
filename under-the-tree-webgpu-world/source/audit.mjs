@@ -13,13 +13,37 @@ for(let f of ['index','dev','readable']){
  if(matches||(f==='index'&&h.length>=150000))process.exitCode=1
 }
 // Evaluate the same normalized tree and chapter scale used by the vertex shader.
-const {m,heights}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+'\n;({m:tree(),heights})')
+const {m,heights,VIEWS,townRows}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
+const townRows=[]
+const origSweep=Mesh.prototype.sweep
+for(let ch=0;ch<5;ch++){
+ let cnt=0,sx=0,sz=0
+ Mesh.prototype.sweep=function(p,q,w,h,id){
+  let isLot=(ch<2&&id===undefined)||(ch===2&&id===15&&w>6&&h>6)||(ch===3&&id===16&&w>6&&h>6)||(ch===4&&(id===16||id===24)&&w>6&&h>6)
+  if(isLot){cnt++;sx+=(p[0]+q[0])/2;sz+=(p[2]+q[2])/2}
+  origSweep.call(this,p,q,w,h,id)
+ }
+ town(ch)
+ Mesh.prototype.sweep=origSweep
+ townRows.push({ch,count:cnt,cx:sx/cnt,cz:sz/cnt,dist:hypot(sx/cnt,sz/cnt-townZ)})
+}
+;({m:tree(),heights,VIEWS,townRows})`)
 let top=0
 for(let i=0;i<m.n;i++)top=Math.max(top,m.v[4*i+1]-22)
 assert(Math.abs(top-20)<.001)
 assert.deepEqual([...heights.slice(0,4)],[18,20,20,26])
 assert(top*heights[4]/20>=30,'Giant tree below 30 m')
 console.log('Summit tree heights',heights)
+const allLabels=new Set()
+for(let ch=0;ch<5;ch++){
+ assert.equal(VIEWS[ch].length,6,'Expected 6 views for chapter '+ch)
+ for(const v of VIEWS[ch])allLabels.add(v[0])
+ const r=townRows[ch]
+ assert(r.count>=2000,'Too few town buildings in chapter '+ch+': '+r.count)
+ assert(r.dist<=20,'Town centroid too far in chapter '+ch+': '+r.dist)
+ console.log('town',ch,'count',r.count,'centroid',r.cx.toFixed(2),r.cz.toFixed(2),'dist',r.dist.toFixed(2))
+}
+assert.equal(allLabels.size,30,'Expected 30 unique view labels')
 function timings(report){
  console.log(report.profile,report.passedNoErrors,report.benchText,report.consoleErrors.length,report.pageErrors.length)
  const metrics=report.benchText.match(/LV (\d) (\d+x\d+) GPU [\d.]+ s, n=(\d+), avg ([\d.]+) ms, p99 ([\d.]+) ms, max ([\d.]+) ms, RAF ([\d.]+) fps/)
