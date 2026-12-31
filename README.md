@@ -154,7 +154,7 @@ The [Hill of Swords](https://berserk.fandom.com/wiki/Hill_of_Swords) from Berser
 
 The [Under the Tree](https://attackontitan.fandom.com/wiki/To_You,_2,000_Years_From_Now) scene from Attack on Titan. One tree on a hill marks five chapters in the history of the town below. Select a chapter to see the ring wall, the peaceful valley, the memorial plaza, the night war, or the ruins under the giant tree. The scene contains no people.
 
-![The flower meadow and the wall under the tree](under-the-tree-webgpu-world/screenshots/pose_1.jpg)
+![The tree on the hill, the distant ring wall and the city beyond](under-the-tree-webgpu-world/screenshots/pose_1.jpg)
 
 - **Run** · Open [under-the-tree-webgpu-world/index.html](under-the-tree-webgpu-world/index.html) in Chrome or Edge with WebGPU enabled.
 - **Controls** · Use `WASD` and the mouse or drag on a touch screen. Press `1`–`6` for views or `F` for the tour. Press `C` for the next chapter and `X` for the previous chapter. Press `Esc` for the menu. Use `M` for sound and `H` for the HUD.
@@ -165,9 +165,9 @@ The [Under the Tree](https://attackontitan.fandom.com/wiki/To_You,_2,000_Years_F
 <details>
 <summary>Five chapters, six views and the tour</summary>
 
-| Chapter 1 · Flower meadow and ring wall | Chapter 139 · Peaceful valley |
+| Chapter 1 · Hill, ring wall and city | Chapter 139 · Peaceful valley |
 |---|---|
-| ![Blue flowers below the tree and the ring wall](under-the-tree-webgpu-world/screenshots/chapter-ch1.jpg) | ![Late sun over the valley town](under-the-tree-webgpu-world/screenshots/chapter-ch139.jpg) |
+| ![The tree on the hill above the walled city](under-the-tree-webgpu-world/screenshots/chapter-ch1.jpg) | ![Late sun over the large valley town](under-the-tree-webgpu-world/screenshots/chapter-ch139.jpg) |
 
 | Extra 1 · The city remembers | Extra 2 · War at night |
 |---|---|

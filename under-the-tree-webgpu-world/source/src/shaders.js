@@ -50,8 +50,10 @@ struct Uniforms {
 fn ign(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711056,.00583715))));}
 fn ray(uv:vec2f)->vec3f{return U.f.xyz+(2.*uv.x-1.)*U.r.xyz*U.r.w+(1.-2.*uv.y)*U.u.xyz*U.u.w;}
 fn lightuv(p:vec3f)->vec3f{
- let a=p-vec3f(0,20,-65);let r=normalize(cross(vec3f(0,1,0),U.sun.xyz));
- return vec3f(.5+dot(a,r)/420.,.5-dot(a,cross(U.sun.xyz,r))/420.,.5-dot(a,U.sun.xyz)/520.);
+ let far=U.wx.y<2.;
+ let a=p-select(vec3f(0,20,-65),vec3f(0,40,-610),far);let r=normalize(cross(vec3f(0,1,0),U.sun.xyz));
+ let span=select(420.,1440.,far);
+ return vec3f(.5+dot(a,r)/span,.5-dot(a,cross(U.sun.xyz,r))/span,.5-dot(a,U.sun.xyz)/select(520.,1440.,far));
 }
 fn fieldLightUV(p:vec3f)->vec3f{
  let a=p-vec3f(0,29,0);let r=normalize(cross(vec3f(0,1,0),U.sun.xyz));
@@ -69,7 +71,7 @@ const light=/*wgsl*/`
 @group(0) @binding(3) var shadow:texture_depth_2d;
 @group(0) @binding(4) var comp:sampler_comparison;
 fn shade(p:vec3f)->f32{
- let l=lightuv(p);if(any(abs(l-.5)>vec3f(.499))){return 1.;}return textureSampleCompareLevel(shadow,comp,l.xy,l.z-.00024);
+ let l=lightuv(p);if(any(abs(l-.5)>vec3f(.499))){return 1.;}return textureSampleCompareLevel(shadow,comp,l.xy,l.z-select(.00024,.00046,U.wx.y<2.));
 }
 fn map(p:vec2f)->vec4f{return textureSampleLevel(tex,samp,p,0.);}
 `
@@ -235,7 +237,18 @@ fn surface(i:Out)->vec4f{
   let mottle=map(p.xz*.008);
   let value=.42+.65*a.r+.24*g.b+.35*(mottle.r-.5);
   col=mix(col*.46,col*vec3f(1.38,1.15,.74),smoothstep(.31,.69,a.r+.32*(mottle.g-.5)))*value;
-  if(id==2u){col*=.62+.7*map(p.xz*.003).r;}
+  if(id==2u){
+    col*=.62+.7*map(p.xz*.003).r;
+    if(ch<2.){
+     let warp=map(p.xz*.0017);
+     col*=.43+1.05*map(p.xz*.0051+warp.rg*.38).g;
+     if(ch==0.&&p.z> -230.&&p.z<0.){
+      let t=max(0.,p.z+160.);
+      let road=abs(p.x-34.-.014*t*t)/length(vec2f(1.,.028*t));
+      col=mix(col,vec3f(.38,.31,.21)*value,(1.-smoothstep(2.,3.5,road+a.g))*smoothstep(-230.,-205.,p.z)*(1.-smoothstep(-72.,-22.,p.z)));
+     }
+    }
+   }
   if(id==1u){
    if(ch<2.){
     let grain=map(p.xz*.073+a.rg*.19);
@@ -283,7 +296,7 @@ fn surface(i:Out)->vec4f{
   direct=.19+.76*facing+.24*max(0.,dot(-v,U.sun.xyz));
   if(id==10u){ao*=.65+.52*i.tint;}
  }else if(id==11u||id==12u){
-  let q=abs(fract(vec2f(atan2(p.x,p.z+170.)*15.2789,p.y*.19))-.5);
+  let q=abs(fract(vec2f(atan2(p.x,p.z+select(170.,700.,ch<2.))*select(15.2789,30.55775,ch<2.),p.y*.19))-.5);
   let grime=map(uv*vec2f(.092,.016)+.066*b.g);
   col=vec3f(.33,.36,.38)*(.15+.53*b.r+.78*grime.g+.31*grime.b);
   col*=1.-.42*smoothstep(.483,.5,max(q.x,q.y));
@@ -294,7 +307,7 @@ fn surface(i:Out)->vec4f{
   let glass=(1.-smoothstep(w-.025,w,q.x))*(1.-smoothstep(.28,.31,q.y));
   let trim=1.-smoothstep(.0,.037,min(q.x,q.y));
   col=vec3f(.63,.54,.43)*(.51+.63*b.g+.16*b.b);
-  if(id==14u){
+  if(id==14u||(ch<2.&&id==13u&&n.y>.75)){
    col=mix(vec3f(.22,.074,.042),vec3f(.59,.23,.1),a.r)*(.76+.32*b.b);
   }else if(n.y<.75){
    if(id==16u){col*=.44+.55*b.r;}

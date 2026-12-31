@@ -1,6 +1,6 @@
 # Under the Tree
 
-![The flower meadow and the wall](screenshots/pose_1.jpg)
+![The summit tree, the wall and the city](screenshots/pose_1.jpg)
 
 One tree marks five chapters in the history of the town below the hill.
 The scene draws on *Attack on Titan*. It contains no people.
@@ -11,7 +11,8 @@ The page generates the terrain, buildings, plants, skies and sound locally. It w
 ## Chapters
 
 Select a chapter in the start menu or press **Esc** during exploration. The scene changes immediately.
-Press **C** for the next chapter or **X** for the previous chapter. The camera stays in place.
+Press **C** for the next chapter or **X** for the previous chapter. At the starting position of view 1, the first two chapters share a wide view.
+The three extra chapters use the original close view. Elsewhere, the camera stays in place.
 
 | Chapter | Scene | Suggested view | Capture at view 1 |
 |---|---|---|---|
@@ -47,7 +48,7 @@ A manual quality change reloads the page. A failed load can reduce quality on th
 
 ## Views
 
-[Flowers](screenshots/pose_1.jpg) · [Valley](screenshots/pose_2.jpg) · [Plaza](screenshots/pose_3.jpg) · [Street](screenshots/pose_4.jpg) · [Regrowth](screenshots/pose_5.jpg) · [Aerial](screenshots/pose_6.jpg)
+[Wide view](screenshots/pose_1.jpg) · [Valley](screenshots/pose_2.jpg) · [Plaza](screenshots/pose_3.jpg) · [Street](screenshots/pose_4.jpg) · [Regrowth](screenshots/pose_5.jpg) · [Aerial](screenshots/pose_6.jpg)
 
 ![Six samples from the tour](screenshots/flythrough-strip.jpg)
 

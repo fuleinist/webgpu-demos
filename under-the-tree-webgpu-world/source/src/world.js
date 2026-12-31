@@ -1,19 +1,50 @@
 const POSES=[[28,21.85,6,-1,26.35,-4],[1,29.1,12.6,4,25.8,0],[-9,24,12,3,26,1],[4,23.5,16,0,26.5,0],[58,41,71,8,39,0],[25,82,45,0,16,-10]]
+const valleyView=[15,62,72,14,45.5,0]
 const FLY=[[28,21.85,6,-1,26.35,-4],[21,24,14,0,25,1],[1,29.1,12.6,4,25.8,0],[-15,26,16,0,28,0],[-36,39,5,0,28,1],[-33,54,-8,0,24,-3],[0,68,-10,0,22,0],[34,52,-8,0,25,-4],[31,35,-5,0,27,-7],[30,25,0,0,26,-8]]
 const heights=[18,20,20,26,42]
 const obstacles=[]
 const spine=[16,70,22,0]
-function mountains(){
+const townZ=-700
+function mountains(far){
+ const center=far?townZ:-170,span=far?1400:520
  const m=new Mesh(2),K=LV===2?256:480
  // A level valley meets the zero rim of the summit mesh.
- m.sweep([-520,-.56,-170],[520,-.56,-170],1080,1,2)
+ m.sweep([-span,-.56,center],[span,-.56,center],far?2800:1080,1,2)
  for(let j=0;j<3;j++){
   for(let b=0;b<=34;b++)for(let i=0;i<=K;i++){
-   let a=tau*(i%K)/K,t=b/34,r=290+120*j+t*194,x=r*sin(a),z=-170-r*cos(a)
-   let f=fbm(x*.011,19+j,z*.011),g=fbm(x*.045,1,z*.045)
+   let a=tau*(i%K)/K,t=b/34,r=(far?700:290)+120*j+t*194,x=r*sin(a),z=center-r*cos(a)
+   let f=fbm(x*(far?.004:.011),19+j,z*(far?.004:.011)),g=fbm(x*.045,1,z*.045)
    let y=-2+sin(PI*t)*(8+j*8+f*f*(100+j*36)+g*12)
+   if(far)y=-2+(y+2)*1.85*clamp((hypot(x,z)-110)/180)
    let k=m.add(x,y,z,-sin(a)*cos(t*PI),1,cos(a)*cos(t*PI))
    if(i&&b)m.quad(k,k-1,k-2-K,k-1-K)
+  }
+ }
+ return upload(m)
+}
+// Keep the valley below the summit and clear of the collision grid.
+function foothills(){
+ const m=new Mesh(2),crown=new Mesh(23)
+ const level=(x,z)=>-.09+clamp((max(abs(x),abs(z))-81)/32)*clamp((380-hypot(x,z))/100)*
+  clamp((hypot(x,z-townZ)-521)/28)*(1+10*noise(x*.023,7,z*.018)**2+3*noise(x*.047,4,z*.042))
+ for(let j=-96;j<=96;j++)for(let i=-96;i<=96;i++){
+  let x=i*4,z=j*4,k=m.add(x,level(x,z),z,level(x-2,z)-level(x+2,z),4,level(x,z-2)-level(x,z+2))
+  if(i>-96&&j>-96)m.quad(k,k-193,k-194,k-1)
+ }
+ rseed(983)
+ crown.icosphere(1)
+ for(let i=0;i<170;i++){
+  let a=rand()*tau,r=115+rand()*195
+  for(let j=0;j<6;j++){
+   let x=r*sin(a)+rand()*26,z=r*cos(a)+rand()*23,y=level(x,z),s=1.25+rand()*2.8
+   if(y<.1||hypot(x,z-townZ)<532||abs(x-.21*z)<19&&z<0||abs(x-34-.014*max(0,z+160)**2)<15)continue
+   m.sweep([x,y-1,z],[x,y+s,z],.36,.36,17)
+   let k=m.n
+   for(let v=0;v<crown.n;v++){
+    let t=v*4,dx=crown.v[t],dy=crown.v[t+1],dz=crown.v[t+2]
+    m.add(x+s*dx,y+s*(1.18+1.6*dy),z+s*dz,dx,dy+.35,dz,23)
+   }
+   for(let t=0;t<crown.k;t+=3)m.tri(k+t,k+t+1,k+t+2)
   }
  }
  return upload(m)
@@ -73,20 +104,20 @@ function tree(){
  return m
 }
 function wall(){
-  const at=(a,y,r=150)=>[sin(a)*r,y,cos(a)*r-170]
- let m=new Mesh(11),N=96
+ const at=(a,y,r=520)=>[sin(a)*r,y,cos(a)*r+townZ]
+ let m=new Mesh(11),N=192
  for(let j=0;j<N;j++){
   let a=j*tau/N,b=(j+1)*tau/N
 
-  let gate=j===87||j===88
+  let gate=j===1||j===2
   m.sweep(at(a-.002,gate?34:24),at(b+.002,gate?34:24),5,gate?30:50)
   m.sweep(at(a-.002,49),at(b+.002,49),5.6,2,12)
-  if(j!==88)m.sweep(at(a,24,146),at(a,24,154),1.45,50,12)
+  if(j!==2)m.sweep(at(a,24,516),at(a,24,524),2.15,50,12)
   for(let k=0;k<3;k++)m.sweep(at(mix(a,b,(k+.5)/3),50.4),at(mix(a,b,(k+.5)/3),51.1),2.1,1.3,12)
  }
- for(let j of [87,89]){
+ for(let j of [1,3]){
   let a=j*tau/N
-  m.sweep(at(a,0),at(a,54),9,9,12);m.sweep(at(a,53),at(a,55),10,10,11)
+  m.sweep(at(a,0),at(a,54),12,14,12);m.sweep(at(a,53),at(a,55),14,16,11)
  }
  return upload(m)
 }
@@ -160,24 +191,37 @@ function memorial(m){
  car(m,15,21.86,-6,false)
  function groundRoad(x){return 22-.02*max(0,abs(x)-4)}
 }
-// The town climbs west from the valley floor onto terraces above the skyline.
-function terraces(m){
- rseed(213)
- for(let i=0;i<6;i++)for(let j=0;j<16;j++){
-  let x=-72-i*10,z=-102+j*9,y=16+i*1.63+2.4*sin(j*.6)
-  if(i>3&&j>13)continue
-  let h=y+5+rand()*5,w=3.65+rand()*.56
-  m.sweep([x,-2,z],[x,y,z],9.15,10.05,12)
-  if(rand()<.13)continue
-  m.sweep([x,y,z],[x,h,z],7.8,8.4,13)
-  roof(m,x,h,z,4.48,w,3.21)
-  m.sweep([x+2,h,z-1],[x+2,h+3.3,z-1],.59,.64,12)
-  if((j===6||j===9||j===14)&&i===3){
-   m.sweep([x,y,z],[x,h+8,z],5,5,15)
-   m.sweep([x,h+7,z],[x,h+8,z],5.55,5.55,12)
-   m.tube([x,h+8,z],[x,h+17,z],3.91,14,4,.04)
+// The streets rise toward the citadel so the inner roofs clear the parapet.
+function town(ch){
+ const m=new Mesh(13),radius=ch?470:460
+ const street=r=>(ch?36:84)*max(0,1-(r/radius)**(ch?2:3))
+ rseed(306)
+ for(let j=-40;j<=40;j++)for(let i=-40;i<=40;i++){
+  let x=i*12,z=j*12,k=m.add(x,street(hypot(x,z))-.04-max(0,hypot(x,z)-radius)*.04,z+townZ,0,1,0,24)
+  if(i>-40&&j>-40&&hypot(x-6,z-6)<radius+15)m.quad(k,k-81,k-82,k-1)
+ }
+ // Leave avenues between blocks. The fixed grid bounds the number of lots.
+ for(let i=-39;i<=39;i++)for(let j=-39;j<=39;j++){
+  if(i%6===0||j%7===0)continue
+  let x=i*12+8*sin(j*.22)+rand()-.5,z=j*12+9*sin(i*.19)+rand()-.5,r=hypot(x,z)
+  if(r>radius-7||rand()<.04)continue
+  z+=townZ
+  let y=street(r),w=8+rand()*2.5,d=8+rand()*2.5,h=y+6+rand()*9+4*sin(i*.7+j*.15)+2*cos(j*.7)
+  if(r>260){
+   m.sweep([x,y-6,z],[x,h,z],d,w)
+  }else{
+   m.sweep([x,y-4,z],[x,h,z],d,w)
+   roof(m,x,h,z,w*.53,d*.53,3)
+   m.sweep([x+2,h,z-1],[x+2,h+4,z-1],.8,.8,12)
+   if(rand()<.016){
+    h+=9+rand()*15
+    m.sweep([x,y,z],[x,h,z],6,6,15)
+    m.sweep([x,h-1,z],[x,h,z],6.8,6.8,12)
+    m.tube([x,h,z],[x,h+12,z],4.8,14,4,.1)
+   }
   }
  }
+ return m
 }
 function ruins(m,D){
  // Near walls retain staggered lintels, empty window bays and exposed reinforcement.
@@ -202,22 +246,15 @@ function ruins(m,D){
  }
 }
 function city(D,ch){
- let m=new Mesh(13)
+ let m=ch<2?town(ch):new Mesh(13)
  rseed(306)
- for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
+ if(ch>=2)for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
   let x=i*9+rand()*1.6,z=-170+j*9+rand()*1.6
-  if(hypot(x,z+170)>(ch===1?135:110)||rand()<.12)continue
+  if(hypot(x,z+170)>110||rand()<.12)continue
   let w=4+rand()*3.6,d=4+rand()*3,h=6+rand()*3
-  if(ch<2){
-   m.sweep([x,-1,z],[x,h-2,z],d,w)
-   roof(m,x,h-2,z,w*.54,d*.54,2)
-   if(rand()<.46)m.sweep([x+1,h-2,z],[x+1,h+.4,z],.7,.6,12)
-  }else{
-   h=ch===2?h*2.5:ch===3?h*(2+rand()*4):h*rand()
-   m.sweep([x,-1,z],[x,h,z],d,w,ch===2?15:16)
-  }
+  h=ch===2?h*2.5:ch===3?h*(2+rand()*4):h*rand()
+  m.sweep([x,-1,z],[x,h,z],d,w,ch===2?15:16)
  }
- if(ch===1)terraces(m)
  if(ch===2)memorial(m)
  if(ch===3){
   car(m,-8,22,-6,true);car(m,7,22,-8,true)
@@ -375,7 +412,7 @@ function makeWorld(D){
   }
   ambient=volume(a,NX/4,NY/4,NZ/4)
   cells=Array.from({length:256},(_,k)=>({x:(k%16-7.5)*7,z:(floor(k/16)-7.5)*7,items:[[],[],[]]}))
-  hills=mountains();works=upload(tree());rampart=wall();cities=chapters.map((_,k)=>city(D,k))
+  hills=mountains(false);farHills=mountains(true);valley=foothills();works=upload(tree());rampart=wall();cities=chapters.map((_,k)=>city(D,k))
   for(let j=0;j<3;j++){
     grass.push(tuft(j,false));stalks.push(bloomMesh(j))
     if(j<2){let m=new Mesh(7);m.icosphere(j||LV===2?1:2);rocks.push(upload(m))}
@@ -407,7 +444,7 @@ function makeWorld(D){
     c.items=null
   }
   instances=buffer(new Float32Array(data),B.VERTEX)
-  for(let p of [...POSES,...tour]){
+  for(let p of [...POSES,valleyView,...tour]){
     if(dist(...p)<.58||obstacles.some(a=>p[1]<a[3]+.5&&p[1]>a[4]&&hypot(p[0]-a[0],p[2]-a[1])<a[2]+.48))
       throw Error('Camera clearance at '+p.join(','))
   }

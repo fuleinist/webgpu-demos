@@ -1,7 +1,7 @@
 const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,closeSunPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
-let terrain,hills,works,cells,instances,ambient,rampart,cities,vapourMap
+let terrain,hills,farHills,valley,works,cells,instances,ambient,rampart,cities,vapourMap
 let uni,tex,shadow,closeShadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false
@@ -9,12 +9,15 @@ let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 let cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
 // Directions, eight RGB triples, bloom, shafts, extinction, cloud gap and exposure.
-const lightSets=[[-93,25,1.65,1.47,1.12,0.028,0.36,0.72,0.32,0.73,1.03,0.94,1.26,1.38,0.16,0.37,0.58,0.28,0.47,0.64,0.12,0.25,0.055,0.84,1,1.14,0.055,0.63,0.004,0,0.5],
-[22,19,2.45,1.97,1.14,0.05,0.084,0.114,0.38,0.55,0.61,0.26,0.31,0.35,0.42,0.48,0.4,0.29,0.36,0.32,0.125,0.23,0.078,1.05,1.03,0.85,0.067,2,0.0028,0.15,0.53],
+const lightSets=[[-93,25,1.65,1.47,1.12,0.028,0.36,0.72,0.32,0.73,1.03,0.94,1.26,1.38,0.16,0.37,0.58,0.28,0.47,0.64,0.12,0.25,0.055,0.84,1,1.14,0.055,0.63,0.00125,0,0.28],
+[22,19,2.45,1.97,1.14,0.05,0.084,0.114,0.38,0.55,0.61,0.26,0.31,0.35,0.42,0.48,0.4,0.29,0.36,0.32,0.125,0.23,0.078,1.05,1.03,0.85,0.067,2,0.00095,0.15,0.34],
 [65,44,2.1,1.62,1.03,0.58,0.58,0.53,1.1,0.95,0.71,1.25,1.08,0.77,0.86,0.69,0.47,0.73,0.65,0.51,0.39,0.36,0.18,1.08,0.96,0.79,0.045,0.55,0.006,0.08,1.04],
 [-24,38,0.38,0.48,0.82,0.013,0.019,0.047,0.23,0.089,0.058,0.087,0.091,0.15,0.25,0.109,0.078,0.27,0.27,0.39,0.19,0.19,0.17,1.09,0.94,0.96,0.14,1,0.009,0,0.35],
 [14,56,1.33,1.46,1.39,0.87,1,1.05,1.6,1.8,1.72,2,2,1.94,1.06,1.22,1.2,0.85,1,0.97,0.29,0.39,0.26,0.93,1,0.96,0.034,0.41,0.004,0,1.35]]
 function setChapter(index){
+ const first=chapter<2?valleyView:POSES[0]
+ if(ready&&!flying&&(chapter<2)!==(index<2)&&F[0]===first[0]&&F[1]===first[1]&&F[2]===first[2])
+  aim(...(index<2?valleyView:POSES[0]))
  chapter=index
  $('chapter').value=chapters[index]
  if(ready&&override<0)storage('underTreeChapter',chapters[index])
@@ -128,13 +131,14 @@ function drawCells(p,bake){
 }
 function scenery(p){
  mesh(p,works);mesh(p,terrain)
+ if(chapter<2)mesh(p,valley)
  if(!chapter)mesh(p,rampart)
  mesh(p,cities[chapter])
 }
 function landscape(enc){
  let p=enc.beginRenderPass(mainPass)
  p.setPipeline(solidPipe);p.setBindGroup(0,solidBG);p.setVertexBuffer(1,instances)
-  scenery(p);mesh(p,hills)
+  scenery(p);mesh(p,chapter<2?farHills:hills)
  p.setPipeline(scenePipe);p.setBindGroup(0,sceneBG);drawCells(p,false)
  p.setPipeline(skyPipe);p.setBindGroup(0,skyBG);p.draw(3)
   if(chapter===3){p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,2200)}
@@ -218,7 +222,7 @@ function aim(x,y,z,a,b,c){
  F[0]=x;F[1]=y;F[2]=z;F[3]=Math.atan2(a-x,z-c);F[4]=Math.atan2(b-y,hypot(a-x,c-z))
  F[8]=F[9]=F[10]=0
 }
-function pose(n){$('views').value=n;flying=bench=false;aim(...POSES[n])}
+function pose(n){$('views').value=n;flying=bench=false;aim(...(chapter<2&&n===0?valleyView:POSES[n]))}
 function collide(){
   let x=F[0]=clamp(F[0],-76,76),y=F[1]=clamp(F[1],.56,86),z=F[2]=clamp(F[2],-76,76)
  for(let j=0;j<obstacles.length;j++){
@@ -232,7 +236,6 @@ function collide(){
  }
  let r=hypot(x,z)
  if(y<22+heights[chapter]*.68&&r<2.45){F[0]=x=x*2.45/(r||1);F[2]=z=z*2.45/(r||1)}
- if(!chapter&&y<51&&hypot(x,z+170)<154)F[2]=z=sqrt(154**2-x*x)-170
  let d=dist(x,y,z)
  if(d<.56){
   let a=dist(x+.24,y,z)-dist(x-.24,y,z),b=dist(x,y+.24,z)-dist(x,y-.24,z),c=dist(x,y,z+.24)-dist(x,y,z-.24)
