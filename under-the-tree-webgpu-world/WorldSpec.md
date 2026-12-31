@@ -27,10 +27,10 @@ Use the same 40.61° vertical field of view in landscape. The sources give no le
 4. Draw the wall only in `ch1`. Keep the summit at `(0, 22, 0)`.
 5. Sort grass, flowers and stones in 16 × 16 cells. Reserve all 30 camera positions and all 3,000 tour samples.
 6. Remove the old near-hill building ring for `extra1` to `extra3`. Keep the chapter props at the hill.
-7. Add the paved road, 14 m iron fence, hedges, lamps and vintage cars for `extra1`.
-8. Keep exposed roots, two tilted launcher trucks, two swept aircraft formations, rubble, fires and embers for `extra2`.
+7. Add the paved road, 14 m iron fence with post and picket finials, hedges, lamps and vintage cars for `extra1`.
+8. Keep exposed roots, two tilted launcher trucks, two swept aircraft formations with contrail dashes, rubble, fires and embers for `extra2`.
 9. Add valley smoke columns and fire flares across `(0, -700)` in the `extra2` particle shader.
-10. Keep broken walls, lintels, moss, ivy, rubble and conifers for `extra3`. Omit aircraft, fires and smoke.
+10. Keep broken walls, lintels, fallen roof beams, moss, ivy, rubble and conifers for `extra3`. Omit aircraft, fires and smoke.
 
 ### Aligned layout in metres
 
@@ -50,6 +50,7 @@ Use the same 40.61° vertical field of view in landscape. The sources give no le
 
 The unified far valley mesh includes a plain and three ridges. Low rises and groves fill the foothills outside the hill mesh.
 In `ch1` the wall panels overlap at each buttress. A lintel, two towers and a parapet frame the gate.
+Leave only a narrow gate entry avenue open behind the outer gate and suppress spires in the View 1 corridor.
 The approach bends east outside the hill mesh.
 
 The city generator uses a 79 × 79 grid with 12 m spacing and seed `306`. Offset the rows and columns to bend the streets.
@@ -61,7 +62,7 @@ In `extra3`, collapsed mossy blocks sit 0.8 to 16.3 m high with irregular spacin
 
 | Chapter | Town buildings | Centroid XZ | Distance from (0, −700) | Town vertices | Town triangles |
 |---|---|---|---|---|---|
-| ch1 | 3021 | (−2.09, −704.65) | 5.10 m | 117661 | 64440 |
+| ch1 | 3082 | (−0.28, −698.68) | 1.35 m | 119467 | 65334 |
 | ch139 | 3637 | (−3.68, −701.06) | 3.83 m | 173415 | 90118 |
 | extra1 | 3757 | (0.62, −683.87) | 16.14 m | 217717 | 118408 |
 | extra2 | 3198 | (0.58, −700.91) | 1.08 m | 104793 | 59364 |
@@ -84,7 +85,7 @@ Lower fog density in `extra1`, `extra2` and `extra3` so the aligned valley town 
 
 | Chapter | Azimuth / elevation | Key | Zenith | Horizon | Cloud | Fog | Ambient | Grass | Tint | Bloom / shafts / fog density / cloud gap / exposure |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ch1 | -93/25 | 1.82/1.62/1.25 | 0.058/0.45/0.85 | 0.42/0.82/1.08 | 1.05/1.32/1.42 | 0.22/0.44/0.66 | 0.32/0.52/0.68 | 0.11/0.24/0.055 | 0.88/1.01/1.12 | 0.05/0.58/0.00115/0/0.285 |
+| ch1 | -93/25 | 1.82/1.62/1.25 | 0.058/0.45/0.85 | 0.42/0.82/1.08 | 1.05/1.32/1.42 | 0.22/0.44/0.66 | 0.32/0.52/0.68 | 0.11/0.24/0.055 | 0.88/1.01/1.12 | 0.05/0.58/0.00115/0/0.258 |
 | ch139 | 22/19 | 2.45/2.02/1.22 | 0.06/0.105/0.135 | 0.34/0.44/0.48 | 0.15/0.19/0.23 | 0.34/0.40/0.36 | 0.26/0.33/0.30 | 0.125/0.23/0.078 | 1.00/1.01/0.92 | 0.056/2.2/0.00088/0.16/0.48 |
 | extra1 | 65/44 | 1.98/1.82/1.52 | 0.48/0.58/0.72 | 0.95/0.97/1.00 | 1.12/1.15/1.18 | 0.72/0.75/0.78 | 0.62/0.65/0.69 | 0.17/0.25/0.12 | 0.99/1.00/1.00 | 0.036/0.35/0.00058/0.04/1.06 |
 | extra2 | -24/38 | 0.42/0.52/0.88 | 0.012/0.020/0.052 | 0.18/0.075/0.055 | 0.065/0.072/0.11 | 0.16/0.085/0.078 | 0.26/0.27/0.38 | 0.18/0.18/0.16 | 1.06/0.96/0.98 | 0.11/0.85/0.0014/0/0.38 |

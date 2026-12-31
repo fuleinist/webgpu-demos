@@ -287,6 +287,12 @@ function memorial(m,D){
   let a=tau*k/180,b=tau*(k+1)/180
   if(k>=33&&k<44)continue
   m.tube(at(a,-.16),at(a,1.05),k%6?.034:.086,17)
+  // Finials on main fence posts (ball + spire) and pickets (spear tip).
+  if(k%6===0){
+   m.lathe(at(a,1.05),[[0,.105],[.06,.065],[.14,.108],[.21,.055],[.29,.012]],17)
+  }else{
+   m.lathe(at(a,1.05),[[0,.048],[.05,.028],[.15,.006]],17)
+  }
   for(let y of [.29,.9])m.tube(at(a,y),at(b,y),.036,17)
   // Fuller raised carved stone kerb blocks beneath the circular fence.
   let kh=k%2?.30:.34
@@ -330,12 +336,13 @@ function town(ch){
   let z=j*12+9*sin(i*.19)+(hash(i,j,22)-.5)*2*jitter+rand()-.5,r=hypot(x,z)
   if(r>radius-7||rand()<.04)continue
   z+=townZ
-  // Keep View 1's open outer-gate corridor clear of peeking townhouses in ch1.
-  if(ch===0&&z>-360&&z<-180&&x>12&&x<92)continue
+  // Leave only a narrow outer-gate entry road clear of blocks in ch1; suppress tall spires in the View 1 corridor.
+  if(ch===0&&z>-245&&z<-180&&x>25&&x<45)continue
   if(ch===4&&hash(i,j,33)<.16)continue
   let y=street(r),w=(ch===1?6.2+hash(i,j,23)*5.8:8+rand()*2.5),d=(ch===1?6.2+hash(i,j,24)*5.8:8+rand()*2.5)
   let h=y+(ch===1?3.5+hash(i,j,25)*9.8:6+rand()*9)+4*sin(i*.7+j*.15)+2*cos(j*.7)
-  let detailRoll=r<=260?rand():1
+  let gateCorridor=ch===0&&z>-360&&z<-180&&x>12&&x<92
+  let detailRoll=r<=260&&!gateCorridor?rand():1
   if(ch<2){
    if(r>260){
     m.sweep([x,y-6,z],[x,h,z],d,w)
@@ -429,13 +436,20 @@ function ruins(m,D){
     // Recessed dark interior wall shadow slab behind the window bay.
     m.sweep([mix(x,nx,.5)-.35*sa,y-.4,mix(z,nz,.5)+.35*ca],[mix(x,nx,.5)-.35*sa,y+h-.8,mix(z,nz,.5)+.35*ca],1.45,.28,16)
    }
-   // Fallen tilted roof slab resting beside the wall.
+   // Fallen tilted roof slab resting beside the wall, plus grounded fallen roof beams (id=9 wood, not id=8 hero trunk).
    if(i%2===0){
     m.sweep([x-.6*sa,y+.15,z+.6*ca],[x+2.4*sa,y+1.85,z-2.4*ca],1.9,.42,24)
+    m.sweep([x-.8*ca-.3*sa,y+.18,z-.8*sa+.3*ca],[x+1.1*ca+1.5*sa,y+1.25,z+1.1*sa-1.5*ca],.22,.26,9)
+   }else if(i%3===1){
+    m.sweep([x-.5*ca+.9*sa,y+.12,z-.5*sa-.9*ca],[x+1.2*ca-.4*sa,y+1.45,z+1.2*sa+.4*ca],.20,.24,9)
    }
-   // Exposed rebar and draped ivy curtains.
+   // Varied exposed rebar and draped ivy curtains.
+   let rCount=1+Math.floor(hash(i,N,41)*3)
+   for(let j=0;j<rCount;j++){
+    let rLen=.45+hash(i+j,N,42)*.75,rLean=(hash(i+j,N,43)-.35)*.65
+    m.tube([x+.26*j*ca,y+h-.1,z+.26*j*sa],[x+.26*j*ca+rLean,y+h+rLen,z+.26*j*sa+(hash(i,j,44)-.5)*.35],.032,17,5)
+   }
    for(let j=0;j<3;j++){
-    m.tube([x+.2*j*ca,y+h-.1,z+.2*j*sa],[x+.2*j*ca+.35,y+h+.75,z+.2*j*sa],.032,17,5)
     let p=[x+.42*j*ca,y+h-.15,z+.42*j*sa]
     for(let k=1;k<=7;k++){
      let q=[p[0]+.12*sa,p[1]-.36,p[2]+.1*sin(k+j)]
@@ -490,7 +504,7 @@ function city(D,ch){
    }
    for(let s=1;s<=4;s++){
     let cz=z-4.5-s*5.2,cy=y-s*.35
-    m.sweep([x,cy,cz],[x,cy,cz-2.6],.12,.12,18)
+    m.sweep([x,cy,cz],[x,cy,cz-3.0],.24,.18,26)
    }
   }
  }
