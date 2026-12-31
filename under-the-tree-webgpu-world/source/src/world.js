@@ -1,8 +1,8 @@
 const VIEWS=[
  [
-  ['Wall Meadow',14.5,21.6,29.5,1.0,27.0,-8],
+  ['Wall Meadow',17.5,29.5,27,2,25,-180],
   ['Flower Slope',18,26.5,24,-1,26.5,-2],
-  ['Outer Gate',28,32,-62,32,14,-181],
+  ['Outer Gate',33,44,-60,34,15,-181],
   ['Wall Walk',130,68,-115,-22,18,-184],
   ['Valley Aerial',165,180,115,0,35,-480],
   ['Canal Arches',-110,54,-62,-84.7,5,-187]
@@ -303,7 +303,7 @@ function wall(){
   if(j!==2&&j!==187)m.sweep(at(a,24,R-4),at(a,24,R+4),2.15,50,12)
   for(let k=0;k<3;k++)m.sweep(at(mix(a,b,(k+.5)/3),50.4),at(mix(a,b,(k+.5)/3),51.1),2.1,1.3,12)
  }
- // Smaller rectangular gate (9 m wide x 15 m tall) with continuous wall above, recessed frame and guardhouse.
+ // Smaller rectangular gate (9 m wide x 12 m clear doors + portcullis bay to 15 m) with recessed frame, timber leaves, guardhouse and flanking wings.
  {
   const g=frame(aGate),dG=4.5/R
   const aL=1*dA-.002,aR=3*dA+.002
@@ -315,36 +315,67 @@ function wall(){
    g.box(s,24,0,2.2,50,6.8,12)
    g.box(s,50.8,0,2.6,1.2,7.4,12)
   }
-  // Recessed gate jambs, heavy stone lintel, dark recess, soffit and iron portcullis bars.
-  for(let s of [-5.1,5.1])g.box(s,7.6,2.8,1.2,17.2,1.6,12)
-  g.box(0,15.8,2.9,11.6,1.6,2.6,12)
-  g.box(0,7.0,.4,9.0,16.0,1.2,29)
-  g.box(0,14.85,1.6,9.2,.35,2.6,29)
-  for(let s of [-4.45,4.45])g.box(s,7.0,1.5,.25,16.0,2.4,29)
-  g.box(0,14.2,2.1,9.0,.45,.45,17)
-  for(let k=0;k<7;k++)g.box(mix(-3.9,3.9,k/6),13.35,2.1,.24,2.7,.24,17)
-  g.box(0,12.6,2.1,9.0,.2,.2,17)
-  // Guardhouse sitting directly above the gate (7.4 m wide x 3.6 m tall) with shallow roof and two slit windows.
-  g.box(0,16.55,3.4,7.9,.5,3.6,12)
-  for(let s of [-2.9,0,2.9])g.box(s,16.1,3.2,.45,.65,1.8,12)
-  g.box(0,18.4,3.3,7.4,3.6,3.2,12)
-  g.box(0,19.95,4.94,7.6,.22,.22,12)
-  // Shallow pitched roof over the guardhouse.
-  const rw=4.15,rd=2.05,ry=20.2,rh=1.3
+  // Recessed stone jambs, heavy projecting lintel, central keystone and sill transom beam.
+  for(let s of [-5.2,5.2]){
+   g.box(s,7.6,2.95,1.35,17.2,2.1,12)
+   g.box(s*1.02,14.8,3.6,1.65,.55,2.4,12)
+  }
+  g.box(0,15.65,3.25,12.4,1.8,2.9,12)
+  g.box(0,15.75,4.15,1.55,2.25,1.35,12)
+  // Solid double-leaf heavy timber gate doors recessed behind the portcullis (plank seam, iron strap hinges and brass bosses).
+  g.box(0,6.8,.65,9.0,15.6,1.0,29)
+  for(let side of [-1,1])g.box(side*2.26,5.8,1.55,4.36,12.4,.55,9)
+  g.box(0,5.8,1.86,.18,12.4,.12,29)
+  for(let hy of [2.4,6.1,9.8]){
+   g.box(0,hy,1.87,8.85,.28,.12,17)
+   for(let side of [-1,1]){
+    g.box(side*3.3,hy,1.93,1.85,.34,.10,17)
+    g.box(side*1.05,hy,1.93,.22,.22,.12,18)
+   }
+  }
+  // Recessed soffit, dark side cheeks and transom architrave above the double doors.
+  g.box(0,14.65,1.95,9.2,.38,2.8,29)
+  for(let s of [-4.45,4.45])g.box(s,7.0,1.75,.28,16.0,2.5,29)
+  g.box(0,12.15,2.65,9.1,.52,1.15,12)
+  // Forged iron portcullis grille clearly framed proud in the upper gate opening.
+  for(let hy of [14.35,11.65,9.85,8.25])g.box(0,hy,2.58,9.0,.28,.26,17)
+  for(let k=0;k<7;k++)g.box(mix(-3.9,3.9,k/6),11.3,2.58,.28,6.4,.28,17)
+  // Low flanking stone gatehouse wings matching ref12 silhouette beside the central tower.
+  for(let side of [-1,1]){
+   g.box(side*8.6,6.8,3.6,5.4,13.6,3.2,12)
+   g.box(side*8.6,13.75,3.85,5.9,.38,3.6,12)
+   const wxc=side*8.6,ww=2.85,wd=1.85,wy=13.94,wh=1.25
+   let k=m.n
+   m.add(...g.pt(wxc-ww,wy,3.6+wd),g.sx*wh,wd,g.cz*wh,14)
+   m.add(...g.pt(wxc+ww,wy,3.6+wd),g.sx*wh,wd,g.cz*wh,14)
+   m.add(...g.pt(wxc+ww,wy+wh,3.6-wd),g.sx*wh,wd,g.cz*wh,14)
+   m.add(...g.pt(wxc-ww,wy+wh,3.6-wd),g.sx*wh,wd,g.cz*wh,14)
+   m.quad(k,k+1,k+2,k+3)
+   g.box(wxc,11.2,5.22,.62,1.15,.16,29)
+   g.box(wxc,10.55,5.30,.92,.18,.26,12)
+  }
+  // Guardhouse sitting directly above the gate (7.8 m wide x 3.8 m tall) with corbel sill, corner pilasters, shallow roof and three embrasures.
+  g.box(0,16.65,3.5,8.4,.55,3.8,12)
+  for(let s of [-3.3,-1.1,1.1,3.3])g.box(s,16.15,3.3,.46,.7,1.9,12)
+  g.box(0,18.7,3.4,7.8,3.8,3.3,12)
+  for(let s of [-3.85,3.85])g.box(s,18.7,5.02,.52,3.85,.42,12)
+  g.box(0,20.35,5.08,8.1,.28,.28,12)
+  const rw=4.35,rd=2.15,ry=20.6,rh=1.45
   for(let side of [-1,1]){
    let k=m.n
    for(let u of [-1,1]){
-    m.add(...g.pt(u*rw,ry,3.3+side*rd),g.sx*side*rh,rd,g.cz*side*rh,14)
-    m.add(...g.pt(u*rw,ry+rh,3.3),g.sx*side*rh,rd,g.cz*side*rh,14)
+    m.add(...g.pt(u*rw,ry,3.4+side*rd),g.sx*side*rh,rd,g.cz*side*rh,14)
+    m.add(...g.pt(u*rw,ry+rh,3.4),g.sx*side*rh,rd,g.cz*side*rh,14)
    }
    m.quad(k,k+1,k+3,k+2)
    k=m.n
-   for(let u of [-1,1])m.add(...g.pt(side*rw,ry,3.3+u*rd),g.tx*side,0,g.tz*side,12)
-   m.tri(k,k+1,m.add(...g.pt(side*rw,ry+rh,3.3),g.tx*side,0,g.tz*side,12))
+   for(let u of [-1,1])m.add(...g.pt(side*rw,ry,3.4+u*rd),g.tx*side,0,g.tz*side,12)
+   m.tri(k,k+1,m.add(...g.pt(side*rw,ry+rh,3.4),g.tx*side,0,g.tz*side,12))
   }
-  for(let s of [-1.85,1.85]){
-   g.box(s,18.45,4.93,.40,1.75,.16,29)
-   g.box(s,17.52,5.02,.70,.18,.26,12)
+  for(let s of [-2.15,0,2.15]){
+   g.box(s,18.65,5.07,.38,1.35,.18,29)
+   g.box(s,19.42,5.15,.68,.20,.26,12)
+   g.box(s,17.88,5.15,.68,.18,.26,12)
   }
  }
  // Twin semicircular canal arches (r=5.5 m, crown y=10.0 m, pier=4.0 m) replacing wall segments 186 and 187.
@@ -799,8 +830,8 @@ function house(m,x,y,z,w,d,wallH,roofH,yaw){
  rotMeshY(m,sv,x,z,yaw)
 }
 function windmill(m,x,y,z,yaw,totalH,sailPhase){
- const sv=m.n,base=min(-1.8,y-2.6),plinthH=2.4,galleryY=y+3.5
- const towerH=totalH-2.7,hubY=y+towerH+.15,K=8
+ const sv=m.n,base=min(-1.8,y-2.6),plinthH=2.5,galleryY=y+3.6
+ const towerH=totalH-3.05,midY=y+plinthH+(towerH-plinthH)*.52,hubY=y+towerH+.45,K=8
  const octRing=(y0,y1,r0,r1,id,slope=0)=>{
   for(let j=0;j<K;j++){
    const a0=j*tau/K,a1=(j+1)*tau/K,am=(a0+a1)*.5
@@ -812,15 +843,20 @@ function windmill(m,x,y,z,yaw,totalH,sailPhase){
    m.quad(n,n+1,n+2,n+3)
   }
  }
- // Stone base plinth, pale off-white tapered octagonal smock tower and dark slate cap roof.
- octRing(base,y+plinthH,3.85,3.55,12,.06)
- octRing(y+plinthH,y+towerH,3.35,1.88,27,.11)
- octRing(y+towerH,y+towerH+.42,2.08,2.08,12,0)
- octRing(y+towerH+.42,y+totalH-.85,1.98,1.15,17,.45)
- octRing(y+totalH-.85,y+totalH,1.15,.18,17,.7)
- // Timber gallery ring with knee braces and guardrail around the lower tower.
+ // Stone base plinth, gracefully curved octagonal Dutch smock tower and substantial overhanging slate dome cap.
+ octRing(base,y+plinthH,3.55,3.25,12,.06)
+ octRing(y+plinthH,midY,3.05,2.32,27,.10)
+ octRing(midY,y+towerH,2.32,1.88,27,.08)
+ octRing(y+towerH,y+towerH+.46,2.14,2.18,12,0)
+ octRing(y+towerH+.46,y+towerH+1.25,2.24,2.08,20,.22)
+ octRing(y+towerH+1.25,y+totalH-.82,2.08,1.38,20,.48)
+ octRing(y+totalH-.82,y+totalH,1.38,.36,20,.72)
+ // Projecting cap hood framing the windshaft bearing.
+ m.sweep([x,hubY,z+1.95],[x,hubY,z+2.68],1.35,1.25,20)
+ m.sweep([x,hubY+.65,z+2.25],[x,hubY+.65,z+2.85],1.55,.18,9)
+ // Timber gallery ring with knee braces and warm wood guardrail around the lower tower.
  for(let j=0;j<K;j++){
-  const a0=j*tau/K,a1=(j+1)*tau/K,ri=3.15,ro=4.55
+  const a0=j*tau/K,a1=(j+1)*tau/K,ri=2.92,ro=4.35
   const n=m.n
   m.add(x+ri*sin(a0),galleryY,z+ri*cos(a0),0,1,0,9)
   m.add(x+ri*sin(a1),galleryY,z+ri*cos(a1),0,1,0,9)
@@ -828,42 +864,52 @@ function windmill(m,x,y,z,yaw,totalH,sailPhase){
   m.add(x+ro*sin(a0),galleryY,z+ro*cos(a0),0,1,0,9)
   m.quad(n,n+1,n+2,n+3)
   m.sweep([x+ro*sin(a0),galleryY-.14,z+ro*cos(a0)],[x+ro*sin(a1),galleryY-.14,z+ro*cos(a1)],.2,.28,9)
-  m.sweep([x+ro*sin(a0),galleryY-.1,z+ro*cos(a0)],[x+ro*sin(a0),galleryY+1.05,z+ro*cos(a0)],.14,.14,17)
-  m.sweep([x+ro*sin(a0),galleryY+.95,z+ro*cos(a0)],[x+ro*sin(a1),galleryY+.95,z+ro*cos(a1)],.09,.09,17)
-  m.sweep([x+ro*sin(a0),galleryY+.48,z+ro*cos(a0)],[x+ro*sin(a1),galleryY+.48,z+ro*cos(a1)],.07,.07,17)
-  m.tube([x+3.45*sin(a0),y+1.4,z+3.45*cos(a0)],[x+(ro-.15)*sin(a0),galleryY-.12,z+(ro-.15)*cos(a0)],.11,17,5)
+  m.sweep([x+ro*sin(a0),galleryY-.1,z+ro*cos(a0)],[x+ro*sin(a0),galleryY+1.05,z+ro*cos(a0)],.14,.14,9)
+  m.sweep([x+ro*sin(a0),galleryY+.95,z+ro*cos(a0)],[x+ro*sin(a1),galleryY+.95,z+ro*cos(a1)],.09,.09,9)
+  m.sweep([x+ro*sin(a0),galleryY+.48,z+ro*cos(a0)],[x+ro*sin(a1),galleryY+.48,z+ro*cos(a1)],.07,.07,9)
+  m.tube([x+3.18*sin(a0),y+1.45,z+3.18*cos(a0)],[x+(ro-.15)*sin(a0),galleryY-.12,z+(ro-.15)*cos(a0)],.11,9,5)
  }
- // Small recessed doorway on the viewer-facing plinth side (+Z before yaw rotation).
- m.sweep([x,y+1.25,z+3.65],[x,y+1.25,z+3.88],1.35,2.5,29)
- for(let s of [-.75,.75])m.sweep([x+s,y+1.25,z+3.78],[x+s,y+1.25,z+3.96],.18,2.65,17)
- m.sweep([x,y+2.58,z+3.82],[x,y+2.58,z+4.04],1.78,.24,12)
- // Rear Dutch tailpole angling down to the ground behind the cap.
- m.tube([x,y+towerH+.5,z-1.6],[x,y+3.8,z-6.2],.12,17,5)
- // Projecting windshaft hub and four lattice sails in a cross facing +Z.
- const hubZ=z+2.85,sailLen=totalH*.47
- m.pin([x,hubY-.15,z+1.3],[x,hubY+.22,hubZ+.25],.46,17,10)
+ // Recessed doorway on the viewer-facing plinth side (+Z) plus two small tower windows.
+ m.sweep([x,y+1.25,z+3.36],[x,y+1.25,z+3.58],1.35,2.5,29)
+ for(let s of [-.75,.75])m.sweep([x+s,y+1.25,z+3.48],[x+s,y+1.25,z+3.66],.18,2.65,9)
+ m.sweep([x,y+2.58,z+3.52],[x,y+2.58,z+3.72],1.78,.24,12)
+ for(let [wy,wr] of [[y+7.6,2.38],[y+10.8,2.04]]){
+  m.sweep([x,wy,z+wr],[x,wy,z+wr+.22],.72,1.12,29)
+  m.sweep([x,wy-.62,z+wr+.14],[x,wy-.62,z+wr+.28],.96,.16,12)
+  m.sweep([x,wy+.62,z+wr+.14],[x,wy+.62,z+wr+.28],.96,.16,12)
+ }
+ // Rear Dutch tailpole and side braces angling down behind the cap.
+ m.tube([x,y+towerH+.9,z-1.75],[x,y+3.8,z-6.0],.13,9,5)
+ for(let side of [-1,1])m.tube([x+side*1.25,y+towerH+.7,z-1.55],[x,y+5.2,z-4.9],.08,9,4)
+ // Projecting windshaft hub and four authentic 3D lattice sails (aligned cross-bars + leading windboard + linen panel).
+ const hubZ=z+3.05,sailLen=totalH*.49
+ m.pin([x,hubY-.08,z+1.45],[x,hubY+.10,hubZ+.35],.48,20,10)
  for(let k=0;k<4;k++){
   const ang=sailPhase+k*PI*.5,dx=cos(ang),dy=sin(ang),px=-dy,py=dx
-  // Heavy wooden sail stock spar.
-  m.tube([x,hubY+.22,hubZ],[x+dx*sailLen,hubY+.22+dy*sailLen,hubZ+.12],.14,17,6,.075)
-  // Sailcloth lattice panel along the trailing side of the stock (id=28).
-  const r0=1.55,r1=sailLen-.15,sw=1.48
-  const pA=[x+dx*r0,hubY+.22+dy*r0,hubZ+.04]
-  const pB=[x+dx*r1,hubY+.22+dy*r1,hubZ+.14]
-  const pC=[pB[0]+px*sw,pB[1]+py*sw,pB[2]-.18]
-  const pD=[pA[0]+px*sw,pA[1]+py*sw,pA[2]-.18]
-  const n=m.n
-  m.add(...pA,0,.15,1,28)
-  m.add(...pB,0,.15,1,28)
-  m.add(...pC,0,.15,1,28)
-  m.add(...pD,0,.15,1,28)
+  // Heavy wooden sail stock spar along the sail spine.
+  m.tube([x,hubY+.10,hubZ],[x+dx*sailLen,hubY+.10+dy*sailLen,hubZ+.14],.16,9,6,.085)
+  const r0=1.6,r1=sailLen-.12,sw=1.55,lw=-.26
+  const pt=(r,w,dz=0)=>[x+dx*r+px*w,hubY+.10+dy*r+py*w,hubZ+.06+.08*(r/sailLen)+dz]
+  // Narrow leading-edge windboard on the opposite side of the stock.
+  const lb0=pt(r0,0,.04),lb1=pt(r1,0,.04),lb2=pt(r1,lw,.12),lb3=pt(r0,lw,.12)
+  let n=m.n
+  m.add(...lb0,0,.15,1,9);m.add(...lb1,0,.15,1,9);m.add(...lb2,0,.15,1,9);m.add(...lb3,0,.15,1,9)
   m.quad(n,n+1,n+2,n+3)
-  // Thin 3D lattice cross-ribs so the cross reads sharply at close range.
-  for(let r=0;r<=6;r++){
-   const t=r/6,q0=pA.map((v,i)=>mix(v,pB[i],t)),q1=pD.map((v,i)=>mix(v,pC[i],t))
-   m.tube(q0,q1,.038,17,4)
+  // Cream sailcloth panel recessed behind the trailing 3D lattice frame.
+  const pA=pt(r0,.04,-.06),pB=pt(r1,.04,-.06),pC=pt(r1,sw*.84,-.20),pD=pt(r0,sw*.84,-.20)
+  n=m.n
+  m.add(...pA,0,.15,1,28);m.add(...pB,0,.15,1,28);m.add(...pC,0,.15,1,28);m.add(...pD,0,.15,1,28)
+  m.quad(n,n+1,n+2,n+3)
+  // Outer lattice rails and longitudinal stringers aligned cleanly to the sail.
+  for(const frac of [.48,.96]){
+   const dz=-.18*frac
+   m.tube(pt(r0,sw*frac,dz),pt(r1,sw*frac,dz),.045,9,4)
   }
-  m.tube(pD,pC,.035,17,4)
+  // Nine crisp perpendicular lattice cross-bars projecting proudly in front of the sailcloth.
+  for(let r=0;r<=8;r++){
+   const rr=mix(r0,r1,r/8)
+   m.tube(pt(rr,0,.03),pt(rr,sw,-.18),.048,9,4)
+  }
  }
  rotMeshY(m,sv,x,z,yaw)
 }

@@ -283,6 +283,12 @@ fn surface(i:Out)->vec4f{
   let cnD=canalAt(p.xz);
   if(id==2u&&p.y>-.075&&p.y<-.045&&n.y>.995&&cnD.x>-32.&&cnD.x<185.&&abs(cnD.y)<cnD.z+select(0.,7.5,cnD.x>=0.)){discard;}
   if((id==17u||id==23u)&&cnD.x>-2.&&cnD.x<185.&&abs(cnD.y)<cnD.z+.5&&length(p.xz-vec2f(0.,-700.))>528.&&p.y<18.){discard;}
+  if(id==17u||id==23u){
+   let gRel=p.xz-vec2f(0.,-700.);
+   let gDr=length(gRel)-520.;
+   let gS=(atan2(gRel.x,gRel.y)-.06544985)*520.;
+   if(p.y<18.&&((gDr>-.5&&gDr<38.&&abs(gS)<52.)||(gDr>-.5&&gDr<66.&&abs(gS)<14.))){discard;}
+  }
  }
  if(id<=3u){
   let mottle=map(p.xz*.008);
@@ -297,7 +303,7 @@ fn surface(i:Out)->vec4f{
      if(ch==0.&&p.z> -230.&&p.z<0.){
       let t=max(0.,p.z+160.);
       let road=abs(p.x-34.-.014*t*t)/length(vec2f(1.,.028*t));
-      col=mix(col,vec3f(.38,.31,.21)*value,(1.-smoothstep(2.,3.5,road+a.g))*smoothstep(-230.,-205.,p.z)*(1.-smoothstep(-72.,-22.,p.z)));
+      col=mix(col,vec3f(.52,.45,.31)*value,(1.-smoothstep(2.3,4.1,road+a.g))*smoothstep(-230.,-200.,p.z)*(1.-smoothstep(-72.,-22.,p.z)));
      }
      if(ch==0.){
       let cn=canalAt(p.xz);
@@ -367,6 +373,12 @@ fn surface(i:Out)->vec4f{
   let lines=select(map(barkUV*.93+.083*vein.g),map(vec2f(uCyl*6.+.04*vein.g,wood.y*.16)),isHero);
   let ink=smoothstep(.006,.074,lines.a);
   col=mix(vec3f(.195,.141,.094),vec3f(.13,.17,.071),smoothstep(.58,.82,b.r+.13*n.y))*bark*(.33+1.12*lines.g)*(.73+.27*ink);
+  if(ch==0.&&id==9u&&p.z>-184.&&p.z<-176.&&p.x>28.&&p.x<40.&&p.y<13.){
+   let plank=abs(fract(p.x*1.65)-.5);
+   let pSeam=smoothstep(.40,.49,plank);
+   col=vec3f(.34,.23,.14)*(.80+.36*b.g)*(1.-.55*pSeam);
+   direct=.48+.52*facing;
+  }
   if(isHero){
    let collarMoss=smoothstep(23.8,22.1,wood.y)*smoothstep(.15,.72,n.y+.35*(b.g-.5));
    if(ch!=3.){col=mix(col,col*vec3f(.62,.92,.48),collarMoss*select(.42,.62,ch==4.));}
@@ -473,6 +485,7 @@ fn surface(i:Out)->vec4f{
   }
  }else if(id==17u){
   col=vec3f(.035,.029,.023);
+  if(ch==0.&&p.z>-184.&&p.z<-175.&&p.x>26.&&p.x<42.&&p.y<16.){col=vec3f(.25,.26,.28)*(.84+.30*g.b);direct=.56+.44*facing;}
   if(ch==4.){
    let rust=smoothstep(.35,.78,b.r+.25*(g.b-.5));
    col=mix(vec3f(.065,.055,.048),vec3f(.24,.095,.042),rust);
@@ -487,17 +500,33 @@ fn surface(i:Out)->vec4f{
  else if(id==26u){
   let cn=canalAt(p.xz);
   let tW=U.cam.w;
-  let r1=map(p.xz*.09+vec2f(.015*tW,-.042*tW));
-  let r2=map(p.xz*.23+vec2f(-.026*tW,-.068*tW));
-  let wn=normalize(vec3f((r1.r-.5)*.14+(r2.g-.5)*.09,1.,(r1.g-.5)*.14+(r2.b-.5)*.09));
-  let fR=pow(clamp(1.-max(0.,dot(wn,v)),0.,1.),3.);
-  let deep=vec3f(.042,.088,.148);
-  let refl=mix(U.skyHor.rgb*.62,U.skyZen.rgb*.82,clamp(v.y*1.6,0.,1.));
-  let band=smoothstep(.25,.92,1.-abs(cn.y)/max(1.,cn.z))*.44*(.68+.58*r1.b);
-  let edgeDark=1.-.42*smoothstep(cn.z-2.8,cn.z+.6,abs(cn.y));
-  let spec=pow(max(0.,dot(reflect(-U.sun.xyz,wn),v)),28.)*.9;
-  let waterCol=mix(deep,refl,clamp(.26+.58*fR,0.,1.))*edgeDark+vec3f(.34,.46,.58)*band+U.sunCol.rgb*spec;
-  let archShade=mix(.18,1.,smoothstep(-2.,14.,cn.x));
+  // Anisotropic domain-warped FBM wave height (organic horizontal/diagonal streaks, zero checkerboard).
+  let wUV=vec2f(cn.y*.055,cn.x*.175);
+  let warp=map(wUV*.6+vec2f(.01*tW,-.035*tW)).rg-.42;
+  let eps=.045;
+  let h0=map(wUV+warp*.28+vec2f(0.,-.048*tW)).r*0.62+map(wUV*2.3+warp*.18+vec2f(-.022*tW,-.09*tW)).g*0.38;
+  let hx=map(wUV+vec2f(eps,0.)+warp*.28+vec2f(0.,-.048*tW)).r*0.62+map((wUV+vec2f(eps,0.))*2.3+warp*.18+vec2f(-.022*tW,-.09*tW)).g*0.38;
+  let hz=map(wUV+vec2f(0.,eps)+warp*.28+vec2f(0.,-.048*tW)).r*0.62+map((wUV+vec2f(0.,eps))*2.3+warp*.18+vec2f(-.022*tW,-.09*tW)).g*0.38;
+  let fine=(map(vec2f(cn.y*.22,cn.x*.65)+vec2f(.03*tW,-.11*tW)).b-.42);
+  let wn=normalize(vec3f((h0-hx)*2.4+fine*.10,1.,(h0-hz)*3.4+fine*.14));
+  let fres=clamp(.20+.42*pow(clamp(1.-max(0.,dot(wn,v)),0.,1.),2.4),0.,.62);
+  let deep=vec3f(.036,.090,.172);
+  let skyBand=clamp(v.y*1.35+.18*wn.x+.22*wn.z,0.,1.);
+  let refl=mix(vec3f(.40,.60,.80),vec3f(.12,.30,.56),skyBand);
+  let edgeFade=1.-smoothstep(cn.z-2.6,cn.z+.4,abs(cn.y));
+  let rippleCrest=smoothstep(.42,.66,h0+fine*.22);
+  let paleShift=smoothstep(-.85,.65,-cn.y/max(1.,cn.z)+(h0-.42)*.65);
+  let paleBand=(.28+.58*paleShift)*edgeFade*(.25+.75*rippleCrest);
+  let edgeDark=1.-.46*smoothstep(cn.z-2.9,cn.z+.8,abs(cn.y));
+  let foam=smoothstep(cn.z-1.15,cn.z+.25,abs(cn.y))*(1.-smoothstep(cn.z+.25,cn.z+.95,abs(cn.y)))*(.35+.65*rippleCrest);
+  let sheenDir=normalize(vec3f(-.42,.68,.60));
+  let specSun=pow(max(0.,dot(reflect(-U.sun.xyz,wn),v)),20.)*.90;
+  let specSky=pow(max(0.,dot(reflect(-sheenDir,wn),v)),12.)*.44+pow(max(0.,dot(wn,normalize(vec3f(-.28,.92,.26)))),5.)*.16;
+  var waterCol=mix(deep,refl,fres)*edgeDark;
+  waterCol+=vec3f(.48,.64,.78)*paleBand*.52;
+  waterCol+=vec3f(.74,.84,.92)*foam*.26;
+  waterCol+=U.sunCol.rgb*specSun+vec3f(.56,.74,.90)*specSky*edgeFade;
+  let archShade=mix(.24,1.,smoothstep(-3.,15.,cn.x));
   let hazeW=1.-exp(-U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
   return vec4f(mix(waterCol*archShade,U.fogCol.rgb,hazeW),1.);
  }else if(id==27u){
@@ -506,12 +535,18 @@ fn surface(i:Out)->vec4f{
   let stain=1.-smoothstep(0.,3.5,p.y);
   col=vec3f(.72,.70,.65)*(.84+.20*b.g+.08*gDetail)*(1.-.14*seam-.12*stain);
  }else if(id==28u){
-  let grid=abs(fract(vec2f(uv.x,p.y)*1.45)-.5);
-  let bar=smoothstep(.41,.48,max(grid.x,grid.y));
-  col=mix(vec3f(.78,.75,.66)*(.88+.16*b.b),vec3f(.14,.11,.08),bar*.82);
-  direct=.26+.72*facing;
+  col=vec3f(.81,.78,.70)*(.88+.14*b.b+.08*gDetail);
+  direct=.28+.72*facing;
  }else if(id==29u){
-  return vec4f(mix(vec3f(.010,.012,.016),U.fogCol.rgb,(1.-exp(-U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d))))*.45),1.);
+  var darkC=vec3f(.010,.012,.016);
+  if(ch==0.){
+   let cnR=canalAt(p.xz);
+   if(cnR.x<3.&&abs(cnR.y)<18.&&p.y<11.){
+    let bounce=(1.-smoothstep(-.5,4.2,p.y))*.055;
+    darkC=vec3f(.014,.024,.036)+vec3f(.035,.065,.095)*bounce*10.;
+   }
+  }
+  return vec4f(mix(darkC,U.fogCol.rgb,(1.-exp(-U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d))))*.45),1.);
  }
  else{
   col=vec3f(.32,.31,.29)*(.18+.67*b.r+.36*g.b)*(.65+.35*smoothstep(.01,.1,b.a));
