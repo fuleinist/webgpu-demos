@@ -139,8 +139,8 @@ One gravel drive starts at (0, −6) and crosses the north slope to (0, −70).
 It widens from 5 to 7 m. The centre then curves through the gap in the groves to (0, −232).
 The route covers 247.62 m in plan. Sample the existing terrain directly for the road surface.
 Blend the edges into grass and space the wheel ruts 1.70 m apart.
-In `extra1`, open the fence on the north side. Park the cars along the shoulders.
-In `extra2`, add cracks and loose rubble. Retain both military searchlights.
+In `extra1`, open the fence on the north side. Park the cars along the shoulders and align them with the terrain slope.
+In `extra2`, add cracks and loose rubble. Keep both military searchlights and set each outrigger pad and tripod leg on the local terrain.
 
 ### Ruin ground and drive
 
@@ -316,10 +316,10 @@ Clear the marker on normal exit or after 15 seconds of rendering.
 Keep camera state in a Float64Array and send 64 floats to the GPU.
 Reuse the pass descriptors, cell order and submission list across frames.
 
-## SHA-256 for Round 1
+## SHA-256 for Round 2
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `34638ca0b0a5be44e31a08a2fd7a1b6c1e1c224427a8fe04f1cd70a85a4cac2a` |
-| `dev.html` | `3666780f5462c2cac44270c185cf5af6f1222d3ad15c3c6d7332a3d3dd5bffb5` |
-| `readable.html` | `28b8caf9adcffc6a23654c9e5a52889548286cb04ef1b51ecbb17dbcf168f2bb` |
+| `index.html` | `467f51a6c2810bd3d0a85b3e128263d44f9c7fc40bad1728de66cbfaab35228c` |
+| `dev.html` | `0b0e7568554d4bf15f337a4ffb538951cae9e3dd4723c286fb12427a73e02c6b` |
+| `readable.html` | `eb32fdd0bdf44d55a2e960c94aca6c7c873a465a860450e3033df019188cdc4c` |

@@ -311,14 +311,16 @@ function wall(){
    const box=(s,y,dr,w,h,d,id)=>m.sweep(pt(s-w*.5,y,dr),pt(s+w*.5,y,dr),d,h,id)
    return {sx,cz,tx,tz,pt,box}
   }
-  function run(a,b){
+  function run(a,b,skip0=false){
    const n=Math.ceil((b-a)/18)
    for(let j=0;j<n;j++){
     const l=mix(a,b,j/n),r=mix(a,b,(j+1)/n)
     m.sweep(at(l-.12,H/2-1),at(r+.12,H/2-1),5,H+2,11)
     m.sweep(at(l-.12,H-.65),at(r+.12,H-.65),6.4,1.3,12)
-    m.sweep(at(l,H/2-1,-4.4),at(l,H/2-1,4.4),2.6,H+2,12)
-    m.sweep(at(l,H-.15,-4.7),at(l,H-.15,4.7),3.2,1.1,12)
+    if(!(skip0&&j===0)){
+     m.sweep(at(l,H/2-1,-4.4),at(l,H/2-1,4.4),2.6,H+2,12)
+     m.sweep(at(l,H-.15,-4.7),at(l,H-.15,4.7),3.2,1.1,12)
+    }
     for(let k=0;k<4;k++){
      const t=mix(l,r,(k+.5)/4)
      m.sweep(at(t,H,2.3),at(t,H+1.25,2.3),2,1.5,12)
@@ -327,7 +329,7 @@ function wall(){
   }
   const water=district?canalAngle*R:canalX-townX
   run(-span,water-17)
-  run(water+17,-12)
+  run(water+17,-12,true)
   run(12,span)
   const g=frame(0)
   for(let side of [-1,1])g.box(side*8.5,H/2-1,0,8,H+2,5,11)
@@ -405,12 +407,12 @@ function wall(){
    m.v[i]=townX+(m.v[i]-townX)*9/8.2
    m.v[i+1]*=15/12.4
   }
-  const c=frame(water),segSpan=18,arx=6.75,ary=5.4,spring=2.4,halfPier=1.5,outer=halfPier+arx*2
+  const c=frame(water),segSpan=16.9,arx=6.75,ary=5.4,spring=2.4,halfPier=1.5,outer=halfPier+arx*2
   // Solid outer cheek walls and central pier extending down past the water bed (-1.5 m) to the walk.
   c.box(-(segSpan+outer)*.5,(H-1.5)/2,0,segSpan-outer,H+1.5,5.0,11)
   c.box((segSpan+outer)*.5,(H-1.5)/2,0,segSpan-outer,H+1.5,5.0,11)
   c.box(0,(H-1.5)/2,0,halfPier*2,H+1.5,5.0,11)
-  c.box(0,(H+10)/2,0,2.0,H-10,7.6,12)
+  c.box(0,(H+9)/2,0,2.0,H-9,7.6,12)
   // Pale dressed masonry flanking pilasters, central portal pier and low hood molding kissing the keystones.
   c.box(0,3.8,2.85,2.95,10.6,1.0,12)
   for(let side of [-1,1])c.box(side*(outer+.9),3.8,2.85,1.8,10.6,1.0,12)
@@ -498,17 +500,23 @@ function roof(m,x,y,z,w,d,h){
   m.tri(k,k+1,m.add(x+side*w,y+h,z,side,0,0,50))
  }
 }
-function car(m,x,y,z,truck,dir=1,yaw=0,tilt=0){
+function car(m,x,y,z,truck,dir=1,yaw=0,tilt=0,D=null){
  const startV=m.n
  const box=(a,b,c,w,h,d,id)=>m.sweep([x+(a-w/2)*dir,y+b,z+c],[x+(a+w/2)*dir,y+b,z+c],d,h,id)
- const rotCar=()=>{
-  if(!yaw)return
-  const cy=cos(yaw),sy=sin(yaw)
+ const rotCar=(pitch=0,roll=0,yBase=y)=>{
+  if(!yaw&&!pitch&&!roll&&yBase===y)return
+  const cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch),cr=cos(roll),sr=sin(roll)
   for(let v=startV;v<m.n;v++){
-   let o=v*4,dx=m.v[o]-x,dz=m.v[o+2]-z
-   m.v[o]=x+dx*cy-dz*sy;m.v[o+2]=z+dx*sy+dz*cy
-   let jo=o*4+12,nx=m.b[jo],nz=m.b[jo+2]
-   m.b[jo]=Math.round(nx*cy-nz*sy);m.b[jo+2]=Math.round(nx*sy+nz*cy)
+   let o=v*4,dx=m.v[o]-x,dy=m.v[o+1]-y,dz=m.v[o+2]-z
+   let dx1=dx*cp-dy*sp,dy1=dx*sp+dy*cp
+   let dz1=dz*cr-dy1*sr,dy2=dz*sr+dy1*cr
+   m.v[o]=x+dx1*cy-dz1*sy;m.v[o+1]=yBase+dy2;m.v[o+2]=z+dx1*sy+dz1*cy
+   let jo=o*4+12,nx=m.b[jo],ny=m.b[jo+1],nz=m.b[jo+2]
+   let nx1=nx*cp-ny*sp,ny1=nx*sp+ny*cp
+   let nz1=nz*cr-ny1*sr,ny2=nz*sr+ny1*cr
+   m.b[jo]=Math.round(clamp(nx1*cy-nz1*sy,-127,127))
+   m.b[jo+1]=Math.round(clamp(ny2,-127,127))
+   m.b[jo+2]=Math.round(clamp(nx1*sy+nz1*cy,-127,127))
   }
  }
  if(truck){
@@ -564,11 +572,23 @@ function car(m,x,y,z,truck,dir=1,yaw=0,tilt=0){
   m.pin(pt(-2,1.43,0),pt(-2,1.69,0),1.35,17,16)
   m.pin(pt(-2,1.69,0),pt(-2,1.86,0),1.22,18,16)
   box(-2.42,1.98,0,2.93,.25,2.1,20)
+  const cyW=cos(yaw),syW=sin(yaw)
+  const padDrop=(ax,sz)=>{
+   if(!D)return 0
+   let lo=y
+   for(let dx of [-.38,.38])for(let dz of [-.33,.33]){
+    let lx=(ax+dx)*dir,lz=sz+dz
+    let wx=x+lx*cyW-lz*syW,wz=z+lx*syW+lz*cyW
+    if(max(abs(wx),abs(wz))<77)lo=min(lo,ground(D,wx,wz))
+   }
+   return min(0,lo-y-.02)
+  }
   for(let s of [-1,1]){
    for(let ax of [-4.34,.84]){
+    let drop=padDrop(ax,s*2.32)
     m.sweep(pt(ax,1.31,s*1.12),pt(ax,.56,s*2.32),.24,.24,22)
-    m.pin(pt(ax,.11,s*2.32),pt(ax,1.02,s*2.32),.115,18)
-    box(ax,.08,s*2.32,.77,.16,.66,20)
+    m.pin(pt(ax,.11+drop,s*2.32),pt(ax,1.02,s*2.32),.115,18)
+    box(ax,.08+drop,s*2.32,.77,.16,.66,20)
    }
    box(-3,2.22,s*.96,1.19,.55,.27,22)
    m.pin(pt(-3,2.38,0),pt(-3,2.38,s*1.52),.25,18,12)
@@ -625,7 +645,15 @@ function car(m,x,y,z,truck,dir=1,yaw=0,tilt=0){
    box(i*l*.5,.86,j*d*.32,.1,.17,.22,19)
   }
  }
- rotCar()
+ if(D){
+  const cy=cos(yaw),sy=sin(yaw),wl=l*.34,wd=d*.5
+  const wg=(lx,lz)=>{
+   let wx=x+lx*cy-lz*sy,wz=z+lx*sy+lz*cy
+   return max(abs(wx),abs(wz))<77?ground(D,wx,wz):y
+  }
+  const gfl=wg(wl,-wd),gfr=wg(wl,wd),grl=wg(-wl,-wd),grr=wg(-wl,wd)
+  rotCar(Math.atan(((gfl+gfr)-(grl+grr))/(4*wl)),Math.atan(((gfr+grr)-(gfl+grl))/(4*wd)),(gfl+gfr+grl+grr)*.25-.02)
+ }else rotCar()
 }
 function memorial(m,D){
  const at=(a,h,r=14)=>[r*sin(a),22+h,r*cos(a)]
@@ -648,7 +676,7 @@ function memorial(m,D){
  // Two cars inside the fence and one on the north shoulder.
  for(let [x,z,yw] of [[-3.65,-8.6,-1.53],[3.65,-9,1.5],[-3.95,-17.4,-1.6]]){
   let gy=max(abs(x),abs(z))<77?ground(D,x,z):22
-  car(m,x,gy-.02,z,false,1,yw)
+  car(m,x,gy-.02,z,false,1,yw,0,D)
  }
  // Cast-iron and timber memorial benches seated cleanly outside the fence.
  for(let [ang,rad] of [[1.02,16.1],[-.58,16.1]]){
@@ -966,7 +994,7 @@ function canal(m){
 }
 function keep(m,ch){
  const x=66,z=townZ+160
- const tower=(dx,dz,w,d,h)=>{
+ const tower=(dx,dz,w,d,h,pitched=false)=>{
   const p=x+dx,q=z+dz
   if(ch>=3){
    const top=h*(ch===3?.83:.36)
@@ -976,9 +1004,9 @@ function keep(m,ch){
   }
   m.sweep([p,0,q],[p,h,q],d,w,15)
   for(const y of [3,h-4,h])m.sweep([p,y-1,q],[p,y+.5,q],d+1.6,w+1.6,12)
-  roof(m,p,h+.5,q,w*.55,d*.55,6)
+  if(pitched)roof(m,p,h+.5,q,w*.55,d*.55,6)
  }
- tower(0,0,32,26,31)
+ tower(0,0,32,26,31,true)
  for(let i of [-13,13])for(let j of [-10,10])tower(i,j,7,7,39)
  tower(0,0,14,14,60)
  if(ch>=3)return
@@ -987,7 +1015,7 @@ function keep(m,ch){
   m.tube([u,39,v],[u,53,v],5.6,14,8,.1)
  }
  for(let h of [16,27,49])m.sweep([x,h,z],[x,h+.85,z],h>31?15:27,h>31?15:33,12)
- m.tube([x,61,z],[x,78,z],11,14,8,.2)
+ m.tube([x,60.4,z],[x,78,z],11,14,8,.2)
 }
 function trost(ch,roofs){
  if(ch)rseed(306)
@@ -1046,7 +1074,7 @@ function city(D,ch){
  rseed(306)
  if(ch===2)memorial(m,D)
  if(ch===3){
-  car(m,-8.8,22,-5.6,true,1,.22,-.35);car(m,8.2,22,-8.8,true,-1,-.34,.42)
+  car(m,-8.8,22,-5.6,true,1,.22,-.35,D);car(m,8.2,22,-8.8,true,-1,-.34,.42,D)
   // Grounded military searchlight towers elevated above the fireline so housings silhouette against the sky.
   for(let [ex,ez,dx,lensY] of [[-16.8,-11.5,.14,26.2],[17.2,-9.8,-.18,25.9]]){
    let gy=max(abs(ex),abs(ez))<77?ground(D,ex,ez):21.4
@@ -1056,7 +1084,8 @@ function city(D,ch){
    for(let j=0;j<3;j++){
     let a=j*tau/3+.4,na=((j+1)%3)*tau/3+.4
     let bx=ex+sin(a)*1.45,bz=ez+cos(a)*1.45
-    m.tube([ex+sin(a)*.25,gy+2.15,ez+cos(a)*.25],[bx,gy-.28,bz],.09,17,6)
+    let bgy=max(abs(bx),abs(bz))<77?ground(D,bx,bz):gy
+    m.tube([ex+sin(a)*.25,gy+2.15,ez+cos(a)*.25],[bx,bgy-.28,bz],.09,17,6)
     m.tube([ex+sin(a)*.85,gy+.95,ez+cos(a)*.85],[ex+sin(na)*.85,gy+.95,ez+cos(na)*.85],.055,17,5)
    }
    // U-yoke cradle supporting the pivoting cylindrical drum housing.
@@ -1084,6 +1113,8 @@ function city(D,ch){
    if(x>5&&abs(z-3)<15&&w>1.1)continue
    if(ch===4&&(r<20||z<0&&abs(x-avenueX(z))<3.6+w*1.6||abs(.896*x-.444*z)<6&&z>0))continue
    if(ch===3&&z< -5&&abs(x)<4)w*=.22
+   if(ch===3&&z>13&&z<24&&abs(x-1.5)<5.5){w=min(w,.54);rise*=.35}
+   if(ch===3&&z>16&&z<22&&x>4&&x<7.5){w=min(w,.65);rise*=.4}
    m.sweep([x,y-.42*w,z],[x+cos(a*7)*w,y+rise*w,z+sin(a*7)*w],w,w*.38,24)
    if(ch===4&&w>1.9){
     m.sweep([x-w*.45,y-.28*w,z],[x+cos(a*7)*w,y+rise*w+.4,z+sin(a*7)*w],w*.43,w*.32,16)
