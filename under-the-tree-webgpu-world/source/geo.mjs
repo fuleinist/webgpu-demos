@@ -9,6 +9,16 @@ import {checkTerrainParity,extractFunction} from './terrain.mjs'
 // Run in the generator's lexical scope. Count foundations, not roof details or debris.
 function measure(D,names){
  const rows=[],sweep=Mesh.prototype.sweep
+ const span=2*halfArc*180/PI,width=2*sqrt(arcR**2-offsetZ**2),tip=arcZ+arcR
+ const gap=(x,z)=>min(z-townZ,arcR-hypot(x-townX,z-arcZ))
+ const sites=[[66,-376],...bridges.map(s=>[canalX,townZ+s])]
+ const margins=sites.map(([x,z])=>gap(x,z))
+ console.log('Trost R, offset, degrees, mouth, belly, tip, keep and bridge margins',arcR,offsetZ,span,width,2*arcR,tip,...margins,'arc only',...sites.map(([x,z])=>arcR-hypot(x-townX,z-arcZ)))
+ assert(offsetZ>0&&span>=210&&width<=1.8*arcR&&tip<=-176)
+ assert(margins.every(d=>d>0))
+ // Check the ramps as well as the water crossing.
+ for(const s of bridges)for(const side of [-1,1])for(const dz of [-4,4])
+  assert(gap(canalX+side*31,townZ+s+dz)>0)
  const counts=[0,0,0,0]
  Mesh.prototype.sweep=function(p,q,w,h,id){
   if(id===11&&w===5){
@@ -66,6 +76,7 @@ function measure(D,names){
     for(let i=0;i<pads.length;i++){
      const [x,z,start]=pads[i]
      lots.push([x,z])
+     if(z>townZ)assert(gap(x,z)>=10,'Outside district '+x+','+z)
      if(!chapter)continue
      // Check the full roof, including any turret, where the later tours cross lots.
      const stop=i+1<pads.length?pads[i+1][2]:m.n
@@ -92,12 +103,17 @@ function measure(D,names){
      box[0]=min(box[0],x);box[1]=max(box[1],x)
      box[2]=min(box[2],z);box[3]=max(box[3],z)
      corner=min(corner,abs(x-canalX)-canalW/2)
+     if(chapter>=2&&z>=-232)assert(abs(x-avenueX(z))>=3.5,names[chapter]+' lot on drive')
     }
    }
   }
   const centroid=[0,1].map(j=>lots.reduce((s,p)=>s+p[j],0)/lots.length)
+  const footprint=[0,1].flatMap(j=>{
+   const axis=lots.map(p=>p[j])
+   return [min(...axis),max(...axis)]
+  })
   const area=(box[1]-box[0])*(box[3]-box[2])
-  rows.push({name:names[chapter],hill,tree:chapter===4?giant:base,lots,centroid,box,area,clearance,props,corner,walls})
+  rows.push({name:names[chapter],hill,tree:chapter===4?giant:base,lots,centroid,footprint,box,area,clearance,props,corner,walls})
   cities[chapter]=null
  }
  return rows
@@ -111,28 +127,29 @@ export function checkGeography(root=process.cwd()){
   'const upload=m=>m,buffer=a=>a,B={VERTEX:1},mesh=(pass,m)=>pass.push(m)',
   'const terrain={},valley={},cities=[],works=tree(),giantTree=redwood(D)',
   'let chapter,rampart',measure.toString(),'measure(D,names)'
- ].join('\n'),{D,names:chapters.map(r=>r.chapter),assert,LV:0,THIN:1})
+ ].join('\n'),{D,console,names:chapters.map(r=>r.chapter),assert,LV:0,THIN:1})
  const ref=rows[0],fmt=a=>a.map(v=>Number(v.toFixed(2))).join(',')
- console.log('Chapter | Hill X,Z,Y | Tree X,Z (extra3 giant) | Lots | Centroid X,Z | minX,maxX,minZ,maxZ | Box m² | Gap m | Props radius | Rose,district,gates,band | Offset X,Z | Signature')
+ console.log('Chapter | Hill X,Z,Y | Tree X,Z (extra3 giant) | Lots | Centroid X,Z | Foundation bounds | Mesh minX,maxX,minZ,maxZ | Box m² | Gap m | Props radius | Rose,district,gates,band | Offset X,Z | Signature')
  for(const r of rows){
   r.offset=r.centroid.map((v,j)=>v-ref.centroid[j])
   const sig=createHash('sha256').update(JSON.stringify([r.walls,r.offset])).digest('hex').slice(0,12)
-  console.log([r.name,fmt(r.hill),fmt(r.tree),r.lots.length,fmt(r.centroid),fmt(r.box),Math.round(r.area),
+  console.log([r.name,fmt(r.hill),fmt(r.tree),r.lots.length,fmt(r.centroid),fmt(r.footprint),fmt(r.box),Math.round(r.area),
    r.clearance.toFixed(2),r===ref?"n/a":r.props.toFixed(2),r.walls.join(','),fmt(r.offset),sig].join(' | '))
  }
  for(const r of rows){
   assert.deepEqual([...r.hill],[0,0,22],r.name+' summit')
   assert(Math.hypot(...r.tree)<.001,r.name+' tree base')
-  assert(r.lots.length>=2000&&Math.hypot(...r.offset)<=20,r.name+' city centre')
+  assert.deepEqual([...r.footprint],[...ref.footprint],r.name+' footprint')
+  assert.deepEqual([...r.offset],[0,0],r.name+' city centre')
   for(let j=0;j<4;j++){
    const k=j&~1
    assert(Math.abs(r.box[j]-ref.box[j])<=.05*(ref.box[k+1]-ref.box[k]),r.name+' extent '+j)
   }
   assert(r.clearance>=170&&r.props<r.clearance,r.name+' hill clearance')
   assert(r.corner>=0,r.name+' canal corridor')
-  assert.equal(r.lots.filter(([,z])=>z>-536).length,1555,r.name+' district lots')
-  assert.equal(r.lots.length,9565,r.name+' total lots')
-  assert(r.walls.every(n=>r===ref?n>0:n===0),r.name+' walls')
+  assert.equal(r.lots.filter(([,z])=>z>-536).length,925,r.name+' district lots')
+  assert.equal(r.lots.length,8935,r.name+' total lots')
+  assert.deepEqual([...r.walls],r===ref?[295,57,2,1]:[0,0,0,0],r.name+' walls')
   assert(r.lots.length===ref.lots.length&&r.lots.every(([x,z],i)=>x===ref.lots[i][0]&&z===ref.lots[i][1]),r.name+' street plan')
  }
  return rows

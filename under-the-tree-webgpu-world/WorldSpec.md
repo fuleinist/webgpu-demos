@@ -1,7 +1,7 @@
 # Under the Tree
 
 Five chapters share one hill, one summit tree and the valley. One metre equals one world unit. Y points up.
-Each chapter has six unique views and its own 60-second tour. Omit people. Limit scene text to the aircraft markings.
+Each chapter has six unique views and its own 60-second tour. Omit people. Omit aircraft markings.
 
 ## Reference and frame
 
@@ -27,7 +27,7 @@ In `ch1`, increase it gradually to 49.88° between heights of 240 m and 840 m.
 ### Rendered palette baseline
 
 The source table describes the reference art. The approved renders give the following mean RGB values for the same four bands.
-The table records historical colour targets. Compare the v12 Scene 1 cover with its v11 JPEG in `../.tmp/snapshot_v12/screenshots/`.
+The table records historical colour targets. Compare the v13 Scene 1 cover with its v12 JPEG in `../.tmp/snapshot_v13/screenshots/`.
 The mean of each RGB channel must stay within one unit across the whole image.
 
 | Chapter | Top | Upper middle | Lower middle | Bottom |
@@ -53,14 +53,14 @@ The mean of each RGB channel must stay within one unit across the whole image.
 
 ### Local layout in metres
 
-The hill summit stays at (0, 22, 0). The centre of Trost lies at (34, −536) in XZ.
+The hill summit stays at (0, 22, 0). The centre of the Trost arc lies at (34, −416) in XZ.
 The road and canal run toward positive Z from Wall Rose.
 
 | Wall | Canon radius | Local position | Height | Openings | Gap toward the exterior |
 |---|---|---|---|---|---|
 | Sina | 250 km | Outside the scene | — | None in view | 130 km to Rose |
 | Rose | 380 km | Z = −536, X from −2616 to 2684 | 50 m | One road gate and twin arches | 100 km to Maria |
-| Trost | Local | Semicircle of radius 360 m | 43 m | One road gate and twin arches | 360 m from Rose at the tip |
+| Trost | Local | 240° horseshoe of radius 240 m | 43 m | One road gate and twin arches | 360 m from Rose at the tip |
 | Maria | 480 km | Z = 7464 | 50 m | None in view | 8 km from Rose represents 100 km |
 
 Rose follows a straight line through the gate. The 5.3 km section ends in haze.
@@ -72,11 +72,14 @@ The ridges have no props. Only `ch1` lowers the pass and clears trees along the 
 
 ### District and gate approach
 
-The wall follows a semicircle with both ends on Rose. Buttresses support a 6.4 m walk with battlements.
+The arc centre lies 120 m toward the hill from Rose.
+The mouth spans 415.69 m between X = −173.85 and 241.85 m. The widest section spans 480 m.
+Rose has 295 panels. Trost has 55 curved panels and two straight flanks at the gate.
+The nearest wall vertex lies 171.85 m from the origin. Buttresses support a 6.4 m walk with battlements.
 The road gates at (34, −536) and (34, −176) each have a 9 × 15 m opening.
 Both gates use the same oak leaves, iron straps, portcullis, lintel, keystone, roofed wings and guardhouse.
-The tree stands 177.08 m from the district centre line and 536 m from Rose.
-The 70 m hill radius leaves 102.38 m of open ground after the 4.7 m projection of the wall cap.
+The tree stands 177.39 m from the district centre line and 536 m from Rose.
+The 70 m hill radius leaves 102.69 m of open ground after the 4.7 m projection of the wall cap.
 The windmills stand at (−6, −144) and (74, −144).
 Six houses on each side flank the road, 9.5 to 23.5 m beyond the gate.
 The two cars stand at (28, −160) and (40, −154).
@@ -88,8 +91,10 @@ Water spans 30 m at Y = −0.50 m. The stone banks measure 3.5 m across at Y = �
 Four bridges span the water at Z = −482, −410, −340 and −270. Each has three arches and an 8 m deck.
 The nearest eaves clear the water by 7.09 m.
 
-Trost contains 1,555 houses on a 9 × 10 m grid. Two diagonal avenues cross near the plaza.
-A ring road with a radius of 119 m encircles the centre.
+Trost contains 925 houses on a 9 × 10 m grid. Two diagonal avenues cross near the plaza.
+The ring road has a radius of 104 m around (34, −416).
+The two diagonals follow X = 34 ± 1.1 × (Z + 376).
+The district arches cross the canal at Z = −214.26 m.
 The keep stands at (66, −376) on a 32 × 26 m main block. Four corner towers surround a 78 m central spire.
 Behind Rose, 8,010 houses occupy a strip about 3 km wide and 760 m deep.
 The streets rise to 72 m and fade into haze.
@@ -98,7 +103,8 @@ The shadow passes include every block.
 
 ### Shared city plan
 
-All five chapters use the same lot coordinates, street elevations and gaps between blocks.
+All five chapters use the same 8,935 foundations, street elevations and gaps between blocks.
+Foundation centres span X from −1458.5 to 1526.5 m and Z from −1287 to −196 m.
 The district occupies the positive Z side of the line at Z = −536 m.
 The inner grid extends to Z = −1296 m. The grid leaves a street every 12 columns and every nine rows.
 Only `ch1` draws fortifications, gates, a guardhouse, the wall walk and the distant band.
@@ -111,11 +117,11 @@ The check excludes the exterior hamlet, canal, walls and hill props from the cit
 
 | Chapter | Hill XZ at Y = 22 m | Tree XZ | Lots | Mean XZ | X limits | Z limits | Box m² | Gap m | Walls |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ch1 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.13 | Yes |
-| ch139 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.13 | No |
-| extra1 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.71, 1533.67 | -1294.24, -189.47 | 3313626 | 177.13 | No |
-| extra2 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1466.68, 1535.01 | -1294.04, -191.33 | 3309977 | 177.13 | No |
-| extra3 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1470.99, 1538.9 | -1299.26, -189.91 | 3339034 | 177.13 | No |
+| ch1 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.46 | Yes |
+| ch139 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.46 | No |
+| extra1 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.71, 1533.67 | -1294.24, -189.47 | 3313626 | 177.46 | No |
+| extra2 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1466.68, 1535.01 | -1294.04, -191.33 | 3309977 | 177.46 | No |
+| extra3 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1470.99, 1538.9 | -1299.26, -190.07 | 3338570 | 177.46 | No |
 
 The keep stands at the same plaza in the three intact cities. Its ruins occupy that site in the last two chapters.
 In `ch139`, haze softens the tiled roofs, chimneys and spires.
@@ -129,12 +135,31 @@ Reject flowers beyond 45 m. Keep about one flower in eight for the late sun.
 ### Memorial and siege hill
 
 Draw grass tufts in both chapters. Remove paving, kerbs and street lamps.
-One gravel drive starts at (0, ?6) and crosses the north slope to (0, ?70).
-It widens from 5 to 7 m. The centre then curves through the gap in the groves to (0, ?232).
+One gravel drive starts at (0, −6) and crosses the north slope to (0, −70).
+It widens from 5 to 7 m. The centre then curves through the gap in the groves to (0, −232).
 The route covers 247.62 m in plan. Sample the existing terrain directly for the road surface.
 Blend the edges into grass and space the wheel ruts 1.70 m apart.
 In `extra1`, open the fence on the north side. Park the cars along the shoulders.
 In `extra2`, add cracks and loose rubble. Retain both military searchlights.
+
+### Ruin ground and drive
+
+In `extra3`, the plain, hill, streets and ruin tops share one stone material.
+World XZ coordinates control the grey and dirt tones, moss, cracks and spall.
+The shader uses the same 0.46 light factor on both sides of the city edge.
+The hollow retains its local shadow.
+
+All three extras use the same centreline and full width in metres.
+
+```text
+X(Z) = 0.21 Z smoothstep(68,110,−Z) (1 − smoothstep(176,232,−Z))
+W(Z) = 5 + 2 smoothstep(6,70,−Z)
+```
+
+The drive starts on the street at Z = −232 m. It crosses the floor edge at (−35.63, −186.32).
+It ends at Z = −6 m near the tree. Its length in plan is 247.62 m.
+In `extra3`, stagger the cracked slabs. Add moss in the joints and stone chips along the worn edges.
+Keep tufts, tree trunks and large debris clear of the drive.
 
 ### War at night
 
@@ -142,8 +167,9 @@ Only `extra2` draws the bomber mesh. Six straight lanes carry eight X-47B aircra
 The two formations cross 1,800 m in 60 s at 30 m/s. The XZ directions use unit vectors from (±1, −0.27), (±1, −0.06) and (±1, 0.15).
 Each airframe has 156 triangles, a span of 18.9 m and a length of 11.6 m.
 Give the centre section a depth of 1.4 m. Add a raised inlet and a recessed exhaust.
-Use a grey faceted shell with a darker underside, pointed tips and a shallow W at the rear.
-Apply the WGSL markings `N3` to both tips and `NANY` and `505` to the centre panel.
+Use black on all aircraft parts. Keep the pointed tips and the shallow W at the rear.
+The shader varies the linear RGB base (0.018, 0.018, 0.020) with the surface normal.
+Reserve IDs 15 and 16 for the bomb casing and tail. Omit all wing decals.
 Night Siege and Air Raid show only the flight formations and their falling bombs. Omit the former inset and its marker.
 Each bomb has 180 triangles. A 2.4 m shell has a 0.32 m body diameter, an ogive nose and a tapered tail.
 Add four tail fins, two mid-body strakes and a faint glow on the tail.
@@ -290,10 +316,10 @@ Clear the marker on normal exit or after 15 seconds of rendering.
 Keep camera state in a Float64Array and send 64 floats to the GPU.
 Reuse the pass descriptors, cell order and submission list across frames.
 
-## SHA-256 for v12
+## SHA-256 for v13
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `ffcdc4f63f2f3682212ada90e239651e423e69d7a91a17038635fa153b99708d` |
-| `dev.html` | `62eb893b783937a9df6bc594e16fafc3a10661626e1c6d691d4a0cae5cace65d` |
-| `readable.html` | `102fb8bf26c55f84b154b8c4d3309e1bbbbda85f6d8d181ea1a459416d8f77d6` |
+| `index.html` | `e44d201c8e0bc61230b4a6dee1397be6a06f817fe27da1fdbe9c5e319be8da8f` |
+| `dev.html` | `f18ccd6c11d2a75408eee56d412fcf701046afd075cac6660f2df8fc0ca89908` |
+| `readable.html` | `aeb91c6f47dc4a63274da7bfea49ebf98c8310dc8942bc0155d62f2eb30e803e` |

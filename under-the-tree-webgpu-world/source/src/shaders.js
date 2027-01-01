@@ -178,7 +178,7 @@ fn avenue(z:f32)->f32{
 }
 fn drive(p:vec2f)->f32{
  let width=2.5+smoothstep(6.,70.,-p.y);
- return min(min(-p.y-6.,232.+p.y),width-abs(p.x));
+ return min(min(-p.y-6.,232.+p.y),width-abs(p.x-avenue(p.y)));
 }
 // Signed centreline distance, lateral offset and half width in metres.
 fn canalAt(p:vec2f)->vec3f{return vec3f(p.y+536.,p.x+96.,15.);}
@@ -225,12 +225,12 @@ fn world(i:VIn)->Out{
  }
  if(id==3u){
   if(U.wx.y==4.&&length(i.obj.xz)<19.5){p=vec3f(0.,20.,0.);}
-  if((U.wx.y==2.||U.wx.y==3.)&&drive(i.obj.xz)>.05){p=i.obj.xyz-vec3f(0,1,0);}
+  if((U.wx.y==2.||U.wx.y==3.||U.wx.y==4.)&&drive(i.obj.xz)>.05){p=i.obj.xyz-vec3f(0,1,0);}
  }
  if(U.wx.y==0.&&id==2u){
   let c=canalAt(p.xz);
   // Flatten the district and the lots beyond its door. Open the southern pass to Maria.
-  let district=1.-smoothstep(364.,402.,length(p.xz-vec2f(34.,-536.)));
+  let district=1.-smoothstep(4.,42.,max(-536.-p.z,length(p.xz-vec2f(34.,-416.))-240.));
   let farm=(1.-smoothstep(57.,79.,abs(p.x-34.)))*(1.-smoothstep(-135.,-88.,p.z));
   let flat=max(max(farm,district),1.-smoothstep(19.,40.,abs(c.y)));
   if(p.y> -0.5){
@@ -287,10 +287,36 @@ fn surface(i:Out)->vec4f{
   let cnD=canalAt(p.xz);
   if((i.id==2u||id==24u)&&bed(cnD)){discard;}
  }
- if(id<=3u){
+ var value=1.;
+ let ruinFloor=ch==4.&&(id<=3u||((id==24u||id==16u)&&n.y>.65));
+ if(ruinFloor||(ch==4.&&(id==24u||id==7u))){
+  let planeUV=select(uv,p.xz,ruinFloor);
+  // Vary the stone coordinates over long distances to hide repetition in aerial views.
+  let warp=map(planeUV*.0037);
+  let stone=map(planeUV*.13+.81*warp.rg);
+  let spall=map(planeUV*.42+.11*stone.rg);
+  let crack=1.-smoothstep(0.,.065,spall.a);
+  col=mix(vec3f(.44,.43,.40),vec3f(.31,.30,.27),stone.r)*(.60+.46*spall.g+.24*gDetail)*(1.-.38*crack);
+  let moss=smoothstep(.54,.86,stone.g+.26*(a.r-.5)+.14*spall.b+.23*(warp.r-.5));
+  var cover=moss;
+  if(!ruinFloor){
+   let hatchFade=(1.-smoothstep(25.,95.,d))*(1.-smoothstep(.60,.88,n.y));
+   let hatchR=mix(.58,1.,smoothstep(.34,.68,sin((uv.x+uv.y)*17.+b.r*4.)*.5+.5));
+   col*=mix(1.,hatchR,hatchFade*.56);
+   let topFace=smoothstep(.12,.68,n.y);
+   cover=max(moss*topFace,smoothstep(.64,.88,b.g+.30*(a.r-.5))*(1.-topFace)*.52);
+   if(id==24u&&r<75.){
+    let damp=1.-smoothstep(21.85,23.2,p.y);
+    col*=1.-.26*damp;ao*=1.-.32*damp;
+   }
+  }
+  col=mix(col,vec3f(.092,.162,.062)*(.74+.48*g.b),cover);
+  if(id==7u){ao*=.52+.48*smoothstep(0.,.55,i.tint);}
+  if(id==3u){ao*=.32+.95*i.tint;direct=.3+.59*facing;}
+ }else if(id<=3u){
   let mottle=map(p.xz*.008);
   let aFar=mix(a.r,.5,smoothstep(180.,520.,d));
-  let value=.42+.65*aFar+.24*gDetail+.35*(mottle.r-.5);
+  value=.42+.65*aFar+.24*gDetail+.35*(mottle.r-.5);
   col=mix(col*.46,col*vec3f(1.38,1.15,.74),smoothstep(.31,.69,aFar+.32*(mottle.g-.5)))*value;
   if(id==2u){
     col*=.76+.38*map(p.xz*.003).r;
@@ -330,18 +356,6 @@ fn surface(i:Out)->vec4f{
    let t=max(0.,p.z+110.);
    let road=abs(p.x-34.+.004*t*t)/length(vec2f(1.,.008*t));
    col=mix(col,vec3f(.52,.45,.31)*value,(1.-smoothstep(2.3,4.1,road+a.g))*smoothstep(-230.,-200.,p.z)*(1.-smoothstep(-72.,-22.,p.z)));
-  }
-  if((ch==2.||ch==3.)&&id!=3u){
-   let road=vec2f(p.x-avenue(p.z),p.z);
-   let edge=drive(road);
-   if(edge> -1.){
-    let gravel=map(p.xz*.24);
-    let track=abs(abs(road.x+.085*(a.g-.5))-.85);
-    let rut=1.-smoothstep(.09,.29,track+.06*(g.b-.5));
-    let cracks=select(0.,1.-smoothstep(.012,.065,a.a),ch==3.);
-    let dirt=select(vec3f(.36,.27,.17),vec3f(.24,.21,.082),ch==2.)*value*(.71+.58*gravel.b)*(1.-.32*rut-.57*cracks);
-    col=mix(col,dirt,smoothstep(-.62,.53,edge+.47*(gravel.g-.5)+.31*(g.b-.5)));
-   }
   }
   if(ch==2.){
    col*=vec3f(1.40,1.20,2.38);
@@ -471,10 +485,6 @@ fn surface(i:Out)->vec4f{
    col*=.76+.28*gDetail+.10*b.r;
   }else if(n.y>.75&&ch==3.&&id==16u){
    col*=mix(.32,.48,b.r)*(.65+.35*gDetail);
-  }else if(n.y>.75&&ch==4.&&id==16u){
-   let rSpall=map(p.xz*.28+.11*b.rg);
-   let rMoss=smoothstep(.42,.74,b.g+.24*(a.r-.5)+.18*rSpall.b);
-   col=mix(vec3f(.31,.30,.27)*(.62+.38*rSpall.g+.18*gDetail),vec3f(.092,.162,.062)*(.74+.48*g.b),rMoss*.72);
   }else if(n.y<.75){
    if(id==16u){
     col*=.42+.52*b.r;
@@ -568,30 +578,45 @@ fn surface(i:Out)->vec4f{
   col=vec3f(.32,.31,.29)*(.18+.67*b.r+.36*g.b)*(.65+.35*smoothstep(.01,.1,b.a));
   if(id==7u){ao*=.52+.48*smoothstep(0.,.55,i.tint);}
   if(id==24u&&(ch==0.||p.z<=-176.)){
-   let q=p.xz-vec2f(34.,-536.);
-   let avenue=abs(abs(q.x)-1.22*abs(q.y-160.))*.634;
-   let ring=abs(length(q-vec2f(0.,144.))-119.);
-   let edge=select(abs(q.x),min(abs(q.x),min(avenue,ring)),q.y>0.);
-   let plaza=max(abs(q.x-32.)-29.,abs(q.y-160.)-25.);
+   let q=p.xz-vec2f(34.,-416.);
+   let avenue=abs(abs(q.x)-1.1*abs(q.y-40.))*.673;
+   let ring=abs(length(q)-104.);
+   let edge=select(abs(q.x),min(abs(q.x),min(avenue,ring)),q.y> -120.);
+   let plaza=max(abs(q.x-32.)-29.,abs(q.y-40.)-25.);
    let dirt=1.-smoothstep(3.,4.5,min(edge,plaza));
    col=mix(vec3f(.23,.17,.125),vec3f(.68,.5,.31),dirt)*(.8+.38*gDetail);
   }
   if(ch==3.&&id==24u){col=mix(col,vec3f(.12,.095,.085)*(.65+.45*b.r),.72);}
-  if(ch==4.){
-   let rUV=select(uv,p.xz,n.y>.65);
-   let spall=map(rUV*.42+.11*b.rg);
-   let crackR=1.-smoothstep(.0,.065,spall.a);
-   col=mix(vec3f(.44,.43,.40),vec3f(.31,.30,.27),b.r)*(.60+.46*spall.g+.24*gDetail)*(1.-.38*crackR);
-   let hatchFade=(1.-smoothstep(25.,95.,d))*(1.-smoothstep(.60,.88,n.y));
-   let hatchR=mix(.58,1.,smoothstep(.34,.68,sin((uv.x+uv.y)*17.+b.r*4.)*.5+.5));
-   col*=mix(1.,hatchR,hatchFade*.56);
-   let topFace=smoothstep(.12,.68,n.y);
-   let streetMoss=smoothstep(75.,140.,r)*topFace;
-   let mossAmt=max(streetMoss*.86,smoothstep(.46,.76,b.g+.26*(a.r-.5)+.14*spall.b)*topFace);
-   let edgeMoss=smoothstep(.64,.88,b.g+.30*(a.r-.5))*(1.-topFace)*.52;
-   col=mix(col,vec3f(.092,.162,.062)*(.74+.48*g.b),max(mossAmt,edgeMoss));
-   let baseDamp=1.-smoothstep(21.85,23.2,p.y);
-   if(id==24u&&r<75.){col*=1.-.26*baseDamp;ao*=.68+.32*(1.-baseDamp);}
+ }
+ if((ch==2.||ch==3.||ch==4.)&&(id<=2u||(id==24u&&abs(p.y)<.01&&n.y>.99))){
+  let road=vec2f(p.x-avenue(p.z),p.z);
+  let edge=drive(p.xz);
+  if(edge> -1.){
+   let gravel=map(p.xz*.24);
+   let mask=smoothstep(-.62,.53,edge+.47*(gravel.g-.5)+.31*(g.b-.5));
+   if(ch==4.){
+    // Stagger the paving. Break the shoulders into small chips.
+    let row=road.y*.94+.06*(gravel.r-.5);
+    let tiles=vec2f(road.x*.68+floor(row)*.5,row);
+    let joint=abs(fract(tiles)-.5);
+    let seam=smoothstep(.41,.49,min(.5,max(joint.x,joint.y)+.075*(g.g-.5)));
+    let chip=map(p.xz*1.7);
+    let rubble=(1.-smoothstep(.0,.85,abs(edge)))*smoothstep(.54,.72,chip.r);
+    let block=map(floor(tiles)*.037);
+    let split=map(p.xz*.045+.012*chip.rg);
+    let wear=1.-smoothstep(.012,.072,split.a);
+    let broken=smoothstep(.60,.88,block.b+.34*(chip.r-.5)+.15*(1.-smoothstep(0.,1.,edge)));
+    let slab=vec3f(.47,.44,.39)*(.56+.56*block.r+.24*g.b)*(1.-.76*wear);
+    let grout=mix(vec3f(.085,.075,.058),vec3f(.08,.17,.055),smoothstep(.3,.68,gravel.g));
+    let paving=mix(slab,grout,seam);
+    col=mix(mix(col,paving,mask*(1.-broken)),slab*(.46+chip.g),rubble);
+   }else{
+    let track=abs(abs(road.x+.085*(a.g-.5))-.85);
+    let rut=1.-smoothstep(.09,.29,track+.06*(g.b-.5));
+    let cracks=select(0.,1.-smoothstep(.012,.065,a.a),ch==3.);
+    let dirt=select(vec3f(.36,.27,.17),vec3f(.336,.252,.19516),ch==2.)*value*(.71+.58*gravel.b)*(1.-.32*rut-.57*cracks);
+    col=mix(col,dirt,mask);
+   }
   }
  }
  let lit=vis(p+.05*n,facing);
@@ -621,10 +646,9 @@ fn surface(i:Out)->vec4f{
  }
  if(ch==4.){
   if(id==23u){c*=.24;}
-  if(id<=3u||id==7u){c*=mix(.32,1.,smoothstep(180.,370.,r));}
   if(id==8u||id==9u){c*=.46;}
   if(id==10u){c*=.48;}
-  if(id==24u||id==16u){c*=.46;}
+  if(id<=3u||id==7u||id==24u||id==16u){c*=.46;}
   let recess=dot(p.xz,vec2f(.444,.896))-14.8;
   if(id==25u){
    let edge=smoothstep(-1.3,3.1,recess);
@@ -667,13 +691,12 @@ fn surface(i:Out)->vec4f{
 @fragment fn foliageFS(i:Out)->@location(0) vec4f{return surface(i);}
 `
 const airborne=common+/*wgsl*/`
-struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) uv:vec2f,@location(2) decal:vec3f};
+struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) uv:vec2f};
 @vertex fn vs(@location(0) p:vec3f,@location(1) n:vec4f,@location(2) lane:vec4f,@builtin(instance_index) j:u32)->Air{
  let t=U.cam.w;
  var pos:vec3f;
  var uv=vec2f(0.);
  var color=vec4f(.001,.001,.002,1.);
- var decal=vec3f(0.);
  if(U.wx.y==4.){
   let a=(t+lane.w)*.104719755;
   let radial=vec3f(sin(a),0.,cos(a));
@@ -682,14 +705,13 @@ struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) u
   pos.y=lane.y+p.y+.42*sin(3.*a+lane.z)+abs(p.z)*(.14+.52*beat);
  }else{
   let part=u32(round(n.w*127.));
-  let plane=part<2u||part==14u;
+  let plane=part<4u||part==14u;
   if(plane){
-   let diffuse=select(.16+.07*n.z,.32+.21*n.y+.36*n.z+.28*n.x,part==0u);
-   color=vec4f(vec3f(.88,.95,1.)*select(diffuse,.009,part==14u),1.);
-   if(part==0u){decal=vec3f(p.z,p.x,1.);}
-  }else if(part==2u){
+   let shade=.76+.18*n.y+.09*n.z+.06*n.x;
+   color=vec4f(vec3f(.018,.018,.020)*shade,1.);
+  }else if(part==15u){
    color=vec4f(vec3f(.073,.082,.089)*(.76+.62*n.y+.24*n.z),1.);
-  }else if(part==3u){color=vec4f(.91,.23,.046,1.);}
+  }else if(part==16u){color=vec4f(.91,.23,.046,1.);}
   let row=f32((j%6u)/2u);
   let along=normalize(vec3f(sign(lane.x),0.,-.27+.21*row));
   let across=vec3f(-along.z,0.,along.x);
@@ -704,15 +726,15 @@ struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) u
   if(plane){
    let bank=-sign(lane.x)*.44;
    pos=center+along*p.x+up*(p.y*cos(bank)+p.z*sin(bank))+across*(p.z*cos(bank)-p.y*sin(bank));
-  }else if(part<4u){
-   if(age<0.||age>fall){return Air(vec4f(0.,0.,-1.,1.),color,uv,decal);}
+  }else if(part>=15u){
+   if(age<0.||age>fall){return Air(vec4f(0.,0.,-1.,1.),color,uv);}
    let axis=normalize(along*speed-up*(9.81*age));
    pos=center-up*(1.+4.905*age*age)+axis*p.x+cross(across,axis)*p.y+across*p.z;
 
   }else{
    let dt=age-fall;
    let life=select(select(1.1,.42,part==4u),3.6,part==5u);
-   if(dt<0.||dt>life){return Air(vec4f(0.,0.,-1.,1.),color,uv,decal);}
+   if(dt<0.||dt>life){return Air(vec4f(0.,0.,-1.,1.),color,uv);}
    let f=dt/life;
    uv=p.xy;
    pos=hit;
@@ -731,25 +753,9 @@ struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) u
   }
  }
  let q=pos-U.cam.xyz;
- return Air(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),color,uv,decal);
-}
-// Six rows of five bits per stencil. Read left to right from above.
-fn stencil(p:vec2f,bits:vec4u)->bool{
- let q=vec2i(floor(p/vec2f(.166,.20)));
- if(any(q<vec2i(0))||q.x>=24||q.y>=6||q.x%6==5){return false;}
- return (bits[q.x/6] & (1u<<u32(5*q.y+4-q.x%6)))!=0u;
+ return Air(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),color,uv);
 }
 @fragment fn fs(i:Air)->@location(0) vec4f{
- let q=i.decal.xy;
- if(i.decal.z>.5){
-  let pt=vec2f(q.x,-q.y);
-  let n=588896049u;
-  let five=487651871u;
-  if(stencil(pt+vec2f(1.91,-.86),vec4u(n,589284910u,n,138553905u))){return vec4f(1.9,2.,2.,1.);}
-  if(stencil(pt+vec2f(1.4,.76),vec4u(five,488295982u,five,0u))||
-     stencil(pt-vec2f(sign(q.x)*6.17-.91,1.57),vec4u(n,487626814u,0u,0u))){return vec4f(.003,.004,.006,1.);}
- }
-
  let fade=max(0.,1.-dot(i.uv,i.uv));
  return vec4f(i.color.rgb,i.color.a*fade*fade);
 }`

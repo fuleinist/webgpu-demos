@@ -13,7 +13,7 @@ The page generates the terrain, buildings, plants, skies and sound locally. It w
 Select a chapter in the start menu or press **Esc** during exploration. The scene changes immediately.
 Press **C** for the next chapter or **X** for the previous chapter.
 Each chapter has six unique views and its own 60-second tour.
-The hill and tree stay at XZ `(0, 0)`. All five chapters use the same 9,565 lots.
+The hill and tree stay at XZ `(0, 0)`. All five chapters use the same 8,935 lots.
 When the camera sits at the active view position, a chapter switch moves it to the matching view in the new chapter. Elsewhere, the camera stays in place.
 
 | Chapter | Scene | Hero view | Capture at view 1 |
@@ -21,12 +21,16 @@ When the camera sits at the active view position, a chapter switch moves it to t
 | [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, Trost, Wall Rose and a canal | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
 | [Toward the Tree on That Hill](index.html?chapter=ch139) | Late sun over the valley town | Late Sun | [Afternoon](screenshots/chapter-ch139.jpg) |
 | [Extra 1 · The city remembers](index.html?chapter=extra1) | Iron fence, vintage cars and a gravel drive through grass | Memorial | [Memorial](screenshots/chapter-extra1.jpg) |
-| [Extra 2 · War at night](index.html?chapter=extra2) | X-47B aircraft drop 3D bombs beyond two eight-wheel launchers | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
-| [Extra 3 · Ruins and the giant tree](index.html?chapter=extra3) | Birds circle a 168 m tree above the hollow and ruins | Giant Tree | [Ruins](screenshots/chapter-extra3.jpg) |
+| [Extra 2 · War at night](index.html?chapter=extra2) | Black X-47B aircraft drop 3D bombs beyond two eight-wheel launchers | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
+| [Extra 3 · Ruins and the giant tree](index.html?chapter=extra3) | A broken stone drive leads from the ruins to a 168 m tree | Giant Tree | [Ruins](screenshots/chapter-extra3.jpg) |
 
 In Extra 1 and Extra 2, one gravel drive crosses the grassy hill. Both scenes omit street lamps and paving.
 Select **Vintage Cars** or **Smoke Towers** to see the drive.
 **Night Siege** and **Air Raid** show the aircraft and falling bombs in the sky. The upper right corner has no inset.
+The black wings have no markings. The bomb tails retain their glow.
+Extra 3 uses one grey stone and moss palette across the city and plain.
+Cracked slabs follow the same 247.62 m drive as the gravel in Extras 1 and 2.
+The 5 to 7 m drive crosses the city edge at XZ `(−35.63, −186.32)`.
 In Extra 3, **Hollow Arch** frames the 6.27 m wide opening. **Trunk Ascent** looks up the trunk.
 **Crown Flight** shows the upper branches and birds.
 
@@ -38,9 +42,13 @@ Remove the parameter to restore it.
 ## One city across five chapters
 
 Press **5** in a later chapter to see the city from above.
-Trost forms a semicircle of radius 360 m around XZ `(34, -536)`.
+Trost forms a horseshoe around XZ `(34, −416)`, 120 m from Wall Rose.
+The 240° arc has a 240 m radius. Its mouth spans 415.69 m at Rose.
+The district reaches 480 m across. Its gate stands at XZ `(34, −176)`.
 Two diagonal avenues cross a ring road near the plaza. The keep or its ruins stand at `(66, -376)`.
-The inner grid extends 760 m beyond the straight edge of Trost.
+The inner grid contains 8,010 lots beyond the 925 lots in Trost.
+The same foundations span X from −1458.5 to 1526.5 m and Z from −1287 to −196 m.
+Roofs and debris account for the small differences in building limits below.
 
 Only Scene 1 has fortifications, gates, bridges and an open canal.
 The other chapters leave a dry corridor at X = −96 m. This preserves the streets on both banks.
@@ -48,11 +56,11 @@ The table measures building limits in metres. The gap starts at the tree and end
 
 | Chapter | Hill XZ at Y = 22 m | Tree XZ | Lots | Mean XZ | X limits | Z limits | Box m² | Gap m | Walls |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ch1 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.13 | Yes |
-| ch139 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.13 | No |
-| extra1 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.71, 1533.67 | -1294.24, -189.47 | 3313626 | 177.13 | No |
-| extra2 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1466.68, 1535.01 | -1294.04, -191.33 | 3309977 | 177.13 | No |
-| extra3 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1470.99, 1538.9 | -1299.26, -189.91 | 3339034 | 177.13 | No |
+| ch1 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.46 | Yes |
+| ch139 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.46 | No |
+| extra1 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.71, 1533.67 | -1294.24, -189.47 | 3313626 | 177.46 | No |
+| extra2 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1466.68, 1535.01 | -1294.04, -191.33 | 3309977 | 177.46 | No |
+| extra3 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1470.99, 1538.9 | -1299.26, -190.07 | 3338570 | 177.46 | No |
 
 ## Controls
 
@@ -76,7 +84,7 @@ A manual quality change reloads the page. A failed load can reduce quality on th
 ## Views for ch1
 
 **Wall Meadow** frames the tree and blue flowers above the road to Trost.
-The district wall stands 177.08 m from the tree. Wall Rose crosses the valley 536 m from the tree.
+The district wall centreline lies 177.39 m from the tree. Wall Rose crosses the valley 536 m from the tree.
 
 | Wall | Canon radius | What Scene 1 shows |
 |---|---|---|
@@ -88,8 +96,8 @@ Select **Outer Gate** to see the oak doors between the two windmills.
 Twelve houses and two parked cars flank the approach outside the wall.
 Both road gates have 9 × 15 m openings, iron grilles and guardhouses.
 
-Select **Trost Overlook** to see the semicircle from outside.
-A 43 m wall with a 360 m radius encloses 1,555 houses with terracotta roofs.
+Select **Trost Overlook** to see both ends of the horseshoe.
+A 43 m wall with a 240 m radius encloses 925 houses with terracotta roofs.
 Diagonal avenues and a ring road surround the plaza and its 78 m keep.
 Four stone bridges cross the 30 m canal. Each bridge has three arches.
 The water surface lies at Y = −0.50 m. The banks rise 0.10 m above the water.
@@ -119,10 +127,10 @@ Run `node source/geo.mjs` to check the tree, lots, walls and clearance.
 See the [world specification](WorldSpec.md) for the layout, camera coordinates and light values.
 The [verification report](VERIFY_REPORT.md) lists the commands, results and limits.
 
-### SHA-256 for v12
+### SHA-256 for v13
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `ffcdc4f63f2f3682212ada90e239651e423e69d7a91a17038635fa153b99708d` |
-| `dev.html` | `62eb893b783937a9df6bc594e16fafc3a10661626e1c6d691d4a0cae5cace65d` |
-| `readable.html` | `102fb8bf26c55f84b154b8c4d3309e1bbbbda85f6d8d181ea1a459416d8f77d6` |
+| `index.html` | `e44d201c8e0bc61230b4a6dee1397be6a06f817fe27da1fdbe9c5e319be8da8f` |
+| `dev.html` | `f18ccd6c11d2a75408eee56d412fcf701046afd075cac6660f2df8fc0ca89908` |
+| `readable.html` | `aeb91c6f47dc4a63274da7bfea49ebf98c8310dc8942bc0155d62f2eb30e803e` |

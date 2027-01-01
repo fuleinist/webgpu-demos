@@ -17,8 +17,8 @@ for(let f of ['index','dev','readable']){
 // Evaluate the same normalized tree and chapter scale used by the vertex shader.
 const {m,giant,heights,VIEWS,air,birds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
 const upload=m=>m,buffer=a=>a,B={VERTEX:1}
-const layout={townX,townZ,districtR,districtH,roseH,sinaR,roseR,mariaR,mariaZ,
- gates:[],panels:[0,0],district:0,inner:0,clearance:Infinity,props:Infinity,bridges:[],mills:0,houses:0,cars:0}
+const layout={townX,townZ,arcR,arcZ,districtH,roseH,sinaR,roseR,mariaR,mariaZ,
+ gates:[],portals:[],ends:[],panels:[0,0],district:0,inner:0,clearance:Infinity,props:Infinity,bridges:[],mills:0,houses:0,cars:0}
 const origSweep=Mesh.prototype.sweep
 // Probe the generated lintels, full panels, horizon band and bridge decks.
 Mesh.prototype.sweep=function(p,q,w,h,id){
@@ -27,8 +27,15 @@ Mesh.prototype.sweep=function(p,q,w,h,id){
   if(y-h/2===15)layout.gates.push([x,q[0],z,y+h/2])
   if(y-h/2===-2){
    if(z===townZ&&q[2]===townZ&&h===roseH+2)layout.panels[0]++
-   if(abs(hypot(x-townX,z-townZ)-districtR)<.001&&h===districtH+2)layout.panels[1]++
+   if(h===districtH+2&&abs(hypot(x-townX,z-arcZ)-arcR)<.001){
+    layout.panels[1]++
+    for(const a of [p,q])if(abs(a[2]-townZ)<1)layout.ends.push(a[0])
+   }
   }
+ }
+ if(id===11&&w===5&&abs(y-h/2+1.5)<.001&&abs(hypot(q[0]-x,q[2]-z)-3)<.001){
+  const mid=(x+q[0])/2
+  if(abs(mid-canalX)<.01)layout.portals.push((z+q[2])/2)
  }
  if(id===51&&w===8)layout.band=[z,y+h/2]
  if(id===11&&w===8&&q[0]-x===36)layout.bridges.push(z-townZ)
@@ -36,7 +43,9 @@ Mesh.prototype.sweep=function(p,q,w,h,id){
  if(id===12&&w===3.5&&q[2]===mariaZ)layout.bank=y+h/2
  origSweep.call(this,p,q,w,h,id)
 }
-wall()
+const rampart=wall()
+layout.wallGap=Infinity
+for(let k=0;k<rampart.n;k++)layout.wallGap=min(layout.wallGap,hypot(rampart.v[k*4],rampart.v[k*4+2]))
 const exterior=hamletAndMills
 hamletAndMills=m=>{
  const first=m.n
@@ -46,7 +55,7 @@ hamletAndMills=m=>{
  car=(...args)=>{layout.cars++;park(...args)}
  exterior(m)
  house=home;windmill=mill;car=park
- for(let i=first;i<m.n;i++)layout.props=min(layout.props,hypot(m.v[i*4]-townX,m.v[i*4+2]-townZ)-districtR)
+ for(let i=first;i<m.n;i++)layout.props=min(layout.props,hypot(m.v[i*4]-townX,m.v[i*4+2]-arcZ)-arcR)
 }
 const district=city(null,0)
 for(const {mesh,outer} of district.blocks){
@@ -56,7 +65,7 @@ for(const {mesh,outer} of district.blocks){
   vertices++
   const x=mesh.v[4*i],z=mesh.v[4*i+2]
   layout.clearance=min(layout.clearance,abs(x-canalX)-canalW/2)
-  if(outer&&(hypot(x-townX,z-townZ)>=districtR-2.5||z<=townZ+2.5))throw Error('Roof meets Trost wall')
+  if(outer&&(hypot(x-townX,z-arcZ)>=arcR-2.5||z<=townZ+2.5))throw Error('Roof meets Trost wall')
   if(!outer&&z>=townZ-2.5)throw Error('Inner city crosses Rose')
  }
  // Each gabled roof has two quads with four tile vertices each.
@@ -65,20 +74,26 @@ for(const {mesh,outer} of district.blocks){
 Mesh.prototype.sweep=origSweep
 const margin=min(...tours[4].map(([x,y,z])=>hypot(x,z)-giantRadius(y)))
 ;({m:tree(),giant:redwood(),heights,VIEWS,air:flight([[200,50,-400]]),birds:flight(null),margin,tours,layout})`)
-const {townX,townZ,districtR,districtH,roseH,sinaR,roseR,mariaR,mariaZ}=layout
+const {townX,townZ,arcR,arcZ,districtH,roseH,sinaR,roseR,mariaR,mariaZ}=layout
 console.log('Scene 1',layout)
 assert.deepEqual([sinaR,roseR,mariaR],[250000,380000,480000])
-assert.deepEqual([townX,townZ,districtR,districtH,roseH,mariaZ-townZ],[34,-536,360,43,50,8000])
+assert.deepEqual([townX,townZ,arcR,arcZ,districtH,roseH,mariaZ-townZ],[34,-536,240,-416,43,50,8000])
 assert.deepEqual([...layout.band],[mariaZ,50])
-assert(layout.panels[0]>250&&layout.panels[1]>50)
+assert(layout.panels[0]===295&&layout.panels[1]===55)
+assert.equal(layout.ends.length,2)
+const halfWidth=Math.sqrt(arcR**2-(arcZ-townZ)**2)
+for(const [i,x] of layout.ends.entries())assert(Math.abs(x-townX-(2*i-1)*halfWidth)<.13)
+assert.equal(layout.portals.length,2)
+assert.equal(layout.portals[0],townZ)
+assert(Math.abs(layout.portals[1]-arcZ-Math.sqrt(arcR**2-130**2))<.001)
 assert.equal(layout.gates.length,2)
 for(const [i,gate] of layout.gates.entries()){
- assert.deepEqual([...gate],[townX-4.5,townX+4.5,townZ+i*districtR,i?districtH:roseH])
+ assert.deepEqual([...gate],[townX-4.5,townX+4.5,i?arcZ+arcR:townZ,i?districtH:roseH])
 }
-const gap=Math.hypot(townX,townZ)-districtR
-assert(gap-70-4.7>=80)
+const gap=Math.hypot(townX,arcZ)-arcR
+assert(layout.wallGap>=170&&gap-4.7>=170&&gap-70-4.7>=80)
 console.log('Tree to Trost',gap.toFixed(2),'to Rose',-townZ,'foot to projecting cap', (gap-70-4.7).toFixed(2))
-assert(layout.district>=600&&layout.inner>=2000&&layout.clearance>=3.5)
+assert(layout.district===925&&layout.inner===8010&&layout.clearance>=3.5)
 assert.deepEqual([layout.houses,layout.mills,layout.cars],[12,2,2])
 assert(layout.props>2.5)
 assert.deepEqual([...layout.bridges],[54,126,196,266])
@@ -86,7 +101,7 @@ assert.deepEqual([...layout.water],[30,-.5,-2200,mariaZ])
 assert(Math.abs(layout.bank-layout.water[1]-.1)<.001)
 for(const [x,y,z] of tours[0]){
  if(Math.abs(z-townZ)<6)assert(y>roseH+2)
- if(z>townZ&&Math.abs(Math.hypot(x-townX,z-townZ)-districtR)<6)assert(y>districtH+2)
+ if(z>townZ&&Math.abs(Math.hypot(x-townX,z-arcZ)-arcR)<6)assert(y>districtH+2)
 }
 let top=0
 for(let i=0;i<m.n;i++)top=Math.max(top,m.v[4*i+1]-22)
@@ -119,6 +134,10 @@ function extent(begin,end,axis){
   lo=Math.min(lo,value);hi=Math.max(hi,value)
  }
  return hi-lo
+}
+for(let k=0;k<air.solid;k++){
+ const part=air.model.b[16*air.model.i[k]+15]
+ assert(k<air.plane?[0,1,2,3,14].includes(part):[15,16].includes(part),'Aircraft and bomb material overlap')
 }
 const bomb=(air.solid-air.plane)/3
 assert(Math.abs(extent(0,air.plane,2)-18.9)<.001)

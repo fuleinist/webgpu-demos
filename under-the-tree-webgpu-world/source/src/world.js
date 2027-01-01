@@ -49,7 +49,14 @@ const townX=34,townZ=-536,districtR=360,districtH=43,roseH=50
 const sinaR=250000,roseR=380000,mariaR=480000
 const mariaZ=townZ+(mariaR-roseR)*.08
 const canalX=-96,canalW=30,bridges=[54,126,196,266]
-const mouth=Math.asin((canalX-townX)/districtR)
+// Keep districtR as the original foothill mask radius and gate reach.
+const arcR=240,offsetZ=districtR-arcR,arcZ=townZ+offsetZ
+const halfArc=PI/2+Math.asin(offsetZ/arcR),canalAngle=Math.asin((canalX-townX)/arcR)
+// Match the bend in avenue() for the lots, rubble and trees.
+function avenueX(z){
+ const ramp=t=>{t=clamp(t);return t*t*(3-2*t)}
+ return .21*z*ramp((-z-68)/42)*(1-ramp((-z-176)/56))
+}
 const mountainR=2200
 function mountains(){
  const m=new Mesh(2),K=LV===2?256:480
@@ -294,9 +301,9 @@ function wall(){
  const m=new Mesh(11)
  // Use tangent frames for the straight gate and arch bays.
  for(const district of [false,true]){
-  const H=district?districtH:roseH,R=districtR
-  const at=(t,y,d=0)=>district?[townX+(R+d)*sin(t/R),y,townZ+(R+d)*cos(t/R)]:[townX+t,y,townZ+d]
-  const span=district?PI*R/2:2650
+  const H=district?districtH:roseH,R=arcR
+  const at=(t,y,d=0)=>district?[townX+(R+d)*sin(t/R),y,arcZ+(R+d)*cos(t/R)]:[townX+t,y,townZ+d]
+  const span=district?halfArc*R:2650
   const frame=t=>{
    const ang=district?t/R:0,sx=sin(ang),cz=cos(ang),tx=cz,tz=-sx
    const [x,,z]=at(t,0)
@@ -318,7 +325,7 @@ function wall(){
     }
    }
   }
-  const water=district?mouth*R:canalX-townX
+  const water=district?canalAngle*R:canalX-townX
   run(-span,water-17)
   run(water+17,-12)
   run(12,span)
@@ -986,7 +993,7 @@ function keep(m,ch){
 function trost(ch,roofs){
  if(ch)rseed(306)
  const m=new Mesh(13),blocks=[]
- // The semicircle ends at Rose. The inner strip rises away from the canal.
+ // The fan starts on the chord at Rose. The inner strip rises away from the canal.
  const level=(x,z)=>min(72,max(0,townZ-z)*.19)*clamp((abs(x-canalX)-41)/135)
  const point=(x,z)=>m.add(x,level(x,z),z,0,1,0,24)
  for(let j=0;j<=38;j++)for(let i=0;i<=150;i++){
@@ -995,12 +1002,12 @@ function trost(ch,roofs){
  }
  let center=point(townX,townZ)
  for(let i=0;i<=128;i++){
-  const t=PI*i/128,k=point(townX-districtR*cos(t),townZ+districtR*sin(t))
+  const t=halfArc*(i/64-1),k=point(townX+arcR*sin(t),arcZ+arcR*cos(t))
   if(i)m.tri(center,k-1,k)
  }
  // Group roofs into blocks so that the main pass can reject whole rows.
  for(let outer of [true,false]){
-  const pitch=outer?9:15,rows=outer?4:5,cols=outer?5:10
+  const pitch=outer?9:15,rows=outer?4:5,cols=outer?3:10
   for(let a=-cols;a<cols;a++)for(let b=0;b<rows;b++){
    const block=new Mesh(13)
    for(let i=a*10;i<a*10+10;i++)for(let j=b*10;j<b*10+10;j++){
@@ -1008,8 +1015,11 @@ function trost(ch,roofs){
     const x=townX+u,z=townZ+v,t=abs(x-canalX)
     if(t<23.5)continue
     if(outer){
-     if(hypot(u,v)>districtR-11||abs(u)<9||abs(abs(u)-1.22*abs(v-160))<13)continue
-     if(abs(hypot(u,v-144)-119)<10||abs(u-32)<34&&abs(v-160)<31)continue
+     const radius=hypot(u,z-arcZ)
+     if(radius>arcR-11||abs(u)<9||abs(abs(u)-1.1*abs(z+376))<13)continue
+     // Reserve the full bend across each ten-metre row, including tilted debris.
+     if(z>=-240&&x>avenueX(z+8)-13&&x<avenueX(z-8)+13)continue
+     if(abs(radius-104)<10||abs(u-32)<34&&abs(v-160)<31)continue
      if(t<36&&bridges.some(s=>abs(s-v)<9))continue
     }else if(t<29||abs(u)<12||i%12===0||j%9===8)continue
     const y=level(x,z)
@@ -1073,7 +1083,7 @@ function city(D,ch){
    if(nearPose(x,y,z,w+1.6)||nearFly(x,y,z,w+1.6)||r<15&&w>1||x>11&&abs(z)<6&&ch===3)continue
    let rise=rand()
    if(x>5&&abs(z-3)<15&&w>1.1)continue
-   if(ch===4&&(r<20||abs(.896*x-.444*z)<6&&z>0))continue
+   if(ch===4&&(r<20||z<0&&abs(x-avenueX(z))<3.6+w*1.6||abs(.896*x-.444*z)<6&&z>0))continue
    if(ch===3&&z< -5&&abs(x)<4)w*=.22
    m.sweep([x,y-.42*w,z],[x+cos(a*7)*w,y+rise*w,z+sin(a*7)*w],w,w*.38,24)
    if(ch===4&&w>1.9){
@@ -1092,6 +1102,7 @@ function city(D,ch){
    if(ch===4&&k<240){x=-20-rand()*22;z=-42+rand()*70}
    let y=max(abs(x),abs(z))<77?ground(D,x,z):0,h=ch===4?(k<240?14:5)+rand()*14:3.0+rand()*4.2
    if(ch===4&&r>64&&k>=240)h*=1.6
+   if(ch===4&&z<0&&abs(x-avenueX(z))<5+h*.14)continue
    if((ch===1&&z<0&&abs(x)<36)||(ch===4&&x>0&&abs(z)<16)||nearPose(x,y+h*.5,z,h*.5+1)||nearFly(x,y+h*.5,z,h*.5+1))continue
    let leanX=(hash(k,1,7)-.5)*h*.09,leanZ=(hash(k,2,7)-.5)*h*.09
    m.tube([x,y-.6,z],[x+leanX*.78,y+h*.78,z+leanZ*.78],h*.024,9,5,h*.009)
@@ -1152,6 +1163,7 @@ function flight(roofs){
    facet(a,b,c,14);facet(b,c,d,14);facet(c,d,e,0);facet(d,e,f,0);facet(d,f,b,0)
    facet([-2.6,.21,0],[-3.9,.27,side*.86],[-5.42,.06,0],14)
   }
+  // IDs 15 and 16 keep bomb paint separate from aircraft parts 0–3 and 14.
   const plane=m.k
   for(let drop=0;drop<3;drop++){
    let first=m.n
@@ -1159,11 +1171,11 @@ function flight(roofs){
    const body=[[-1.2,.057],[-1.12,.075],[-.58,.16],[.66,.16],[.85,.147],[1.02,.111],[1.14,.063]]
    for(let i=1;i<body.length;i++){
     let [x,r]=body[i-1],[y,s]=body[i]
-    m.tube([x,0,0],[y,0,0],r,i===1?3:2,12,s)
+    m.tube([x,0,0],[y,0,0],r,i===1?16:15,12,s)
    }
    for(let j=0;j<12;j++){
     let a=j*tau/12,b=(j+1)*tau/12
-    for(let [x,r,end,id] of [[1.14,.063,1.2,2],[-1.2,.057,-1.2,3]]){
+    for(let [x,r,end,id] of [[1.14,.063,1.2,15],[-1.2,.057,-1.2,16]]){
      let k=m.add(end,0,0,1,0,0,id)
      for(let t of [a,b])m.add(x,r*cos(t),r*sin(t),0,cos(t),sin(t),id)
      m.tri(k,k+1,k+2)
@@ -1172,7 +1184,7 @@ function flight(roofs){
    for(let j=0;j<6;j++){
     let a=j*PI*.5+(j>=4?(j-4)*PI*.5:0),k=m.n
     for(let [x,r] of j<4?[[-1.18,.05],[-1.18,.34],[-.96,.34],[-.56,.14]]:[[-.42,.15],[-.38,.24],[.22,.24],[.5,.15]])
-     m.add(x,r*cos(a),r*sin(a),0,-sin(a),cos(a),2)
+     m.add(x,r*cos(a),r*sin(a),0,-sin(a),cos(a),15)
     m.quad(k,k+1,k+2,k+3)
    }
    for(let k=first;k<m.n;k++)m.b[16*k+12]=drop
