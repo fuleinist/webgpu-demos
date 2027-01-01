@@ -20,6 +20,31 @@ const PRESETS=[
 let wxIdx=0,targetTime=15.5,curTime=15.5,timeLocked=false,shadowDirty=true,lastSunX=0,lastSunY=0,lastSunZ=0,toastTimer=0
 const curWx={cloud:.28,fog:.68,mist:.85,rain:0,snow:0,wind:.75,wet:0,snowCov:0,overcast:.08,shafts:1.05,exp:1.02}
 let tgtWx={...PRESETS[0]}
+const TUNE_DEF={shallow:.70,surf:.68,refl:.68,cel:.20,cloud:.45,haze:1.00,bloom:.40,sat:.10}
+const TUNE_GHIBLI={shallow:1.15,surf:1.10,refl:.45,cel:.65,cloud:.85,haze:1.25,bloom:.48,sat:.25}
+const art={...TUNE_DEF}
+const TUNE_KEYS=[['shallow','tShallow'],['surf','tSurf'],['refl','tRefl'],['cel','tCel'],['cloud','tCloud'],['haze','tHaze'],['bloom','tBloom'],['sat','tSat']]
+function syncTuneUI(){
+ for(let [k,id] of TUNE_KEYS){
+  if($(id))$(id).value=String(art[k])
+  if($(id+'Val'))$(id+'Val').textContent=art[k].toFixed(2)
+ }
+}
+function applyTune(preset,label){
+ Object.assign(art,preset);syncTuneUI()
+ if(label)showToast(label)
+}
+function hideTune(){
+ let el=$('tune');if(!el||el.hidden)return
+ el.hidden=true
+ if($('tuneBtn'))$('tuneBtn').setAttribute('aria-expanded','false')
+}
+function toggleTune(){
+ let el=$('tune');if(!el)return
+ el.hidden=!el.hidden
+ if(!el.hidden&&document.pointerLockElement)document.exitPointerLock()
+ if($('tuneBtn'))$('tuneBtn').setAttribute('aria-expanded',String(!el.hidden))
+}
 function formatTime(h){let hr=floor(h),mn=floor((h-hr)*60);return String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0')}
 function showToast(msg){
  let el=$('toast');if(!el)return
@@ -91,6 +116,8 @@ function updateAtmosphere(dt){
  UB[40]=aR;UB[41]=aG;UB[42]=aB;UB[43]=curWx.snowCov
  UB[44]=curWx.rain;UB[45]=curWx.snow;UB[46]=curWx.wind;UB[47]=curWx.shafts
  UB[48]=ov;UB[49]=low;UB[50]=low*(1-ov*.85);UB[51]=mix(.32,.95,low)
+ UB[56]=art.shallow;UB[57]=art.surf;UB[58]=art.refl;UB[59]=art.cel
+ UB[60]=art.cloud;UB[61]=art.bloom;UB[62]=art.haze;UB[63]=art.sat
 }
 function buffer(a,usage){
  let b=dev.createBuffer({size:a.byteLength,usage:usage|B.COPY_DST});dev.queue.writeBuffer(b,0,a);return b
@@ -370,6 +397,7 @@ function frame(now){
 }
 function pause(){
  paused=true;menu.hidden=false;canvas.classList.add('soft');$('enter').textContent='Resume'
+ hideTune()
  if(document.pointerLockElement)document.exitPointerLock()
  for(let k in keys)keys[k]=0
  F[11]=F[12]=0
@@ -379,13 +407,25 @@ function controls(){
  $('quality').value=LV;$('quality').onchange=e=>changeLevel(+e.target.value)
  if($('weather')){$('weather').value='0';$('weather').onchange=e=>setWeather(+e.target.value)}
  if($('time')){$('time').oninput=e=>setTimeOfDay(+e.target.value,true)}
+ if($('tuneBtn'))$('tuneBtn').onclick=toggleTune
+ for(let [k,id] of TUNE_KEYS){
+  if($(id))$(id).oninput=e=>{art[k]=+e.target.value;if($(id+'Val'))$(id+'Val').textContent=art[k].toFixed(2)}
+ }
+ if($('tGhibli'))$('tGhibli').onclick=()=>applyTune(TUNE_GHIBLI,'Preset · Ghibli Coast')
+ if($('tReset'))$('tReset').onclick=()=>applyTune(TUNE_DEF,'Tuning reset')
+ if($('tCopy'))$('tCopy').onclick=()=>{
+  let json=JSON.stringify({weather:PRESETS[wxIdx].name,time:+targetTime.toFixed(2),...art},null,2)
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(json).then(()=>showToast('Preset JSON copied'),()=>showToast('Copy unavailable'))
+  else showToast('Copy unavailable')
+ }
+ syncTuneUI()
  $('enter').onclick=()=>{
  if(!ready)return
  paused=false;menu.hidden=true;canvas.classList.remove('soft')
  if(!mob)canvas.requestPointerLock()?.catch(()=>{})
  audioStart()
  }
- document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused)pause()})
+ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused&&($('tune')?.hidden??true))pause()})
  addEventListener('keydown',e=>{
  if(e.repeat&&e.code!=='BracketLeft'&&e.code!=='BracketRight')return
  keys[e.code]=1
@@ -393,6 +433,7 @@ function controls(){
  if(e.code==='KeyM')mute()
  if(e.code==='KeyH'){$('hud').hidden=show;show=!show}
  if(e.code==='KeyT')setWeather(wxIdx+1)
+ if(e.code==='KeyG')toggleTune()
  if(e.code==='BracketLeft')setTimeOfDay(targetTime-.35)
  if(e.code==='BracketRight')setTimeOfDay(targetTime+.35)
  if(+e.key>=1&&+e.key<=6)pose(+e.key-1)
@@ -402,6 +443,11 @@ function controls(){
  addEventListener('resize',()=>dirty=true)
  let left=-1,right=-1,lx,ly,rx,ry
  canvas.onpointerdown=e=>{
+ if(!mob&&!paused&&!document.pointerLockElement){
+  hideTune()
+  canvas.requestPointerLock()?.catch(()=>{})
+  return
+ }
  canvas.setPointerCapture(e.pointerId)
  if(e.clientX<innerWidth*.44&&mob){left=e.pointerId;lx=e.clientX;ly=e.clientY}
  else{right=e.pointerId;rx=e.clientX;ry=e.clientY}

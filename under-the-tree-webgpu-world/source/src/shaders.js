@@ -44,7 +44,7 @@ const detail=noiseLib+/*wgsl*/`
 const common=/*wgsl*/`
 struct Uniforms {
  cam:vec4f,r:vec4f,u:vec4f,f:vec4f,sun:vec4f,res:vec4f,
- sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,cloud:vec4f,fogCol:vec4f,ambCol:vec4f,grass:vec4f,tint:vec4f,effect:vec4f,wx:vec4f
+ sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,cloud:vec4f,fogCol:vec4f,ambCol:vec4f,grass:vec4f,tint:vec4f,effect:vec4f,wx:vec4f,style:vec4f
 };
 @group(0) @binding(0) var<uniform> U:Uniforms;
 fn ign(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711056,.00583715))));}
@@ -121,11 +121,16 @@ fn cloud(p:vec3f)->f32{
   let d=cloud(p+v*((ign(i.p.xy+f32(j)*23.)-.5)*ds*.83));
   if(d>0.){
    let s=cloud(p+sun*.145);
-   let light=exp(-1.8*s-.94*cloud(p+sun*.47)-.6*cloud(p+sun*1.03));
+   let crisp=U.style.w;
+   let lightRaw=exp(-1.8*s-.94*cloud(p+sun*.47)-.6*cloud(p+sun*1.03));
+   let light=mix(lightRaw,smoothstep(.12,.68,lightRaw),crisp*.62);
    let rim=pow(max(0.,dot(v,sun)),8.);
-      let base=U.cloud.rgb*(.54+.77*smoothstep(1.,2.32,p.y));
-      let col=base+U.sunCol.rgb*(light*(.055+rim*.12)+.012*rim);
-   let alpha=1.-exp(-d*ds*8.);
+   let topG=smoothstep(1.,2.32,p.y);
+   let coolBase=U.cloud.rgb*vec3f(.74,.83,1.02)*(.50+.45*topG);
+   let warmTop=U.cloud.rgb*vec3f(1.12,1.10,1.03)*(.62+.72*topG);
+   let base=mix(U.cloud.rgb*(.54+.77*topG),mix(coolBase,warmTop,smoothstep(.18,.76,topG*.65+light*.55)),crisp*.75);
+   let col=base+U.sunCol.rgb*(light*(.055+.04*crisp+rim*(.12+.08*crisp))+(.012+.014*crisp)*rim);
+   let alpha=1.-exp(-d*ds*mix(8.,12.5,crisp));
    c+=col*(alpha*tr);tr*=1.-alpha;
    if(tr<.012){break;}
   }
@@ -510,11 +515,18 @@ fn surface(i:Out)->vec4f{
    microLeaf=mix(triMap(p*1.35,n).r,.5,microFade);
    midLeaf=mix(triMap(p*.52,n).g,.46,smoothstep(45.,260.,d));
   }
+  var leafFace=facing;
+  if(id==10u){
+   let crownC=vec3f(0.,select(22.+11.5*U.wx.z,148.,ch==4.),0.);
+   let crownN=normalize(p-crownC+vec3f(0.,2.4,0.));
+   let softN=normalize(mix(n,crownN,U.style.x*.75));
+   leafFace=max(0.,dot(softN,U.sun.xyz));
+  }
   let litEdge=smoothstep(.45,.95,i.tint+n.y*.22);
   col=mix(vec3f(.022,.095,.068),U.grass.rgb*1.29,smoothstep(.27,.72,fleck.r+.16*n.y+(microLeaf-.5)*.30+select(0.,(midLeaf-.46)*.52,id==23u)));
   if(id==10u){col=mix(col,col*vec3f(1.08,1.18,.82),litEdge*(1.-microFade)*.28);}
   ao*=.63+.56*fleck.b+(.18*(microLeaf-.5)*(1.-microFade))+select(0.,(midLeaf-.46)*.34,id==23u);
-  direct=.19+.76*facing+.24*max(0.,dot(-v,U.sun.xyz));
+  direct=.19+.76*leafFace+.24*max(0.,dot(-v,U.sun.xyz));
   if(id==10u){ao*=.62+.55*i.tint;}
   else if(ch==2.||ch==4.){ao*=.56+.44*smoothstep(21.95,22.45,p.y);}
  }else if(id==11u||id==12u){
@@ -828,9 +840,16 @@ fn surface(i:Out)->vec4f{
  }
  let lit=vis(p+.05*n,facing);
  let rim=pow(clamp(1.-abs(dot(v,n)),0.,1.),3.);
- let key=U.sunCol.rgb*direct*lit;
+ let cel=U.style.x;
+ let celW=max(.04,U.style.y);
+ let rawLit=direct*lit;
+ let celBand=smoothstep(.16-celW*.35,.16+celW*.65,rawLit)*.66+smoothstep(.58-celW*.35,.58+celW*.65,rawLit)*.34;
+ let effLit=mix(rawLit,celBand,cel);
+ let key=U.sunCol.rgb*effLit;
+ let coolTint=mix(vec3f(1.),vec3f(.84,.95,1.18),cel*(1.-celBand)*select(1.,.25,ch==3.));
+ let shadowLift=1.+U.style.z*.35*select(1.,.2,ch==3.);
  let gMod=mix(g.g,.46,texFade);
- var c=col*(U.ambCol.rgb*(.67+.28*n.y)+key)*ao*(.82+.26*gMod+.12*b.b);
+ var c=col*(U.ambCol.rgb*coolTint*shadowLift*(.67+.28*n.y)+key)*ao*mix(.82+.26*gMod+.12*b.b,.90+.14*gMod+.06*b.b,cel*.55);
  if(id==8u||id==9u||id==10u){c*=1.-.35*rim;}
  if(ch==0.){
   if(id<=7u||(id>=30u&&id<50u)){c*=mix(.28,1.,smoothstep(2.,11.,d));}
@@ -1119,9 +1138,9 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  c=(c+fog.x*vec3f(.5,.56,.7))*U.tint.rgb;
  let v=i.uv-.5;c*=(.92-.44*dot(v,v))*U.res.w;
  c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
- c=mix(c,c*c*(3.-2.*c),.11);
+ c=mix(c,c*c*(3.-2.*c),mix(.11,.04,clamp(U.style.z*2.5,0.,1.)));
  let y=dot(c,vec3f(.2126,.7152,.0722));
- c=clamp(mix(vec3f(y),c,1.03),vec3f(0.),vec3f(1.));
+ c=clamp(mix(vec3f(y),c,1.03+U.style.x*.08),vec3f(0.),vec3f(1.));
  c=mix(c,vec3f(y),.06*smoothstep(.84,1.,y));
  c=pow(c,vec3f(1./2.2))+1.25*(ign(i.p.xy)+ign(i.p.xy+37.)-1.)/255.;
  return vec4f(c,1.);
