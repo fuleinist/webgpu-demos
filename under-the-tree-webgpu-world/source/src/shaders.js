@@ -517,7 +517,7 @@ fn surface(i:Out)->vec4f{
   }
   var leafFace=facing;
   if(id==10u){
-   let crownC=vec3f(0.,22.+11.5*U.wx.z,0.);
+   let crownC=vec3f(0.,select(22.+11.5*U.wx.z,148.,ch==4.),0.);
    let crownN=normalize(p-crownC+vec3f(0.,2.4,0.));
    let softN=normalize(mix(n,crownN,U.style.x*.75));
    leafFace=max(0.,dot(softN,U.sun.xyz));

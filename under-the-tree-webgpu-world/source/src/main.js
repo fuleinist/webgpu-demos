@@ -4,7 +4,7 @@ let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,closeSunPip
 let terrain,farHills,valley,works,giantTree,cells,instances,ambient,rampart,cities,vapourMap
 let uni,tex,shadow,closeShadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
-let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0
+let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0,tuning=false,copyTimer=0
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 let flightPipe,flightBG,burstPipe,burstBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
@@ -31,8 +31,11 @@ function applyStyle(arr){
 }
 function toggleTune(){
  let el=$('tune');if(!el)return
- el.hidden=!el.hidden
- if($('tuneBtn'))$('tuneBtn').setAttribute('aria-expanded',String(!el.hidden))
+ let open=el.hidden
+ el.hidden=!open;tuning=open
+ if($('tuneBtn'))$('tuneBtn').setAttribute('aria-expanded',String(open))
+ if(open&&document.pointerLockElement)document.exitPointerLock()
+ else if(!open&&!paused&&!mob)canvas.requestPointerLock()?.catch(()=>{})
 }
 // Directions, eight RGB triples, bloom, shafts, extinction, cloud gap and exposure.
 const lightSets=[[-111,32,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.210],
@@ -354,7 +357,9 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 function pause(){
- paused=true;menu.hidden=false;$('enter').textContent='Resume'
+ paused=true;tuning=false;menu.hidden=false;$('enter').textContent='Resume'
+ if($('tune'))$('tune').hidden=true
+ if($('tuneBtn'))$('tuneBtn').setAttribute('aria-expanded','false')
  if(document.pointerLockElement)document.exitPointerLock()
  for(let k in keys)keys[k]=0
  F[11]=F[12]=0
@@ -378,8 +383,11 @@ function controls(){
  if($('tGhibli'))$('tGhibli').onclick=()=>applyStyle(STYLE_GHIBLI)
  if($('tReset'))$('tReset').onclick=()=>applyStyle(styleSets[chapter])
  if($('tCopy'))$('tCopy').onclick=()=>{
+  let btn=$('tCopy')
   let json=JSON.stringify({chapter:chapters[chapter],celStrength:styleVal[0],celSoftness:styleVal[1],shadowLift:styleVal[2],cloudCrisp:styleVal[3]},null,2)
-  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(json).catch(()=>{})
+  const flash=msg=>{btn.textContent=msg;clearTimeout(copyTimer);copyTimer=setTimeout(()=>btn.textContent='Copy JSON',1600)}
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(json).then(()=>flash('Copied'),()=>flash('Copy failed'))
+  else flash('Copy failed')
  }
  $('enter').onclick=()=>{
  if(!ready)return
@@ -387,7 +395,7 @@ function controls(){
  if(!mob)canvas.requestPointerLock()?.catch(()=>{})
  audioStart()
  }
- document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused)pause()})
+ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused&&!tuning)pause()})
  addEventListener('keydown',e=>{
  if(e.repeat)return
  keys[e.code]=1
@@ -405,6 +413,7 @@ function controls(){
  addEventListener('resize',()=>dirty=true)
  let left=-1,right=-1,lx,ly,rx,ry
  canvas.onpointerdown=e=>{
+ if(!mob&&!paused&&!tuning&&!document.pointerLockElement)canvas.requestPointerLock()?.catch(()=>{})
  canvas.setPointerCapture(e.pointerId)
  if(e.clientX<innerWidth*.44&&mob){left=e.pointerId;lx=e.clientX;ly=e.clientY}
  else{right=e.pointerId;rx=e.clientX;ry=e.clientY}

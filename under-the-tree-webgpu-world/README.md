@@ -97,12 +97,14 @@ The table measures building limits in metres. The gap starts at the tree and end
 | Left Shift | Move faster |
 | 1–6 | Select a view for the active chapter |
 | F or Tour | Start or stop the active chapter 60-second tour |
+| G or Tune | Open or close the painterly style Tune drawer (releases pointer lock on desktop) |
 | C / X | Select the next or previous chapter |
 | M or Sound | Mute or restore sound |
 | H | Show the chapter, view label, position and frame time |
 | Esc or Menu | Pause and change settings |
 
 Use the menu to select a view on a touch screen. The view list updates when you change chapter.
+Each chapter now opens with per-chapter painterly cel-lighting, spherical summit-tree canopy normals, and sculptural cumulus cloud defaults (stronger in daylight chapters, subtle in night war `extra2`). Open **Tune** (`G` on desktop, **Tune** on touch) to adjust `Cel Ramp`, `Softness`, `Shadow Lift`, and `Cloud Crisp` live, apply the **Ghibli** preset, **Reset** to the chapter default, or **Copy JSON**.
 The page selects High, Medium or Low from device memory and pointer type.
 A manual quality change reloads the page. A failed load can reduce quality on the next visit.
 
