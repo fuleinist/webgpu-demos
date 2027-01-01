@@ -284,7 +284,11 @@ function move(dt){
  if(flying&&!paused){
  flyTime+=dt
  let t=flyTime%60
- aim(spline(t,0),spline(t,1),spline(t,2),spline(t,3),spline(t,4),spline(t,5))
+ if(chapter)aim(spline(t,0),spline(t,1),spline(t,2),spline(t,3),spline(t,4),spline(t,5))
+ else{
+  for(let j=0;j<5;j++)F[j]=spline(t,j)
+  F[8]=F[9]=F[10]=0
+ }
  }else if(!paused){
     let v=keys.ShiftLeft?13:4.2,x=(keys.KeyD|0)-(keys.KeyA|0)+F[11],z=(keys.KeyW|0)-(keys.KeyS|0)+F[12],u=(keys.Space||keys.KeyE?1:0)-(keys.KeyQ|0)
  let a=1-exp(-13*dt)

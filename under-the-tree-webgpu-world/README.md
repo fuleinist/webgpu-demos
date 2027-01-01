@@ -39,6 +39,13 @@ A valid URL such as `index.html?chapter=extra2` overrides the saved choice on lo
 You can still change chapters during the visit. The override protects your saved choice.
 Remove the parameter to restore it.
 
+## Tours in Round 6
+
+Press **F** to start the 60-second tour. The camera reaches views 4, 5 and 6 at 30, 40 and 50 seconds.
+In **Trost Overlook**, the camera turns across the roofs. It pauses the turn at **Valley Aerial** before it descends to **Canal Arches**.
+In Extra 3, the camera keeps the hollow in view longer as it starts **Trunk Ascent**.
+The changes preserve all 30 fixed views.
+
 ## Close views in Round 5
 
 Select **Trunk Valley** to see the bark change from the trunk to the outer branches.
@@ -135,10 +142,10 @@ Run `node source/geo.mjs` to check the tree, lots, walls and clearance.
 See the [world specification](WorldSpec.md) for the layout, camera coordinates and light values.
 The [verification report](VERIFY_REPORT.md) lists the commands, results and limits.
 
-### SHA-256 for Round 5
+### SHA-256 for Round 6
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `65417daec27c3b4c0ad71c576d41fa30b2c9233d0a8514224fbd910af7fbd317` |
-| `dev.html` | `6fa7e11be0a75f54b6b4c1d3ebd27f94a5d86401abc2149ea2de1552650d168b` |
-| `readable.html` | `a59483642d0d0ab3465cadf3bbcb796f5a04eca98d0983670dfb482ff243db76` |
+| `index.html` | `4a3934fa2ce3e8f68fe6cdd681464e9cbdc7fa37559d5772887fa9f851700672` |
+| `dev.html` | `57961bf72b7f9fabe21df4a1bb0ad4b03e7735a0c3e9472e3d4353976bd3d45d` |
+| `readable.html` | `0da0a5c72d05b4968591703039e983aef2dbadbc343fa6b48f9ece24eda1960c` |

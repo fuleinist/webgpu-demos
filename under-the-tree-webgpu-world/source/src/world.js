@@ -33,7 +33,7 @@ const VIEWS=[
  ],
  [
    ['Giant Tree',118,86,235,0,99,0],
-   ['Hollow Arch',16,28,34,8,25,16],
+   ['Hollow Arch',16,28,34,0,22,-2],
    ['Trunk Ascent',-54,43,35,0,112,0],
    ['Lost Streets',-70,74,-215,66,9,-376],
    ['Ruin Aerial',150,425,150,34,6,-428],
@@ -1315,15 +1315,24 @@ function bloomMesh(lod){
  m.pin([.06,.584,0],[.06,.612,0],.022,5,7)
  return upload(m)
 }
+// Interpolate the two large turns over Trost in camera space.
+const trostTour=VIEWS[0].map(([label,x,y,z,a,b,c])=>
+  [label,x,y,z,Math.atan2(a-x,z-c),Math.atan2(b-y,hypot(a-x,c-z))])
+const turn=d=>d>PI?d-tau:d< -PI?d+tau:d
 function spline(t,j,ch=chapter){
-  const P=VIEWS[ch],n=P.length,u=(t/60*n)%n,k=floor(u),f=u-k
+  const P=ch?VIEWS[ch]:trostTour,n=P.length,u=(t/60*n)%n,k=floor(u),f=u-k
   let a=P[(k+n-1)%n][j+1],b=P[k][j+1],c=P[(k+1)%n][j+1],d=P[(k+2)%n][j+1]
   if((j===0||j===2)&&ch!==0)return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
-  const s0=b-a,s1=c-b,s2=d-c
-  const m1=s0*s1>0?2*s0*s1/(s0+s1):0,m2=s1*s2>0?2*s1*s2/(s1+s2):0
+  let s0=b-a,s1=c-b,s2=d-c
+  if(!ch&&j===3){s0=turn(s0);s1=turn(s1);s2=turn(s2);c=b+s1}
+  // Pause the pan at Valley Aerial. Look down over the roofs on both crossings.
+  const pan=!ch&&j===3
+  const m1=s0*s1>0&&!(pan&&k===4)?2*s0*s1/(s0+s1):0
+  const m2=s1*s2>0&&!(pan&&k===3)?2*s1*s2/(s1+s2):0
   const f2=f*f,f3=f2*f
-  const lift=ch===0&&j===1&&k===5?42*sin(PI*f)**2:0
-  return lift+(2*f3-3*f2+1)*b+(f3-2*f2+f)*m1+(-2*f3+3*f2)*c+(f3-f2)*m2
+  const offset=!ch&&j===1&&k===5?42*sin(PI*f)**2:
+    !ch&&j===4&&(k===3||k===4)?(k===3?-.54:-.72)*sin(PI*f)**2:0
+  return offset+(2*f3-3*f2+1)*b+(f3-2*f2+f)*m1+(-2*f3+3*f2)*c+(f3-f2)*m2
 }
 // Conservative radial limits include bark ridges and crown sway.
 function giantRadius(y){

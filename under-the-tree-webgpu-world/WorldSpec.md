@@ -291,7 +291,7 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
 | 1 | Giant Tree | 118, 86, 235 | 0, 99, 0 |
-| 2 | Hollow Arch | 16, 28, 34 | 8, 25, 16 |
+| 2 | Hollow Arch | 16, 28, 34 | 0, 22, -2 |
 | 3 | Trunk Ascent | -54, 43, 35 | 0, 112, 0 |
 | 4 | Lost Streets | -70, 74, -215 | 66, 9, -376 |
 | 5 | Ruin Aerial | 150, 425, 150 | 34, 6, -428 |
@@ -300,11 +300,15 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 ## Tours
 
 Each chapter builds a closed 60-second spline through its six views at 10-second intervals (0, 10, 20, 30, 40 and 50 s).
-All targets use monotone cubic Hermite interpolation to prevent overshoot.
-Use the same interpolation for positions in `ch1` during the climb to Valley Aerial.
+Round 6 keeps the eye path and all 30 fixed sightlines.
+In `ch1`, use monotone cubic Hermite interpolation for position, yaw and pitch.
+Use the shorter yaw arc between views. Set the yaw rate to zero at Valley Aerial.
+Tilt down by an extra 0.54 radians at 35 seconds and 0.72 radians at 45 seconds to keep the roofs in view.
+Each tilt follows a squared sine curve with zero slope at both ends.
 The return from Canal Arches adds up to 42 m of lift to clear the district wall and tree.
-Use Catmull–Rom interpolation for X and Z in the other chapters.
-Use monotone interpolation for height to prevent a dip near the roofs.
+In the other chapters, use Catmull–Rom interpolation for X and Z.
+Use monotone cubic Hermite interpolation for height and target coordinates.
+Hollow Arch doubles the distance to the target along the same sightline. This slows the turn near the trunk.
 Each later tour reaches its aerial view at 425 m after 40 seconds. Haze decreases with camera height.
 The builder samples each tenth of a second (600 samples per chapter, 3000 total) and fails if any point breaks terrain or world-bound clearance.
 
@@ -333,10 +337,10 @@ Clear the marker on normal exit or after 15 seconds of rendering.
 Keep camera state in a Float64Array and send 64 floats to the GPU.
 Reuse the pass descriptors, cell order and submission list across frames.
 
-## SHA-256 for Round 5
+## SHA-256 for Round 6
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `65417daec27c3b4c0ad71c576d41fa30b2c9233d0a8514224fbd910af7fbd317` |
-| `dev.html` | `6fa7e11be0a75f54b6b4c1d3ebd27f94a5d86401abc2149ea2de1552650d168b` |
-| `readable.html` | `a59483642d0d0ab3465cadf3bbcb796f5a04eca98d0983670dfb482ff243db76` |
+| `index.html` | `4a3934fa2ce3e8f68fe6cdd681464e9cbdc7fa37559d5772887fa9f851700672` |
+| `dev.html` | `57961bf72b7f9fabe21df4a1bb0ad4b03e7735a0c3e9472e3d4353976bd3d45d` |
+| `readable.html` | `0da0a5c72d05b4968591703039e983aef2dbadbc343fa6b48f9ece24eda1960c` |
