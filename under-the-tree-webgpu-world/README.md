@@ -13,7 +13,8 @@ The page generates the terrain, buildings, plants, skies and sound locally. It w
 Select a chapter in the start menu or press **Esc** during exploration. The scene changes immediately.
 Press **C** for the next chapter or **X** for the previous chapter.
 Each chapter has six unique views and its own 60-second tour.
-The hill and tree stay at XZ `(0, 0)`. All five chapters use the same 8,935 lots.
+The hill and tree stay at XZ `(0, 0)`. All five chapters use the same 8,953 lots.
+The summit tree grows across the five chapters. It measures 18 m in `ch1`, 23 m in `ch139`, 23 m in `extra1`, 26 m in `extra2` and 168 m in `extra3`.
 When the camera sits at the active view position, a chapter switch moves it to the matching view in the new chapter. Elsewhere, the camera stays in place.
 
 | Chapter | Scene | Hero view | Capture at view 1 |
@@ -21,7 +22,7 @@ When the camera sits at the active view position, a chapter switch moves it to t
 | [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, Trost, Wall Rose and a canal | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
 | [Toward the Tree on That Hill](index.html?chapter=ch139) | Late sun over the valley town | Late Sun | [Afternoon](screenshots/chapter-ch139.jpg) |
 | [Extra 1 · The city remembers](index.html?chapter=extra1) | Iron fence, vintage cars and a gravel drive through grass | Memorial | [Memorial](screenshots/chapter-extra1.jpg) |
-| [Extra 2 · War at night](index.html?chapter=extra2) | Black X-47B aircraft drop 3D bombs beyond two eight-wheel launchers | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
+| [Extra 2 · War at night](index.html?chapter=extra2) | Black X-47B aircraft drop 3D bombs beyond two eight-wheel launchers that face the burning city | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
 | [Extra 3 · Ruins and the giant tree](index.html?chapter=extra3) | A broken stone drive leads from the ruins to a 168 m tree | Giant Tree | [Ruins](screenshots/chapter-extra3.jpg) |
 
 In Extra 1 and Extra 2, one gravel drive crosses the grassy hill. Both scenes omit street lamps and paving.
@@ -64,11 +65,13 @@ In **Hollow Arch**, long fibres follow the root collar. Folds catch the light on
 ## One city across five chapters
 
 Press **5** in a later chapter to see the city from above.
-Trost forms a horseshoe around XZ `(34, −416)`, 120 m from Wall Rose.
-The 240° arc has a 240 m radius. Its mouth spans 415.69 m at Rose.
-The district reaches 480 m across. Its gate stands at XZ `(34, −176)`.
+Trost forms a U plan around XZ `(34, −416)`, 120 m from Wall Rose.
+Two straight parallel legs run from Z = −536 to Z = −416 at X = −206 and X = 274 m.
+A 240 m semicircle joins the legs through the outer gate at XZ `(34, −176)`.
+An 18 m quarter-round fillet turns each leg outward into Wall Rose at X = −224 and X = 292 m.
+Both the mouth and the widest section span 480 m.
 Two diagonal avenues cross a ring road near the plaza. The keep or its ruins stand at `(66, -376)`.
-The inner grid contains 8,010 lots beyond the 925 lots in Trost.
+The inner grid contains 8,010 lots beyond the 943 lots in Trost.
 The same foundations span X from −1458.5 to 1526.5 m and Z from −1287 to −196 m.
 Roofs and debris account for the small differences in building limits below.
 
@@ -78,11 +81,11 @@ The table measures building limits in metres. The gap starts at the tree and end
 
 | Chapter | Hill XZ at Y = 22 m | Tree XZ | Lots | Mean XZ | X limits | Z limits | Box m² | Gap m | Walls |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ch1 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.46 | Yes |
-| ch139 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.46 | No |
-| extra1 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.71, 1533.67 | -1294.24, -189.47 | 3313626 | 177.46 | No |
-| extra2 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1466.68, 1535.01 | -1294.04, -191.33 | 3309977 | 177.46 | No |
-| extra3 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1470.99, 1538.9 | -1299.26, -190.07 | 3338570 | 177.46 | No |
+| ch1 | 0,0 | 0,0 | 8953 | 38.14,-860.09 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.40 | Yes |
+| ch139 | 0,0 | 0,0 | 8953 | 38.14,-860.09 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.40 | No |
+| extra1 | 0,0 | 0,0 | 8953 | 38.14,-860.09 | -1465.71, 1533.67 | -1294.24, -189.47 | 3313626 | 177.40 | No |
+| extra2 | 0,0 | 0,0 | 8953 | 38.14,-860.09 | -1466.68, 1535.01 | -1294.04, -191.33 | 3309977 | 177.40 | No |
+| extra3 | 0,0 | 0,0 | 8953 | 38.14,-860.09 | -1470.99, 1538.9 | -1299.26, -190.07 | 3338570 | 177.40 | No |
 
 ## Controls
 
@@ -118,8 +121,8 @@ Select **Outer Gate** to see the oak doors between the two windmills.
 Twelve houses flank the approach outside the wall.
 Both road gates have 9 × 15 m openings, iron grilles and guardhouses.
 
-Select **Trost Overlook** to see both ends of the horseshoe.
-A 43 m wall with a 240 m radius encloses 925 houses with terracotta roofs.
+Select **Trost Overlook** to see the U-shaped district and both rounded fillets on Wall Rose.
+A 43 m wall encloses 943 houses with terracotta roofs.
 Diagonal avenues and a ring road surround the plaza and its 78 m keep.
 Four stone bridges cross the 30 m canal. Each bridge has three arches.
 The water surface lies at Y = −0.50 m. The banks rise 0.10 m above the water.
@@ -149,10 +152,10 @@ Run `node source/geo.mjs` to check the tree, lots, walls and clearance.
 See the [world specification](WorldSpec.md) for the layout, camera coordinates and light values.
 The [verification report](VERIFY_REPORT.md) lists the commands, results and limits.
 
-### SHA-256 for Round 7
+### SHA-256 for v15
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `4a3934fa2ce3e8f68fe6cdd681464e9cbdc7fa37559d5772887fa9f851700672` |
-| `dev.html` | `57961bf72b7f9fabe21df4a1bb0ad4b03e7735a0c3e9472e3d4353976bd3d45d` |
-| `readable.html` | `0da0a5c72d05b4968591703039e983aef2dbadbc343fa6b48f9ece24eda1960c` |
+| `index.html` | `6a76bf6f0944e00a3be83e8d63e1bec729c31b897248213d907c86f4f81fd741` |
+| `dev.html` | `c36840eac8b72d41d0048273d96c6e4734ac9b4c7a68ca5d427f140f09bf6b0b` |
+| `readable.html` | `7be90878de46aca61b99209f4f4e3a63b8905e547b273acdb0479baaacd1e3a2` |

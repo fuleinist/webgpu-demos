@@ -40,7 +40,7 @@ const VIEWS=[
    ['Crown Flight',116,183,80,0,148,0]
  ]
 ]
-const heights=[18,20,20,26,168]
+const heights=[18,23,23,26,168]
 const obstacles=[]
 const spine=[16,70,22,0]
 // The mountain ring retains its valley centre.
@@ -51,7 +51,9 @@ const mariaZ=townZ+(mariaR-roseR)*.08
 const canalX=-96,canalW=30,bridges=[54,126,196,266]
 // Keep districtR as the original foothill mask radius and gate reach.
 const arcR=240,offsetZ=districtR-arcR,arcZ=townZ+offsetZ
-const halfArc=PI/2+Math.asin(offsetZ/arcR),canalAngle=Math.asin((canalX-townX)/arcR)
+const halfArc=PI/2,filletR=18,legLen=offsetZ-filletR,arcLen=halfArc*arcR,filletLen=halfArc*filletR
+const canalAngle=Math.asin((canalX-townX)/arcR)
+const uDist=(x,z)=>hypot(x-townX,max(0,z-arcZ))
 // Match the bend in avenue() for the lots, rubble and trees.
 function avenueX(z){
  const ramp=t=>{t=clamp(t);return t*t*(3-2*t)}
@@ -323,8 +325,22 @@ function wall(){
  // Use tangent frames for the straight gate and arch bays.
  for(const district of [false,true]){
   const H=district?districtH:roseH,R=arcR
-  const at=(t,y,d=0)=>district?[townX+(R+d)*sin(t/R),y,arcZ+(R+d)*cos(t/R)]:[townX+t,y,townZ+d]
-  const span=district?halfArc*R:2650
+  const span=district?arcLen+legLen+filletLen:2650
+  const at=(t,y,d=0)=>{
+   if(!district)return [townX+t,y,townZ+d]
+   const s=abs(t),sg=t<0?-1:1
+   if(s<=arcLen){
+    const a=t/R
+    return [townX+(R+d)*sin(a),y,arcZ+(R+d)*cos(a)]
+   }
+   if(s<=arcLen+legLen)return [townX+sg*(R+d),y,arcZ-(s-arcLen)]
+   const f=s-arcLen-legLen
+   if(f<=filletLen){
+    const a=f/filletR
+    return [townX+sg*(R+filletR-(filletR-d)*cos(a)),y,townZ+filletR-(filletR-d)*sin(a)]
+   }
+   return [townX+sg*(R+filletR+f-filletLen),y,townZ+d]
+  }
   const frame=t=>{
    const ang=district?t/R:0,sx=sin(ang),cz=cos(ang),tx=cz,tz=-sx
    const [x,,z]=at(t,0)
@@ -332,26 +348,44 @@ function wall(){
    const box=(s,y,dr,w,h,d,id)=>m.sweep(pt(s-w*.5,y,dr),pt(s+w*.5,y,dr),d,h,id)
    return {sx,cz,tx,tz,pt,box}
   }
-  function run(a,b,skip0=false){
-   const n=Math.ceil((b-a)/18)
+  function run(a,b,skip0=false,step=18,buttStep=1){
+   const n=Math.ceil((b-a)/step),cren=max(1,Math.round(4*step/18))
    for(let j=0;j<n;j++){
     const l=mix(a,b,j/n),r=mix(a,b,(j+1)/n)
     m.sweep(at(l-.12,H/2-1),at(r+.12,H/2-1),5,H+2,11)
     m.sweep(at(l-.12,H-.65),at(r+.12,H-.65),6.4,1.3,12)
-    if(!(skip0&&j===0)){
+    if(!(skip0&&j===0)&&j%buttStep===0){
      m.sweep(at(l,H/2-1,-4.4),at(l,H/2-1,4.4),2.6,H+2,12)
      m.sweep(at(l,H-.15,-4.7),at(l,H-.15,4.7),3.2,1.1,12)
     }
-    for(let k=0;k<4;k++){
-     const t=mix(l,r,(k+.5)/4)
+    for(let k=0;k<cren;k++){
+     const t=mix(l,r,(k+.5)/cren)
      m.sweep(at(t,H,2.3),at(t,H+1.25,2.3),2,1.5,12)
     }
    }
   }
   const water=district?canalAngle*R:canalX-townX
-  run(-span,water-17)
-  run(water+17,-12,true)
-  run(12,span)
+  if(district){
+   run(-span,-arcLen-legLen,true,5,3)
+   run(-arcLen-legLen,-arcLen)
+   run(-arcLen,water-17)
+   run(water+17,-12,true)
+   run(12,arcLen)
+   run(arcLen,arcLen+legLen)
+   run(arcLen+legLen,span,false,5,3)
+   for(const sg of [-1,1]){
+    const c=m.add(townX+sg*R,0,townZ,0,1,0,24)
+    for(let j=0;j<=8;j++){
+     const a=halfArc*j/8
+     const k=m.add(townX+sg*(R+filletR-filletR*cos(a)),0,townZ+filletR-filletR*sin(a),0,1,0,24)
+     if(j)m.tri(c,sg>0?k-1:k,sg>0?k:k-1)
+    }
+   }
+  }else{
+   run(-span,water-17)
+   run(water+17,-12,true)
+   run(12,span)
+  }
   const g=frame(0)
   for(let side of [-1,1])g.box(side*8.5,H/2-1,0,8,H+2,5,11)
   g.box(0,(H+15)/2,0,9,H-15,5,11)
@@ -1113,7 +1147,9 @@ function trost(ch,roofs){
   const k=point((i-75)*20,townZ-j*20)
   if(i&&j)m.quad(k,k-1,k-152,k-151)
  }
- let center=point(townX,townZ)
+ const a=point(townX-arcR,townZ),b=point(townX+arcR,townZ)
+ const c=point(townX-arcR,arcZ),d=point(townX+arcR,arcZ),center=point(townX,arcZ)
+ m.tri(a,c,center);m.tri(a,center,b);m.tri(b,center,d)
  for(let i=0;i<=128;i++){
   const t=halfArc*(i/64-1),k=point(townX+arcR*sin(t),arcZ+arcR*cos(t))
   if(i)m.tri(center,k-1,k)
@@ -1129,7 +1165,7 @@ function trost(ch,roofs){
     if(t<23.5)continue
     if(outer){
      const radius=hypot(u,z-arcZ)
-     if(radius>arcR-11||abs(u)<9||abs(abs(u)-1.1*abs(z+376))<13)continue
+     if(uDist(x,z)>arcR-11||abs(u)<9||abs(abs(u)-1.1*abs(z+376))<13)continue
      // Reserve the full bend across each ten-metre row, including tilted debris.
      if(z>=-240&&x>avenueX(z+8)-13&&x<avenueX(z-8)+13)continue
      if(abs(radius-104)<10||abs(u-32)<34&&abs(v-160)<31)continue
@@ -1160,7 +1196,7 @@ function city(D,ch){
  rseed(306)
  if(ch===2)memorial(m,D)
  if(ch===3){
-  car(m,-8.8,22,-5.6,true,1,.22,-.35,D);car(m,8.2,22,-8.8,true,-1,-.34,.42,D)
+  car(m,-8.8,22,-5.6,true,1,-1.55,-.35,D);car(m,8.2,22,-8.8,true,-1,1.55,.42,D)
   // Grounded military searchlight towers elevated above the fireline so housings silhouette against the sky.
   for(let [ex,ez,dx,lensY] of [[-16.8,-11.5,.14,26.2],[17.2,-9.8,-.18,25.9]]){
    let gy=max(abs(ex),abs(ez))<77?ground(D,ex,ez):21.4

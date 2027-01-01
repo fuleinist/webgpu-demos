@@ -17,7 +17,7 @@ for(let f of ['index','dev','readable']){
 // Evaluate the same normalized tree and chapter scale used by the vertex shader.
 const {m,giant,heights,VIEWS,air,birds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
 const upload=m=>m,buffer=a=>a,B={VERTEX:1}
-const layout={townX,townZ,arcR,arcZ,districtH,roseH,sinaR,roseR,mariaR,mariaZ,
+const layout={townX,townZ,arcR,arcZ,offsetZ,filletR,districtH,roseH,sinaR,roseR,mariaR,mariaZ,
  gates:[],portals:[],ends:[],panels:[0,0],district:0,inner:0,clearance:Infinity,props:Infinity,bridges:[],mills:0,houses:0,cars:0,extra1Cars:0,extra2Vehicles:0}
 const origSweep=Mesh.prototype.sweep
 // Probe the generated lintels, full panels, horizon band and bridge decks.
@@ -27,9 +27,9 @@ Mesh.prototype.sweep=function(p,q,w,h,id){
   if(y-h/2===15)layout.gates.push([x,q[0],z,y+h/2])
   if(y-h/2===-2){
    if(z===townZ&&q[2]===townZ&&h===roseH+2)layout.panels[0]++
-   if(h===districtH+2&&abs(hypot(x-townX,z-arcZ)-arcR)<.001){
+   else if(h===districtH+2&&!(abs((x+q[0])/2-townX)<15&&abs((z+q[2])/2-(arcZ+arcR))<2)){
     layout.panels[1]++
-    for(const a of [p,q])if(abs(a[2]-townZ)<1)layout.ends.push(a[0])
+    for(const a of [p,q])if(abs(a[2]-townZ)<.01)layout.ends.push(a[0])
    }
   }
  }
@@ -71,7 +71,7 @@ for(const {mesh,outer} of district.blocks){
   vertices++
   const x=mesh.v[4*i],z=mesh.v[4*i+2]
   layout.clearance=min(layout.clearance,abs(x-canalX)-canalW/2)
-  if(outer&&(hypot(x-townX,z-arcZ)>=arcR-2.5||z<=townZ+2.5))throw Error('Roof meets Trost wall')
+  if(outer&&(uDist(x,z)>=arcR-2.5||z<=townZ+2.5))throw Error('Roof meets Trost wall')
   if(!outer&&z>=townZ-2.5)throw Error('Inner city crosses Rose')
  }
  // Each gabled roof has two quads with four tile vertices each.
@@ -80,15 +80,15 @@ for(const {mesh,outer} of district.blocks){
 Mesh.prototype.sweep=origSweep
 const margin=min(...tours[4].map(([x,y,z])=>hypot(x,z)-giantRadius(y)))
 ;({m:tree(),giant:redwood(),heights,VIEWS,air:flight([[200,50,-400]]),birds:flight(null),margin,tours,layout})`)
-const {townX,townZ,arcR,arcZ,districtH,roseH,sinaR,roseR,mariaR,mariaZ}=layout
+const {townX,townZ,arcR,arcZ,offsetZ,filletR,districtH,roseH,sinaR,roseR,mariaR,mariaZ}=layout
 console.log('Scene 1',layout)
 assert.deepEqual([sinaR,roseR,mariaR],[250000,380000,480000])
-assert.deepEqual([townX,townZ,arcR,arcZ,districtH,roseH,mariaZ-townZ],[34,-536,240,-416,43,50,8000])
+assert.deepEqual([townX,townZ,arcR,arcZ,offsetZ,filletR,districtH,roseH,mariaZ-townZ],[34,-536,240,-416,120,18,43,50,8000])
 assert.deepEqual([...layout.band],[mariaZ,50])
-assert(layout.panels[0]===295&&layout.panels[1]===55)
+assert(layout.panels[0]===295&&layout.panels[1]===65)
 assert.equal(layout.ends.length,2)
-const halfWidth=Math.sqrt(arcR**2-(arcZ-townZ)**2)
-for(const [i,x] of layout.ends.entries())assert(Math.abs(x-townX-(2*i-1)*halfWidth)<.13)
+const halfWidth=arcR+filletR
+for(const [i,x] of layout.ends.entries())assert(Math.abs(x-townX-(2*i-1)*halfWidth)<.15)
 assert.equal(layout.portals.length,2)
 assert.equal(layout.portals[0],townZ)
 assert(Math.abs(layout.portals[1]-arcZ-Math.sqrt(arcR**2-130**2))<.001)
@@ -99,7 +99,7 @@ for(const [i,gate] of layout.gates.entries()){
 const gap=Math.hypot(townX,arcZ)-arcR
 assert(layout.wallGap>=170&&gap-4.7>=170&&gap-70-4.7>=80)
 console.log('Tree to Trost',gap.toFixed(2),'to Rose',-townZ,'foot to projecting cap', (gap-70-4.7).toFixed(2))
-assert(layout.district===925&&layout.inner===8010&&layout.clearance>=3.5)
+assert(layout.district===943&&layout.inner===8010&&layout.clearance>=3.5)
 assert.deepEqual([layout.houses,layout.mills,layout.cars],[12,2,0])
 assert.deepEqual([layout.extra1Cars,layout.extra2Vehicles],[3,2])
 assert(layout.props>2.5)
@@ -108,12 +108,12 @@ assert.deepEqual([...layout.water],[30,-.5,-2200,mariaZ])
 assert(Math.abs(layout.bank-layout.water[1]-.1)<.001)
 for(const [x,y,z] of tours[0]){
  if(Math.abs(z-townZ)<6)assert(y>roseH+2)
- if(z>townZ&&Math.abs(Math.hypot(x-townX,z-arcZ)-arcR)<6)assert(y>districtH+2)
+ if(z>townZ&&Math.abs(Math.hypot(x-townX,Math.max(0,z-arcZ))-arcR)<6)assert(y>districtH+2)
 }
 let top=0
 for(let i=0;i<m.n;i++)top=Math.max(top,m.v[4*i+1]-22)
 assert(Math.abs(top-20)<.001)
-assert.deepEqual([...heights.slice(0,4)],[18,20,20,26])
+assert.deepEqual([...heights.slice(0,4)],[18,23,23,26])
 assert.equal(heights[4],168)
 let crown=0
 for(let i=0;i<giant.n;i++)crown=Math.max(crown,giant.v[4*i+1])

@@ -254,7 +254,8 @@ fn world(i:VIn)->Out{
  if(U.wx.y==0.&&id==2u){
   let c=canalAt(p.xz);
   // Flatten the district and the lots beyond its door. Open the southern pass to Maria.
-  let district=1.-smoothstep(4.,42.,max(-536.-p.z,length(p.xz-vec2f(34.,-416.))-240.));
+  let uDist=length(vec2f(p.x-34.,max(0.,p.z+416.)))-240.;
+  let district=1.-smoothstep(4.,42.,max(-536.-p.z,uDist));
   let farm=(1.-smoothstep(57.,79.,abs(p.x-34.)))*(1.-smoothstep(-135.,-88.,p.z));
   let flat=max(max(farm,district),1.-smoothstep(19.,40.,abs(c.y)));
   if(p.y> -0.5){
@@ -527,7 +528,12 @@ fn surface(i:Out)->vec4f{
    let relT=p.xz-vec2f(34.,-416.);
    let rT=length(relT);
    let cnP=canalAt(p.xz);
-   let onTrost=p.z>-530.&&rT>205.&&rT<265.;
+   let onArc=p.z>=-416.&&rT>205.&&rT<265.;
+   let onLeg=p.z>-518.&&p.z<-416.&&abs(abs(p.x-34.)-240.)<18.;
+   let fSign=select(-1.,1.,p.x>34.);
+   let relF=p.xz-vec2f(34.+fSign*258.,-518.);
+   let rF=length(relF);
+   let onFillet=p.z>-535.&&p.z<=-518.&&rF>9.&&rF<28.;
    onBridge=abs(cnP.y)<34.&&p.y<6.5&&(p.y>-.05||abs(cnP.y)>19.8)&&min(abs(cnP.x),abs(cnP.x-321.74))>16.;
    let onPlinth=id==12u&&p.z>-165.&&p.y<3.0;
    onPortal=id==12u&&((abs(cnP.x)<4.4)||(abs(cnP.x-321.74)<13.5&&rT>237.&&rT<244.8))&&abs(cnP.y)<18.5&&p.y<9.34&&!(n.y>.75&&p.y<.2);
@@ -539,7 +545,7 @@ fn surface(i:Out)->vec4f{
     angW=uvH*.72;
     rowScale=1.55;
     wallUV=uvF*2.5;
-   }else if(onTrost){
+   }else if(onArc){
     let arcS=atan2(relT.x,relT.y)*240.;
     let radDir=relT/max(1.,rT);
     let horiz=select(rT,arcS,n.y>.75||abs(dot(n.xz,radDir))>.55);
@@ -547,6 +553,21 @@ fn surface(i:Out)->vec4f{
     rowScale=.19;
     wallUV=vec2f(horiz,p.y);
     walkR=rT;
+   }else if(onLeg){
+    let legR=abs(p.x-34.);
+    let horiz=select(legR,p.z,n.y>.75||abs(n.x)>.55);
+    angW=horiz*.103;
+    rowScale=.19;
+    wallUV=vec2f(horiz,p.y);
+    walkR=legR;
+   }else if(onFillet){
+    let arcF=atan2(-relF.y,abs(relF.x))*18.;
+    let radF=relF/max(1.,rF);
+    let horiz=select(258.-rF,arcF,n.y>.75||abs(dot(n.xz,radF))>.55);
+    angW=horiz*.103;
+    rowScale=.19;
+    wallUV=vec2f(horiz,p.y);
+    walkR=258.-rF;
    }else{
     angW=uv.x*.103;
     rowScale=.19;

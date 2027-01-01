@@ -9,12 +9,12 @@ import {checkTerrainParity,extractFunction} from './terrain.mjs'
 // Run in the generator's lexical scope. Count foundations, not roof details or debris.
 function measure(D,names){
  const rows=[],sweep=Mesh.prototype.sweep
- const span=2*halfArc*180/PI,width=2*sqrt(arcR**2-offsetZ**2),tip=arcZ+arcR
- const gap=(x,z)=>min(z-townZ,arcR-hypot(x-townX,z-arcZ))
+ const span=2*halfArc*180/PI,width=2*arcR,tip=arcZ+arcR
+ const gap=(x,z)=>min(z-townZ,arcR-uDist(x,z))
  const sites=[[66,-376],...bridges.map(s=>[canalX,townZ+s])]
  const margins=sites.map(([x,z])=>gap(x,z))
- console.log('Trost R, offset, degrees, mouth, belly, tip, keep and bridge margins',arcR,offsetZ,span,width,2*arcR,tip,...margins,'arc only',...sites.map(([x,z])=>arcR-hypot(x-townX,z-arcZ)))
- assert(offsetZ>0&&span>=210&&width<=1.8*arcR&&tip<=-176)
+ console.log('Trost R, leg, fillet, degrees, mouth, belly, tip, keep and bridge margins',arcR,offsetZ,filletR,span,width,2*arcR,tip,...margins,'wall only',...sites.map(([x,z])=>arcR-uDist(x,z)))
+ assert(offsetZ>0&&span===180&&width===2*arcR&&filletR===18&&tip<=-176)
  assert(margins.every(d=>d>0))
  // Check the ramps as well as the water crossing.
  for(const s of bridges)for(const side of [-1,1])for(const dz of [-4,4])
@@ -147,9 +147,9 @@ export function checkGeography(root=process.cwd()){
   }
   assert(r.clearance>=170&&r.props<r.clearance,r.name+' hill clearance')
   assert(r.corner>=0,r.name+' canal corridor')
-  assert.equal(r.lots.filter(([,z])=>z>-536).length,925,r.name+' district lots')
-  assert.equal(r.lots.length,8935,r.name+' total lots')
-  assert.deepEqual([...r.walls],r===ref?[295,57,2,1]:[0,0,0,0],r.name+' walls')
+  assert.equal(r.lots.filter(([,z])=>z>-536).length,943,r.name+' district lots')
+  assert.equal(r.lots.length,8953,r.name+' total lots')
+  assert.deepEqual([...r.walls],r===ref?[295,67,2,1]:[0,0,0,0],r.name+' walls')
   assert(r.lots.length===ref.lots.length&&r.lots.every(([x,z],i)=>x===ref.lots[i][0]&&z===ref.lots[i][1]),r.name+' street plan')
  }
  return rows

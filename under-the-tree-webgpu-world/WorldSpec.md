@@ -60,7 +60,7 @@ The road and canal run toward positive Z from Wall Rose.
 |---|---|---|---|---|---|
 | Sina | 250 km | Outside the scene | — | None in view | 130 km to Rose |
 | Rose | 380 km | Z = −536, X from −2616 to 2684 | 50 m | One road gate and twin arches | 100 km to Maria |
-| Trost | Local | 240° horseshoe of radius 240 m | 43 m | One road gate and twin arches | 360 m from Rose at the tip |
+| Trost | Local | U plan: 120 m parallel legs, 240 m semicircle and 18 m fillets | 43 m | One road gate and twin arches | 360 m from Rose at the tip |
 | Maria | 480 km | Z = 7464 | 50 m | None in view | 8 km from Rose represents 100 km |
 
 Rose follows a straight line through the gate. The 5.3 km section ends in haze.
@@ -72,9 +72,11 @@ The ridges have no props. Only `ch1` lowers the pass and clears trees along the 
 
 ### District and gate approach
 
-The arc centre lies 120 m toward the hill from Rose.
-The mouth spans 415.69 m between X = −173.85 and 241.85 m. The widest section spans 480 m.
-Rose has 295 panels. Trost has 55 curved panels and two straight flanks at the gate.
+The semicircle centre lies 120 m toward the hill from Rose at (34, −416).
+Two parallel legs run from Z = −536 to Z = −416 at X = −206 and X = 274 m.
+An 18 m quarter-round fillet turns each leg outward to meet Rose at X = −224 and X = 292 m.
+Both the mouth and the widest section span 480 m.
+Rose has 295 panels. Trost has 41 semicircle panels, 12 leg panels, 12 fillet panels and two straight flanks at the gate.
 The nearest wall vertex lies 171.85 m from the origin. Buttresses support a 6.4 m walk with battlements.
 The road gates at (34, −536) and (34, −176) each have a 9 × 15 m opening.
 Both gates use the same oak leaves, iron straps, portcullis, lintel, keystone, roofed wings and guardhouse.
@@ -91,7 +93,7 @@ Water spans 30 m at Y = −0.50 m. The stone banks measure 3.5 m across at Y = �
 Four bridges span the water at Z = −482, −410, −340 and −270. Each has three arches and an 8 m deck.
 The nearest eaves clear the water by 7.09 m.
 
-Trost contains 925 houses on a 9 × 10 m grid. Two diagonal avenues cross near the plaza.
+Trost contains 943 houses on a 9 × 10 m grid across a 148,078 m² U footprint. Two diagonal avenues cross near the plaza.
 The ring road has a radius of 104 m around (34, −416).
 The two diagonals follow X = 34 ± 1.1 × (Z + 376).
 The district arches cross the canal at Z = −214.26 m.
@@ -103,7 +105,7 @@ The shadow passes include every block.
 
 ### Shared city plan
 
-All five chapters use the same 8,935 foundations, street elevations and gaps between blocks.
+All five chapters use the same 8,953 foundations, street elevations and gaps between blocks.
 Foundation centres span X from −1458.5 to 1526.5 m and Z from −1287 to −196 m.
 The district occupies the positive Z side of the line at Z = −536 m.
 The inner grid extends to Z = −1296 m. The grid leaves a street every 12 columns and every nine rows.
@@ -117,11 +119,11 @@ The check excludes the exterior hamlet, canal, walls and hill props from the cit
 
 | Chapter | Hill XZ at Y = 22 m | Tree XZ | Lots | Mean XZ | X limits | Z limits | Box m² | Gap m | Walls |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ch1 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.46 | Yes |
-| ch139 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.46 | No |
-| extra1 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1465.71, 1533.67 | -1294.24, -189.47 | 3313626 | 177.46 | No |
-| extra2 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1466.68, 1535.01 | -1294.04, -191.33 | 3309977 | 177.46 | No |
-| extra3 | 0,0 | 0,0 | 8935 | 38.14,-860.79 | -1470.99, 1538.9 | -1299.26, -190.07 | 3338570 | 177.46 | No |
+| ch1 | 0,0 | 0,0 | 8953 | 38.14,-860.09 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.40 | Yes |
+| ch139 | 0,0 | 0,0 | 8953 | 38.14,-860.09 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.40 | No |
+| extra1 | 0,0 | 0,0 | 8953 | 38.14,-860.09 | -1465.71, 1533.67 | -1294.24, -189.47 | 3313626 | 177.40 | No |
+| extra2 | 0,0 | 0,0 | 8953 | 38.14,-860.09 | -1466.68, 1535.01 | -1294.04, -191.33 | 3309977 | 177.40 | No |
+| extra3 | 0,0 | 0,0 | 8953 | 38.14,-860.09 | -1470.99, 1538.9 | -1299.26, -190.07 | 3338570 | 177.40 | No |
 
 The keep stands at the same plaza in the three intact cities. Its ruins occupy that site in the last two chapters.
 In `ch139`, haze softens the tiled roofs, chimneys and spires.
@@ -183,12 +185,14 @@ Each carrier has four axles and eight tyres with tread and hubs. Three tiers eac
 Two hydraulic rams support the rack above a training cradle. Four outriggers brace the chassis.
 The cab has narrow glazing, mirrors, a hatch and stowage. Fuel tanks and exhaust stacks flank the deck.
 The front bumper carries tow hooks.
+Both carriers point their cabs and launcher racks toward the burning city centre at (0, −400).
+The left carrier at (−8.8, 22, −5.6) uses yaw −1.55 rad, and the right carrier at (8.2, 22, −8.8) uses yaw +1.55 rad.
 
 ## Summit tree
 
 Anchor the trunk at `(0, 22, 0)`. Flute the bark and widen the root collar.
 Extend 15 roots across the ground. Split 23 primary limbs three times and add leaf sprays at their tips.
-Normalize the highest leaf to 20 m. The vertex shader scales the tree to 18, 20, 20 and 26 m from `ch1` to `extra2`.
+Normalize the highest leaf to 20 m. The vertex shader scales the tree to 18, 23, 23 and 26 m from `ch1` to `extra2`.
 The separate `extra3` mesh reaches Y = 190 m, or 168 m above the hill. Eight tiers of boughs form the crown.
 Scale the trunk, buttresses, bark, boughs and foliage to four times their v5 size.
 Keep the arch and rim at their v5 size. The flared collar leaves a 6.60 m cut with a 6.41 m rise.
@@ -207,7 +211,7 @@ The 23 main branches of the smaller tree share a ring at each bend.
 Near the trunk, the normals follow its lobes. The blend starts 0.05 m beyond the local radius and ends at 0.63 m.
 These distances apply before the chapter scale.
 
-The district wall walk uses arc length along the wall and radius across it. The straight walk uses two horizontal axes.
+The district wall walk uses arc length along the semicircle and fillets, Z distance along the straight legs and wall thickness across each section. The straight Rose walk uses two horizontal axes.
 Each spire face has a constant normal that includes the slope. The tiles follow that face up to its ridge.
 Horizontal caps use both horizontal coordinates. Tilted stone in the ruins uses two perpendicular axes in its own plane.
 The shader blends three projections for grain on the broken slabs in the last two chapters.
@@ -357,10 +361,10 @@ Clear the marker on normal exit or after 15 seconds of rendering.
 Keep camera state in a Float64Array and send 64 floats to the GPU.
 Reuse the pass descriptors, cell order and submission list across frames.
 
-## SHA-256 for Round 7
+## SHA-256 for v15
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `4a3934fa2ce3e8f68fe6cdd681464e9cbdc7fa37559d5772887fa9f851700672` |
-| `dev.html` | `57961bf72b7f9fabe21df4a1bb0ad4b03e7735a0c3e9472e3d4353976bd3d45d` |
-| `readable.html` | `0da0a5c72d05b4968591703039e983aef2dbadbc343fa6b48f9ece24eda1960c` |
+| `index.html` | `6a76bf6f0944e00a3be83e8d63e1bec729c31b897248213d907c86f4f81fd741` |
+| `dev.html` | `c36840eac8b72d41d0048273d96c6e4734ac9b4c7a68ca5d427f140f09bf6b0b` |
+| `readable.html` | `7be90878de46aca61b99209f4f4e3a63b8905e547b273acdb0479baaacd1e3a2` |

@@ -1,13 +1,15 @@
-# Under the Tree verification for Round 10
+# Under the Tree verification for Patch round v15
 
 ## Result
 
-Round 10 is the final acceptance pass on branch `feat/under-the-tree-scene1-canal-shiganshina` at base `703e518`.
-Two clean builds produced identical bytes. Every gate exited 0 on the final tree.
-All ten audit rounds are complete (round-01 to round-10) with no open Critical, Major or Minor item.
+Patch round v15 runs on branch `feat/under-the-tree-scene1-canal-shiganshina` at base `2f2cdbd`.
+Every gate exited 0 on the final tree.
+This pass updates Trost to a U plan with 18 m outward fillets.
+It raises the summit tree in `ch139` and `extra1` from 20 m to 23 m.
+Both `extra2` launcher carriers now face the burning city.
 
 Scene 1 keeps 12 houses, 2 windmills and 0 cars. Extra 1 keeps 3 cars and Extra 2 keeps 2 launcher vehicles.
-All five chapters share the same footprint, 8,935 lots each, with walls and band in `ch1` only.
+All five chapters share the same U footprint, 8,953 lots each, with walls and band in `ch1` only.
 All intact walls fit whole window bays per side. Bridge ramps end flush with the bank coping at Y = -0.09 m.
 
 ### Surface detail
@@ -36,10 +38,14 @@ Hollow Arch now aims twice as far along the original sightline. The camera turns
 | Chapter | Round 6 turn before → after (°/s) | Closest tree (m) | Closest lot (m) |
 | --- | --- | --- | --- |
 | ch1 | 149.3 → 21.5 | 7.04 | 20.92 |
-| ch139 | 18.9 → 18.9 | 2.31 | 17.51 |
-| extra1 | 26.9 → 26.9 | 12.97 | 21.80 |
+| ch139 | 18.9 → 18.9 | 3.17 | 17.51 |
+| extra1 | 26.9 → 26.9 | 13.65 | 21.80 |
 | extra2 | 11.4 → 11.4 | 9.41 | 13.04 |
 | extra3 | 52.2 → 23.8 | 6.70 | 52.52 |
+
+In v15, raising `ch139` and `extra1` summit tree heights from 20 m to 23 m lifts the lower crown away from the hill path.
+Minimum tree clearance rose from 2.31 m to 3.17 m in `ch139` and from 12.97 m to 13.65 m in `extra1`.
+No camera view or tour clearance check failed.
 
 The clearance probe sampled distances to triangles at 60 Hz. It used chapter scales and static foliage.
 The closest wall was 17.24 m away. The giant tree kept 3.86 m of extra clearance beyond its radial limit.
@@ -76,28 +82,30 @@ The JPEG comparison below uses the v13 covers in `../.tmp/snapshot_v14/screensho
 
 | Measurement | Result |
 | --- | --- |
-| Arc radius R and offset d | 240 m and 120 m |
-| Centre XZ and sweep | (34, −416) m and 240° |
-| Mouth and maximum width | 415.69 m and 480 m (86.60%) |
-| Ends on Rose | (−173.85, −536) and (241.85, −536) m |
+| Semicircle radius R and leg length | 240 m and 120 m |
+| Parallel legs XZ | X = −206 and 274 m, Z from −536 to −416 m |
+| Semicircle centre XZ and sweep | (34, −416) m and 180° |
+| Top fillets on Rose | 18 m outward quarter-round, ends at (−224, −536) and (292, −536) m |
+| Mouth and maximum width | 480 m and 480 m (100%) |
 | Gate tip XZ | (34, −176) m |
+| District footprint area | 148,078 m² (57,600 m² rectangle and 90,478 m² semicircle) |
 | Origin to arc centreline | 177.39 m |
 | Origin to nearest wall projection | 171.85 m |
-| Origin to nearest city vertex | 177.46 m |
-| District, inner and total lots | 925 + 8,010 = 8,935 |
-| Rose, curved panels and gate flanks | 295, 55 and 2 |
+| Origin to nearest city vertex | 177.40 m |
+| District, inner and total lots | 943 + 8,010 = 8,953 |
+| Rose, Trost run panels and gate flanks | 295, 65 (41 arc, 12 leg, 12 fillet) and 2 |
 | Road gates | Two 9 × 15 m openings, at Z = −536 and −176 m |
 | Canal crossings | Twin arches at X = −96 m and Z = −536 and −214.26 m |
 | Maria | One band at Z = 7464 m |
 
 The wall measurement includes the gatehouse. The street measurement excludes the walls, outer hamlet and canal.
-The 104 m ring shares the arc centre. Two avenues cross at XZ (34, −376).
+The 104 m ring shares the semicircle centre. Two avenues cross at XZ (34, −376).
 The generator reserves the plaza, canal, bridge ramps and drive on all five street plans.
 
-| Site XZ in m | Margin to arc in m | Smaller margin to arc or Rose in m |
+| Site XZ in m | Margin to U wall in m | Smaller margin to U wall or Rose in m |
 | --- | --- | --- |
 | Keep (66, −376) | 188.78 | 160.00 |
-| Bridge (−96, −482) | 94.21 | 54.00 |
+| Bridge (−96, −482) | 110.00 | 54.00 |
 | Bridge (−96, −410) | 109.86 | 109.86 |
 | Bridge (−96, −340) | 89.41 | 89.41 |
 | Bridge (−96, −270) | 44.51 | 44.51 |
@@ -112,11 +120,11 @@ The mesh limits include turrets and debris. The box area includes the streets.
 
 | Chapter | Lots | Mean XZ | Mesh X min, max, Z min, max | Box m² | Gap m | Props m | Rose, Trost, gates, band | Signature |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ch1 | 8935 | 38.14,-860.79 | -1465.93,1533.89,-1294.46,-191.05 | 3310029 | 177.46 | n/a | 295,57,2,1 | 5a0531742236 |
-| ch139 | 8935 | 38.14,-860.79 | -1465.93,1533.89,-1294.46,-191.05 | 3310029 | 177.46 | 129.74 | 0,0,0,0 | d04e505c2f86 |
-| extra1 | 8935 | 38.14,-860.79 | -1465.71,1533.67,-1294.24,-189.47 | 3313626 | 177.46 | 20.42 | 0,0,0,0 | d04e505c2f86 |
-| extra2 | 8935 | 38.14,-860.79 | -1466.68,1535.01,-1294.04,-191.33 | 3309977 | 177.46 | 69.89 | 0,0,0,0 | d04e505c2f86 |
-| extra3 | 8935 | 38.14,-860.79 | -1470.99,1538.9,-1299.26,-190.07 | 3338570 | 177.46 | 114.50 | 0,0,0,0 | d04e505c2f86 |
+| ch1 | 8953 | 38.14,-860.09 | -1465.93,1533.89,-1294.46,-191.05 | 3310029 | 177.40 | n/a | 295,67,2,1 | 6e0c2b614afd |
+| ch139 | 8953 | 38.14,-860.09 | -1465.93,1533.89,-1294.46,-191.05 | 3310029 | 177.40 | 129.74 | 0,0,0,0 | d04e505c2f86 |
+| extra1 | 8953 | 38.14,-860.09 | -1465.71,1533.67,-1294.24,-189.47 | 3313626 | 177.40 | 20.42 | 0,0,0,0 | d04e505c2f86 |
+| extra2 | 8953 | 38.14,-860.09 | -1466.68,1535.01,-1294.04,-191.33 | 3309977 | 177.40 | 69.89 | 0,0,0,0 | d04e505c2f86 |
+| extra3 | 8953 | 38.14,-860.09 | -1470.99,1538.9,-1299.26,-190.07 | 3338570 | 177.40 | 114.50 | 0,0,0,0 | d04e505c2f86 |
 
 `geo.mjs` counts both gate flanks with the curved panels. Only `ch1` draws walls, gates and the band.
 The new tours match the original camera positions at all 120 Hz samples.
@@ -144,6 +152,14 @@ The mask excludes bombs, effects and pixels with partial coverage.
 The close camera tracks the first bomber from 14 m east, 20 m above and 14 m along positive Z.
 The close view shows a black wing, inlet and exhaust. The terrain and fire remain visible behind it.
 Y′ uses 0.2126 R + 0.7152 G + 0.0722 B on the final 0–255 RGB bytes.
+
+In v15, both launcher carriers turn to face the burning city centre at (0, −400).
+The left carrier at (−8.8, 22, −5.6) changes yaw from 0.22 to −1.55 rad.
+Its forward vector (+0.02079, 0, −0.99978) dots the city direction at 0.999999.
+The right carrier at (8.2, 22, −8.8) changes yaw from −0.34 to +1.55 rad.
+Its forward vector (−0.02079, 0, −0.99978) dots the city direction at 1.000000.
+All tyres and outrigger pads sit on the 22 m plateau (21.996 to 22.000 m).
+Both carriers clear the tree by at least 6.30 m and the searchlight masts by at least 6.32 m.
 
 ## Scene 5
 
@@ -187,7 +203,7 @@ The generator also clears large debris and conifers from the route.
 
 | Gate | Exit | Evidence |
 | --- | --- | --- |
-| build:dev and build | 0 × 2 | Production, development and readable pages under 150 KB |
+| build:dev and build | 0 × 2 | Production page under 150 KB (116,760 bytes) |
 | desktop-gpu / laptop / mobile | 0 / 0 / 0 | Timing table below, zero peak misses |
 | Chapter covers | 0 × 5 | One PNG each |
 | Chapter views | 0 × 5 | Six PNGs each |
@@ -195,16 +211,15 @@ The generator also clears large debris and conifers from the route.
 | controls.mjs | 0 | Input, storage, URL overrides and recovery |
 | hours.mjs | 0 | Five matching captures |
 | terrain.mjs | 0 | Three mesh hashes and one signature |
-| geo.mjs | 0 | All ordered foundations match |
-| audit.mjs | 0 | Geometry, car counts (0 / 3 / 2), profiles, colours, labels and bundles |
-| Tour probes | 0 | Position, orientation, frustum, clearances and five strips |
-| STE lint | 0 × 8 | Both copies of the linter checked the three project documents and the Round 7 report |
+| geo.mjs | 0 | All 8,953 ordered foundations match |
+| audit.mjs | 0 | Geometry, car counts (0 / 3 / 2), tree heights, profiles, colours, labels and bundles |
+| STE lint | 0 × 3 | Zero violations on README.md, WorldSpec.md and VERIFY_REPORT.md |
 
 | Profile | Viewport | Seconds | Samples | Mean ms | p99 ms | Max ms | RAF fps |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| desktop-gpu | 2560x1440 | 60.0 | 3606 | 3.754 | 6.466 | 7.390 | 60.0 |
-| laptop | 1920x1080 | 60.0 | 3615 | 2.802 | 5.770 | 8.864 | 60.0 |
-| mobile | 844x390 | 39.3 | 2360 | 1.849 | 5.096 | 6.572 | 60.0 |
+| desktop-gpu | 2560x1440 | 60.0 | 3608 | 5.135 | 7.932 | 10.625 | 60.0 |
+| laptop | 1920x1080 | 60.0 | 3603 | 4.358 | 8.029 | 8.787 | 60.0 |
+| mobile | 844x390 | 39.1 | 2343 | 4.448 | 5.869 | 7.335 | 60.0 |
 
 All three profiles passed on the first run with zero peak misses.
 
@@ -217,17 +232,17 @@ The chapter checks retain RGB distance above 15 and luma separation of at least 
 
 | Page | Bytes | Gzip bytes |
 | --- | --- | --- |
-| index.html | 113243 | 47334 |
-| dev.html | 144955 | 55944 |
-| readable.html | 143870 | 55527 |
+| index.html | 116760 | 48802 |
+| dev.html | 150210 | 57971 |
+| readable.html | 149125 | 57553 |
 
-| Chapter | Mean PNG RGB | Y′ | JPEG mean change from v13 |
+| Chapter | Mean PNG RGB | Y′ | JPEG mean change from v14 |
 | --- | --- | --- | --- |
-| ch1 | 51.10 / 79.34 / 86.21 | 73.83 | -0.21 / -0.25 / -0.28 |
-| ch139 | 83.63 / 87.35 / 52.56 | 84.04 | +0.24 / -0.43 / -0.38 |
-| extra1 | 162.87 / 168.43 / 150.55 | 165.96 | +0.17 / +0.25 / +0.01 |
-| extra2 | 47.80 / 33.75 / 36.91 | 36.96 | -0.03 / +0.06 / +0.58 |
-| extra3 | 183.13 / 188.57 / 182.87 | 187.01 | -0.57 / -0.67 / -0.58 |
+| ch1 | 51.13 / 79.35 / 86.23 | 73.85 | -0.01 / -0.01 / -0.01 |
+| ch139 | 82.14 / 85.55 / 51.35 | 82.36 | -1.47 / -1.80 / -1.21 |
+| extra1 | 160.67 / 165.65 / 148.31 | 163.34 | -2.36 / -2.93 / -2.37 |
+| extra2 | 53.01 / 36.85 / 38.55 | 40.41 | +2.25 / +1.29 / +0.16 |
+| extra3 | 183.17 / 188.54 / 182.84 | 186.99 | -0.00 / -0.00 / -0.00 |
 
 The terrain signature matches v13.
 
@@ -283,8 +298,9 @@ node source/audit.mjs verify_out/desktop-gpu verify_out/laptop verify_out/mobile
 ## Changed and generated deliverables
 
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/shaders.js`
-- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/template.html`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/world.js`
+- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/audit.mjs`
+- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/geo.mjs`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/index.html`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/dev.html`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/readable.html`
@@ -303,7 +319,7 @@ node source/audit.mjs verify_out/desktop-gpu verify_out/laptop verify_out/mobile
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra1.jpg`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra2.jpg`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra3.jpg`
-- `G:/dev/projects/webgpu-demos-under-the-tree-v8/.tmp/q10-loop/round-07.md`
+- `G:/dev/projects/webgpu-demos-under-the-tree-v8/.tmp/handoff/v15-report.md`
 
 ## SHA-256
 
@@ -312,14 +328,14 @@ It excludes the two reports and runtime logs.
 
 | Absolute path | SHA-256 |
 | --- | --- |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/index.html` | `f351c4a1cc134c4cf7400ca7bfc785b8665a56c2d5d572a477a57ce09f8f9bc1` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/dev.html` | `484129c77ba7edc2240198c07b530255a7e9f0d02f3310054cd36095bb64dc6d` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/readable.html` | `75372cff849d1ed547f58236d05f9fa445b72fbad9a0a6cb2e75b7a3172310a4` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/README.md` | `99f7797e3a968a68c668e34aab7be501d8015e52d1af3620961718fb93334f9e` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/WorldSpec.md` | `9e0de10dd6182fd89b3023ba4b4c2305343b8e5badb943498418caa372d25169` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/index.html` | `6a76bf6f0944e00a3be83e8d63e1bec729c31b897248213d907c86f4f81fd741` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/dev.html` | `c36840eac8b72d41d0048273d96c6e4734ac9b4c7a68ca5d427f140f09bf6b0b` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/readable.html` | `7be90878de46aca61b99209f4f4e3a63b8905e547b273acdb0479baaacd1e3a2` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/README.md` | `bcba13182ca8405109dd979d75caffb2634141712cdb3652600e41485339e013` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/WorldSpec.md` | `c463d6ed0d20a91d2809fa397166b90a95e82cf8cc5fc630b6495dc8c5a5729d` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/skill/scripts/verify_world.mjs` | `97e98897a64abae6fd2a44138d7c02a842005e95c84da2c9b990fba2f2516126` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/angle.mjs` | `9a100136f0a79f913a1f498a6fcaab163b4bb2ed16c425d33c467a205fab6813` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/audit.mjs` | `f1e234aa6c0868f2626a2e96af14aa02124cb865efdbc97fd87fb14a0fe7c164` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/audit.mjs` | `3575c0c167145be6490deef5fd08d732a7e22d3ffae3bc9cd654be1fc72fb0bb` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/build.mjs` | `d917e92b33cbcdc0ce913c9e955b6d675273f3ec1a1729e90283751f1ece1db8` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/controls.mjs` | `58f7664dd7ae77202d11dd3cad6850527815416fce2c5be258f0a4c248fdbd58` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/hours.mjs` | `c870be07363f788b76e40091f31009d099db4947eb472325b025b73fff9d8ff9` |
@@ -329,71 +345,71 @@ It excludes the two reports and runtime logs.
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/main.js` | `3505f5f858a5f3b1dbc5f290b9f55db19eea430515e4dc5a932addfee99fcec7` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/math.js` | `a7d13588707e77f3c326fe2a9c8018e98b4f4ab2ad766defc61493a91cd3c21e` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/quality.js` | `589dfe8a7e10f6e02d4496182b54264b10f998d9c005541773e43b5c51b28e56` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/shaders.js` | `6317d9e37dcf514cde18961f413ecb718921e5d262e149fddd6b841599cbb48c` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/world.js` | `9dfdd88328c2e6f074769c91a858c6c949e9ee988e927945cac36690a4daa7ae` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/shaders.js` | `405344c99d59b92875a0981a728b3e809fbfb1fa172617fb0cbf8d5c7b9b4e06` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/world.js` | `33cc0aebf06f6ac747aa27e74ad65fcfe63fbec45c234570fd66cb3b81dbb2dc` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/template.html` | `fe6f8e999cdb33ba4d7797e8320d417341e1430859115d7718f38a286e021de5` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/geo.mjs` | `35c93b3303db57a902a5a154c6b01e6789062e51eda6884a5b0a4dc6bbf17cb1` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/geo.mjs` | `89ef8f21a962c9e5c028f3321f40409f7f7b2fc67d7fcfd14af41ea4ac3f80df` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/terrain.mjs` | `3d17a16109ba4c763cf77f5369e6ee189d857461b3b32312075097eb2db06fc1` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/test.mjs` | `ba84a29076127fe3360eef60f54a6768094a57048d1e10dfc3e3fba4a66e484c` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-ch1.jpg` | `8eda2765a68e88029cee6e6824f7288d6d432e217dd00ceac23cd42c0a60cc0f` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-ch139.jpg` | `45363542c4514c1f640e47e99469922348189c33c37a6e286d34931704f77424` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra1.jpg` | `258767831ce7ee62ce20b9c5d0ac960a71345880b24b8ca84535511f1572c906` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra2.jpg` | `6f46806fe424d0cb34b07050b6ce7682de833754f86ea99d1fa77a6a97b18632` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra3.jpg` | `3e4429c644acb57263b5923edb936a3421f2bd05fe6ba7aeb4f2835f20e7ee06` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/flythrough-strip.jpg` | `74e411b5a63c9f63796e14720012b86686f73ebe04f27d286bb905e9911b2973` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_1.jpg` | `69de7521fcccb0f2587da33843796392988108f07ee695f187b249209cfabad5` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_2.jpg` | `55a141621b9497551841ba5eaff69bcdf946995abb78a0c1dc0c7b77c0de58f2` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_3.jpg` | `a8417012e4732990a4ba9f51a2897417e439d31a408368123e11929fcdba35e8` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_4.jpg` | `c19d3c5e82fb8585022f2cc30a613726e1b98ec353919afb978a758a8d45660e` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_5.jpg` | `0733a19fee720bb07ac49954bac0fbd89cf47696ac6ab468916640e507b7e059` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_6.jpg` | `1a9b1c96ca3f323f1973348bcd2e162cb4fc26ad5953afdd0762d5008ac8aad2` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_1.png` | `3d396d934c746827c5a18a11975b28fa313842191bbdca777ba95c4a2792396f` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_2.png` | `0cad9217c404a6323f4c30c5f60f4ceed37659af62469c95a911a967d281f142` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_3.png` | `d233addf0592bc588e010c8dec22cbf53890182c1ee07cf15fe0213e0a3369f3` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_4.png` | `f94d5c83532824a120ddd4f779e7028a525b48804b0db73d8c36e9d264ad993c` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_5.png` | `b2f3c3158e710c34a7f369288fb33e709c04a3c580ada60647e8f50076981f27` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_6.png` | `16b551b02f8e675d0f3a8ab0bd341106d996d7365d53cf8e3056e89389381d29` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_1.png` | `0834fd3f51058e026045909a34b1b919956e644353804f96d795f715aa508562` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_2.png` | `f0ed0873eb0fac1fad4127faed62bd1878f3c76b59134bf65edc633bfd637669` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_3.png` | `aa59a0989371cd88dd47af99ce47839c11de72de328ffe7e472cb6b6f232db3d` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_4.png` | `73ab364f4cc39c24ee6762d409d78f062d3e586631881038c616fab6df530ec3` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_5.png` | `48f7cecb224da62313f62cdd205726e5c7f608e2c806d8c21f7398f62c9974e5` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_6.png` | `fd364bdf6d6b9c3b266f57c0dd2b51bcb93bfb7b3249b9c657b3baf63c4f7636` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/ch1/pose_1.png` | `ba016feefbd758fea19049e7523441c49627dd6e6dbedcab768c8f67e7302e15` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/ch139/pose_1.png` | `7223bfd53811b85fa0b8935ea8f0bd98e11db25781afa4276115dff9e7958537` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra1/pose_1.png` | `cc833476a5f983bf0d932c64643435c28449a8ec83eef142ac1f774d4fd5b684` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra2/pose_1.png` | `6800d3bfd752722d46913a9d44fb6f509ff4fc5fdb13dbd4ea57244386b9da3f` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra3/pose_1.png` | `c11498ab74f8a20a953b6462987b82058ea722501c6994e1e2c6e076bbe51810` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_1.png` | `50845cb5227bc1dc39bff15a7a5fb31897a39f979e3fe1bcb17262bb35ea4893` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_2.png` | `ad1b2adcb8f8646e1b631b611d881d909e2c4e6dc4ff6bdf40521849c55cc734` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_3.png` | `b3584111bdb0181b207e20d9cf4e1da9bd9a77b0a40505d0fda6b113b98006c9` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_4.png` | `98a6f4f9db18d6a177ae5887d009ff384ca57ec696935baac9db3226272b2dea` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_5.png` | `9702876e7770be5d25f0eec1fc2e526c7b837e6aeb145a86a2d5df13cdb7d173` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_6.png` | `0ac9c1bcb266f9ea3569cc6f0b1043415ceca3c4b8de1b17a9e7b367fe067276` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_1.png` | `a0ee68683e503e424acaf1a038cde93f50cea4c6d7c8b5e6ec5a8ec1bd6f9223` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_2.png` | `fd7e8b81723d535f312c1ebf87a912a091d44bf35176b75fbaac2fe3da5645f5` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_3.png` | `136c1d0712abc2247bbcb092337ca4cf44e812d450e683b6c21d7904a2000f54` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_4.png` | `87043cbc1fd8e207247937b4ead52913ca988b149aa4624801e688dd5f906de7` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_5.png` | `2256aa53c8766ecd838e23876008ccad5ac09c60b0d526e2033601924e035550` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_6.png` | `6b9dfd3920300b0f8ba55adbcf4d7c2290d49d516a2e60d87834ce815eb46eb3` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_1.png` | `1c4915bb8008e389ec6e2912a519499b5ab021fb7f7af018d5ad99674c8490b0` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_2.png` | `7c61b1215a90a7d3f58568ba82530f810a9eb57231196bb63e30c131e8b47797` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_3.png` | `101b2dc30cdd497521643c12bf35f3cba692b9b84b631800fc5f3cf0aa07a0fb` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_4.png` | `3ee2ac860a505b77bc29f8511315064f8da230b35cea24a7fbc655ed5fde16de` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_5.png` | `f99a6f53dc999e15debc2b592b919a044e8d96d341a25f4c21f5263a39a3c746` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_6.png` | `f2e17f1a3947d9e247a25ba6e3e8717c69a9c0e1d46dcf42344f537913600b73` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_1.png` | `c76f64eedcdfe89898aac9221d67452eb155e3ca7228b2662fdb0e710a26954a` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_2.png` | `735d815b83b5e33bc6ef060bc6168683e1f01cec3f067e5c21c69252e9e24dff` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_3.png` | `7e384480c828aaa297d48164fa693792b38b4cafcf0138f97090fd94bbe0aaf9` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_4.png` | `f97c4aad4669cefc0b06e7e28c9e6964ef54926f62c964db3d81ff0bd82a2a6e` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_5.png` | `ab050121a310a2fd598d88d3f84530184eff96e651ff077b2ed0021af5125e08` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_6.png` | `3c82346c668c6f9a1845b237d64c181e168fe26b576a779922408ac6b62b19e3` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_1.png` | `e07f5188436717a7e4f8b4bda63df5fb4337c904b5c0e092004f023650cbef19` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_2.png` | `41ae3bff81f5a7204dbfafca5957fd82075cc07a9f99509050c6ebf7ac973fd3` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_3.png` | `58d34b32f7277c632571c08c91c685382631559f00de3b2f0fedb1508b2aae6d` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_4.png` | `cfb37c937d6d9138a26c89e88f4703ea45b9fdc73f636115286f19a980b3c06f` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_5.png` | `5f70628118401cd361c5392204829b094f8bb650b605c7554bfb4b978a0a1144` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_6.png` | `56e296fd4d46a433a2e1340583037abafb2b032887a67d71ab7d11197d7b7df4` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-ch1.jpg` | `4c7086f25a27e63a8aee84248b12d8670bf3573fb3576dcd3a1d27a8546f2ee1` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-ch139.jpg` | `ea251ce24351d322097876a011a9a039607afe9eb087026fb371a844f62cb334` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra1.jpg` | `30a4f3d6a58602fb299d11cdc7ebd858be17d828bf4514790fc3763abfc975e0` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra2.jpg` | `5fd2f8cff76d550ba4f643afa457ac615797c6df3aa3bb19c74e173828e267de` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra3.jpg` | `081fe058cf246eefe7303ec286b14c7323f6c9e9ba220328fad60a4d18ed8206` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/flythrough-strip.jpg` | `1f41db444b3bcf1ffee602c228070e9e5d6519eab33b5e817608a751525dbd5b` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_1.jpg` | `5e7857230b445be124329ab56dad12e18b4d76914cae29269ab214891baac137` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_2.jpg` | `e7d177c5a02da8be31253e5f777fdec053942114cec683d8ce0fc1e464bebdba` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_3.jpg` | `a39278613763912276feec515f620bd15942717d21a930288d007628d87a73f5` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_4.jpg` | `527006e6b2c64d86532c01db8006f4bbca7f42494dcf1c35f1a4fab7d846db6e` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_5.jpg` | `a5de410c07a645080c6a4b632fb64c5877e3b64ab12e35113f7a9cc8482533df` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_6.jpg` | `7843c83e350f8564fd78f6f8a59dd024f09217ffcc13b2ddbb2d20c9cc18578a` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_1.png` | `d81dc7e962c987ec4622e880d7d591c85450adf4892894406a6d08dd9b140c51` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_2.png` | `69a9302143912b421a29d20835ca8fdc6f60b790de3b09bc83988fcab58721ea` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_3.png` | `2b320f95a7d2b5b46f309fe3ddc66532afa10552adfcb078bb11df14534d3f9e` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_4.png` | `508583efcb03767c6ee96e5c4ff851bc2625e7b667607e52b4676311fae5d331` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_5.png` | `76b8535456e807a2a9369a903e2314df32774d2f0d01b2523d1f3a37b39ddaf8` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/pose_6.png` | `bd7e2c5da16cca251099c64cfbf427ffef66228b7b75db44a2c44a2e92515d20` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_1.png` | `2f9c776715ffa3555289078d9e2174d0eb8a24c571e668abc261da41b0ca84d8` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_2.png` | `897c7674431f4d8a0b134300f307f8d7cf7e8b9b98fa34fec535e4969eeb8a18` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_3.png` | `dfa979fedf1e752585516c9fcb2e046dc6d318f1d1654f380931b76c1d40f477` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_4.png` | `16af37f9cf7d508921bb257ecbbaa4b060ccabc1cc6cd690902964667f9d667a` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_5.png` | `63c93cb07525179f78203a5e4ad457085394a8921bb7f2b9af8439dc16e0636d` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/fly_6.png` | `b47950b8595191764f544bfb27ea3cd7afedd1c11d3f90d1937c631923a2da05` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/ch1/pose_1.png` | `d9500c78cafd699a64721dc5173ddc87ce2564cdff3d1b1688afac5195ebd616` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/ch139/pose_1.png` | `ee8d5c43bd06c4a46837fa1a161795e963da83b6266d484ba54e90a6e93456df` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra1/pose_1.png` | `3199ca69bf74067fe13d2946b4065332f8fb35df48d13cda0cffc0757326487a` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra2/pose_1.png` | `79e30dd76545f633b53a1384887e1188b447c6f13349295e256194a8a2628d60` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra3/pose_1.png` | `64302e201879afb9fe949bf918f5f68a8b4c918b282747f74ca98a50d2909144` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_1.png` | `7ca753c1fb07befb44b2476f348d9ee2df504d1f90d4963fda9865895e4ca5f6` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_2.png` | `e5bdc9a5c6fb6acd91f1e9477e5358dc97e0887ba76c7e2357e02e5903d1abf5` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_3.png` | `63e08e338a089860e7c0bfd42cda5b97a3c08b534879930496c398dc78818004` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_4.png` | `52683925aafdaaca21ca688241f14a11b51b9603e6af3e3ce3009f623226028f` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_5.png` | `3f4f9311508a7461024d36c83c78075d1bf0f172b6de488936fb13b895d0c737` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/pose_6.png` | `11c926c0afc1ca74418ca365e7b2fb72f124124a9d54c1f707dda5b38fb678ad` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_1.png` | `d6b41c1762cbd6d377ac965c8916ed4d8a9f8d10b4c980458036a4b205a04c1b` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_2.png` | `241efebcaf88e5244c45c659c3cc3de824dd8164967190614caf987e2392aea8` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_3.png` | `3fc0af39f3213101492d16f0511f706a8eb03a6ae3acad435045ad0d01cd6d14` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_4.png` | `74640a3b3622c22e07daecceb8ae2b20bcd47a334dbcf2dab8dff00a24aaed63` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_5.png` | `243ed940cad68671853c61c3c30be16a35c90447a733dd6ff283a1c2146041c0` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra1/pose_6.png` | `b50068e53d622146d72cc16c1b23dc2cb0d54d396d86eb4d02d777da5183ddac` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_1.png` | `b96662b519452be00d2995b2e5f81b581131b12a5640beeb06230f9c7338a7cd` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_2.png` | `9087662269665f594fb8293599e44da094d45a02db88982fc6593521e0f652ac` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_3.png` | `9a0e3addd916ae35f2db63da1f98cdb74f56b15961bebe709646c1fe9b8e7b74` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_4.png` | `6347790cd738c7dac4d78fd4f079fb0959789e3b3d626116a0e818345e53bdff` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_5.png` | `ad1e36602864d52675903c799351d731a7fa38f14835eff815d160692dcd5233` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_6.png` | `394f05fab17122ac4a8a67c34c849f5d0559e85f9a8a2602402b7cba9e70f4fe` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_1.png` | `5865ddacdb01d5792dabf52402afd2e4f571a03d6b5440a831bc33cff4e930eb` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_2.png` | `44c131d38b749d17dff4180e96edf61dd15faa05572698d7c5d5b2bc7e0d984a` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_3.png` | `e2e4f271d054d58b86f237d600ed6490813ff512a083a2a861ff7aaf1f8b3c6d` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_4.png` | `af0bd564d2ab4b4c16dd333df95c5b08e9c5c7daffdf32f870ff15dc770728ed` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_5.png` | `81f48e3729056b5f5e9bd6ae71c7d255210bb10d53fbc06b24e38165f95fd4be` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra3/pose_6.png` | `bfdf79b252f306e4f0e729ec1d1e0189314500a5ac813dbb9df3eae9b15a7c14` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_1.png` | `229c8e729b47ca9bb84e359c0d7f671bd800988de3c5506ca85649bd4408af5f` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_2.png` | `2c3eaeb06630c6a559419c70bf3300d65848a9e5dd4fe2735def91d842c0317b` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_3.png` | `b384720af8f4e7875232d500d2a4c8975ab656f06cb21c10485c6ba66f55bdb5` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_4.png` | `2529207fd70ea59fc0dcd77dab222c120409c5901bb7edd8f1ce0091961e8d66` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_5.png` | `77f61fff4d1324e96926852bd3b4e4b60aaa92c2ee3e3efb8961c9efcfee55cf` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_6.png` | `ed97180154477b20cacc9d79817a678e4f0a79ce38bd435af64520e9883c2cd2` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/probes/v12-close-mask.png` | `d6c8d5e2273a36ab7e5fb020e6ef984a1b738432511bf5d20469113ccd918545` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/probes/v12-close.png` | `39d79649e5ad654a67477b44ed2dffdd5e03a7fce360c7642b6bbbcff7c138a6` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/probes/v12-raid-mask.png` | `42cd7048796afaeba3bcd18bf5ce765b401889ab6d59fb75ffa961d5cdfeaad7` |
@@ -465,11 +481,11 @@ It excludes the two reports and runtime logs.
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/probes/v13-sun250.png` | `df0f4a08fc9b8869496f35567f66de420693028f4c9d38b032eddda19f43b854` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/probes/v13-sun50-mask.png` | `2ccdeb7c05da423740a76c8ea1203e36ea3df79c03cf2991c8eb55c9f681a253` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/probes/v13-sun50.png` | `260dc659eb2f53da1524d7e1f8d8f8f04f10cba53b4e36657d5bf52adf0cb052` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/matching/ch1.jpg` | `e143767b639705312cf460a737e442d5fccce49afc23fdb523bb9d16b29070b2` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/matching/ch139.jpg` | `d0ae84c29a667136972496cb2fc4356ff78c396380857917f61203ad4af5fd00` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/matching/extra1.jpg` | `c540b9a51e2d5e640a34967c0d05dde13057c3ca2e1a70135efc1d062055a4d8` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/matching/extra2.jpg` | `d2c16d1883eede50876b42b24a8275b9ae51b8fc14f29e2fbd05ea731f6d78de` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/matching/extra3.jpg` | `188a7d3d1ad5b607c97ec6d1c06e77dff882417b932af8ed6f02607eff77918b` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/matching/ch1.jpg` | `125378ef161273088eb37519c38a027ec3098c89120c76b015df75f80a5836ad` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/matching/ch139.jpg` | `cbc499b5f896334d235a98991d782e0baf4a40bbf3636885027c342a04b9f26f` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/matching/extra1.jpg` | `efde5537410497be9098f87aee1dfbb1670c9bcf4ca4d625c8fab69ce4a30355` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/matching/extra2.jpg` | `dcfe2a3bf82e7d33cea0ed1943a85e1fc21ef47de96d7940dec43cb507d847e5` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/matching/extra3.jpg` | `d9b1d75600e3fc5edcf9b4e819be8fb41ab44391a596124fb19ea6f1cbcc3897` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/desktop-gpu/strip.png` | `df4343851dca58361e0b01b51da8b92fcf1e4488c91d77c85f63d0279623aedf` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/strip.png` | `54dd870e5f6f7d73fd9ee43e07ed23fb6c07ef4adb07ada5d46a7da2da355c38` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch139/strip.png` | `7ce0612e59ff1f3700a160910d9dedae52cffae84d10657371265c44ad08c095` |
