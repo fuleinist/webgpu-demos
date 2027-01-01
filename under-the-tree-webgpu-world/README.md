@@ -39,6 +39,12 @@ A valid URL such as `index.html?chapter=extra2` overrides the saved choice on lo
 You can still change chapters during the visit. The override protects your saved choice.
 Remove the parameter to restore it.
 
+## Surface detail in Round 7
+
+Select **Iron Fence** or **Trunk Valley** to see how the bark follows the first bend of each large branch.
+In **Burning City** and **Lost Streets**, the windows lean with the towers. Each face ends at a complete bay.
+In **Trost Overlook**, paving follows the curved wall. Each spire has a separate tile grid on each face.
+
 ## Tours in Round 6
 
 Press **F** to start the 60-second tour. The camera reaches views 4, 5 and 6 at 30, 40 and 50 seconds.
@@ -142,7 +148,7 @@ Run `node source/geo.mjs` to check the tree, lots, walls and clearance.
 See the [world specification](WorldSpec.md) for the layout, camera coordinates and light values.
 The [verification report](VERIFY_REPORT.md) lists the commands, results and limits.
 
-### SHA-256 for Round 6
+### SHA-256 for Round 7
 
 | Page | SHA-256 |
 | --- | --- |

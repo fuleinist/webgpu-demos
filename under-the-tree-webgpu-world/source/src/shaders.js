@@ -196,16 +196,26 @@ fn drive(p:vec2f)->f32{
 // Signed centreline distance, lateral offset and half width in metres.
 fn canalAt(p:vec2f)->vec3f{return vec3f(p.y+536.,p.x+96.,15.);}
 fn bed(c:vec3f)->bool{return c.x>=-1664.&&c.x<=8000.&&abs(c.y)<18.5;}
-struct Out{@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) @interpolate(flat) id:u32,@location(3) tint:f32};
+struct Out{@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) @interpolate(flat) id:u32,@location(3) tint:f32,@location(4) bay:vec2f};
 fn world(i:VIn)->Out{
- var id=u32(round(i.n.w*127.));
+ let tag=round(i.n.w*127.);
+ var id=u32(abs(tag));
  var p=i.p;
  // Collapse the marked groves in ch1, including their shadow geometry.
- if(id>=64u){
+ if(tag>=64.){
   id-=64u;
   if(U.wx.y==0.){p=vec3f(0.);}
  }
  var norm=i.n.xyz;
+ var bay=vec2f(-1.);
+ if(tag<0.){
+  // towerBody stores the dominant axis and its sign in the low two bits.
+  let code=u32(-1.-tag);
+  let major=sqrt(max(0.,1.-dot(norm.xy,norm.xy)))*select(1.,-1.,(code&1u)!=0u);
+  bay=vec2f(f32(code>>2u),round(norm.z*127.));
+  norm=select(vec3f(major,norm.y,norm.x),vec3f(norm.xy,major),(code&2u)!=0u);
+  id=16u;
+ }
  var tint=0.;
  if(id>=3u&&id<=7u){
   let a=dot(i.obj.xz,vec2f(17.,61.));
@@ -254,7 +264,7 @@ fn world(i:VIn)->Out{
   }
  }
  let q=p-U.cam.xyz;
- return Out(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),p,norm,id,tint);
+ return Out(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),p,norm,id,tint,bay);
 }
 @vertex fn vs(i:VIn)->Out{return world(i);}
 @vertex fn shadowVS(i:VIn)->Out{
@@ -310,7 +320,7 @@ fn surface(i:Out)->vec4f{
  let uvH=select(uv.x,dot(p.xz,vec2f(-n.z,n.x)/max(.001,nH)),angFace);
  let uvF=vec2f(uvH,p.y);
  var b=map(uv*.13);
- if(id==8u||id==9u||(id>=17u&&id<=23u)){
+ if(id==8u||id==9u||(id>=17u&&id<=23u)||(id==24u&&ch>=3.)){
   b=triMap(p*.13,n);
   g=triMap(p*.38,n);
  }
@@ -330,7 +340,10 @@ fn surface(i:Out)->vec4f{
  var value=1.;
  let ruinFloor=ch==4.&&(id<=3u||((id==24u||id==16u)&&n.y>.65));
  if(ruinFloor||(ch==4.&&(id==24u||id==7u))){
-  let planeUV=select(uvF,p.xz,ruinFloor);
+  // Use a local orthonormal basis on inclined stone. Keep the ground in XZ.
+  let across=vec3f(-n.z,0.,n.x)/max(.001,nH);
+  let slab=vec2f(dot(p,across),dot(p,cross(across,n)));
+  let planeUV=select(select(uvF,p.xz,ruinFloor),slab,(id==24u||id==16u)&&nH>.01);
   let rotUV=vec2f(planeUV.x*.8-planeUV.y*.6,planeUV.x*.6+planeUV.y*.8);
   // Multi-octave rotated domain warp hides repetition across macro and aerial views.
   let warp=map(planeUV*.0037);
@@ -347,8 +360,8 @@ fn surface(i:Out)->vec4f{
   let moss=smoothstep(.54,.86,mix(stone.g,macroPatch.g,.45)+.26*(warp2.r-.5)+.14*spall.b+.23*(warp.r-.5));
   var cover=moss;
   if(!ruinFloor){
-   let bF=map(uvF*.13);
-   let slabGrain=map(uvF*.62+bF.rg*.35);
+   let bF=map(planeUV*.13);
+   let slabGrain=map(planeUV*.62+bF.rg*.35);
    let hairline=(1.-smoothstep(0.,.055,slabGrain.a))*(1.-smoothstep(22.,85.,d));
    col*=1.-.18*hairline;
    let topFace=smoothstep(.15,.72,n.y);
@@ -529,7 +542,7 @@ fn surface(i:Out)->vec4f{
    }else if(onTrost){
     let arcS=atan2(relT.x,relT.y)*240.;
     let radDir=relT/max(1.,rT);
-    let horiz=select(rT,arcS,abs(dot(n.xz,radDir))>.55);
+    let horiz=select(rT,arcS,n.y>.75||abs(dot(n.xz,radDir))>.55);
     angW=horiz*.103;
     rowScale=.19;
     wallUV=vec2f(horiz,p.y);
@@ -540,6 +553,9 @@ fn surface(i:Out)->vec4f{
     wallUV=uv;
     walkR=p.z+536.;
    }
+  }
+  if(n.y>.75){
+   wallUV=select(p.xz,vec2f(wallUV.x,walkR),ch==0.&&!onBridge);
   }
   let bw=map(wallUV*.13);
   let rowW=floor(p.y*rowScale);
@@ -586,7 +602,8 @@ fn surface(i:Out)->vec4f{
  }else if((id>=13u&&id<=16u)||id==50u){
   let isKeep=ch<=1.&&id==15u;
   let winFreq=select(select(select(vec2f(.72,.48),vec2f(.58,.38),ch==2.),vec2f(.56,.42),id==16u),vec2f(.24,.16),isKeep);
-  let winCoord=uvF*winFreq;
+  let fitted=i.bay.x>=0.;
+  let winCoord=select(uvF*winFreq,i.bay,fitted);
   let fwWin=fwidth(winCoord);
   let aaFade=1./(1.+max(fwWin.x,fwWin.y)*3.2);
   let q=abs(fract(winCoord)-.5);
@@ -599,13 +616,13 @@ fn surface(i:Out)->vec4f{
   let lotSeed=select(select(lotCell,vec2f(3.,17.),onGate),vec2f(66.,376.),onKeep);
   let lotRaw=fract(sin(dot(lotSeed,vec2f(127.1,311.7)))*43758.5453);
   let lotH=select(lotRaw,a.r,angFace||(ch==0.&&p.z>-170.));
-  let bF=map(uvF*.13);
+  let bF=map(select(uvF,p.xz,n.y>.75&&id!=14u)*.13);
   col=vec3f(.63,.55,.46)*(.54+.60*bF.g+.16*bF.b)*select(1.,.86+.26*lotH,ch==1.||ch==2.);
   if(id==14u||(ch<3.&&id==13u&&n.y>.75)){
    let tMix=clamp(lotH*.72+a.r*.28,0.,1.);
    let roofScale=select(1.65,1.15,ch==2.);
    let slopeSin=max(.36,sqrt(max(.01,1.-n.y*n.y)));
-   let courseCoord=p.y/slopeSin*roofScale;
+   let courseCoord=select(p.y/slopeSin,p.z,nH<.01)*roofScale;
    let colCoord=uvH*roofScale;
    let fwR=fwidth(vec2f(colCoord,courseCoord));
    let rCourse=abs(fract(courseCoord)-.5);
@@ -631,7 +648,7 @@ fn surface(i:Out)->vec4f{
     col*=.42+.52*bF.r;
     if(ch==4.){col*=.86+.26*gDetail;col*=1.-.16*(1.-smoothstep(.35,.65,bF.a));}
    }
-   let course=smoothstep(.455,.5,abs(fract(p.y*1.15)-.5))*aaFade*(1.-cityFade)*select(.10,.14,ch==2.);
+   let course=smoothstep(.455,.5,abs(fract(select(p.y,winCoord.y/.42,fitted)*1.15)-.5))*aaFade*(1.-cityFade)*select(.10,.14,ch==2.);
    col*=1.-course;
    col*=1.-mix(.36,.12,cityFade)*aaFade*smoothstep(.43,.48,q.y);
    let frame=(1.-smoothstep(w+.01,w+.06,q.x))*(1.-smoothstep(.305,.35,q.y));

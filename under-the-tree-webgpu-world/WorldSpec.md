@@ -201,6 +201,23 @@ Each bird has a small body and two wing quads.
 The wings beat every 0.5 s with a separate phase for each bird.
 Apply only gentle wind sway to `extra3` foliage in the vertex shader so leaves do not stretch. Apply the same transform to the shadows.
 
+### Surface coordinates in Round 7
+
+The 23 main branches of the smaller tree share a ring at each bend.
+Near the trunk, the normals follow its lobes. The blend starts 0.05 m beyond the local radius and ends at 0.63 m.
+These distances apply before the chapter scale.
+
+The district wall walk uses arc length along the wall and radius across it. The straight walk uses two horizontal axes.
+Each spire face has a constant normal that includes the slope. The tiles follow that face up to its ridge.
+Horizontal caps use both horizontal coordinates. Tilted stone in the ruins uses two perpendicular axes in its own plane.
+The shader blends three projections for grain on the broken slabs in the last two chapters.
+
+In `extra2` and `extra3`, each leaning tower has a grid on each side.
+The builder rounds the width × 0.56 and the length × 0.42 to whole columns and rows.
+The negative vertex tag stores the column and the dominant axis with its sign.
+Two bytes retain the other normal components. The third byte stores the row.
+The vertex shader restores the unit normal and material 16. The vertex size stays at 16 bytes.
+
 ### Close materials
 
 The shader blends cylindrical and planar bark samples between radii of 4.75 and 7.25 m.
@@ -337,7 +354,7 @@ Clear the marker on normal exit or after 15 seconds of rendering.
 Keep camera state in a Float64Array and send 64 floats to the GPU.
 Reuse the pass descriptors, cell order and submission list across frames.
 
-## SHA-256 for Round 6
+## SHA-256 for Round 7
 
 | Page | SHA-256 |
 | --- | --- |

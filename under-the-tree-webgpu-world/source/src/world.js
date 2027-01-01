@@ -105,10 +105,11 @@ function tree(){
  rseed(613)
  const m=new Mesh(8),K=40
  // A continuous lobed bole gives each root a ridge at the collar.
+ const bole=(y,a)=>(1.76-.071*y+1.56*exp(-max(0,y)*1.23))*(1+.086*sin(8*a+y*.27)+.062*cos(5*a-y*.41)+.037*sin(13*a))
  for(let i=0;i<=28;i++){
-  let y=i*.5-.5,r=1.76-.071*y+1.56*exp(-max(0,y)*1.23)
+  let y=i*.5-.5
   for(let j=0;j<K;j++){
-   let a=j*tau/K,R=r*(1+.086*sin(8*a+y*.27)+.062*cos(5*a-y*.41)+.037*sin(13*a))
+   let a=j*tau/K,R=bole(y,a)
    let k=m.add(.19*sin(y*.7)+R*sin(a),22+y,R*cos(a)-.22*y,sin(a),.08+exp(-y),cos(a))
    let q=j===K-1?k+1-K:k+1
    if(i)m.quad(k,q,q-K,k-K)
@@ -141,7 +142,27 @@ function tree(){
  function limb(p,a,len,r,h,k){
   let q=[p[0]+sin(a)*len,p[1]+h,p[2]+cos(a)*len]
   let mid=[mix(p[0],q[0],.43)+.36*cos(a),p[1]+h*.6,mix(p[2],q[2],.43)-.36*sin(a)]
-  m.tube(p,mid,r,8,9,r*.78);m.tube(mid.map((x,i)=>mix(x,p[i],.085)),q,r*.79,8,9,r*.43)
+  if(k===3){
+   // Share one ring at the bend. Blend the base into the radial trunk normals.
+   let lower=unit(sub(mid,p)),upper=unit(sub(q,mid))
+   for(let j=0;j<=7;j++){
+    let c=j===7?q:p.map((v,i)=>mix(v,mid[i],j/6)),radius=r*(j===7?.43:1-.22*j/6)
+    let axis=j===7?upper:j===6?unit(sub(q,p)):lower
+    let side=unit(cross(axis,[0,1,0])),up=cross(axis,side),start=m.n
+    for(let i=0;i<9;i++){
+     let t=i*tau/9,n=side.map((v,k)=>v*cos(t)+up[k]*sin(t))
+     let pt=c.map((v,k)=>v+radius*n[k]),y=pt[1]-22
+     let x=pt[0]-.19*sin(y*.7),z=pt[2]+.22*y,a=Math.atan2(x,z)
+     let s=clamp((hypot(x,z)-bole(y,a)-.05)/.58)
+     let normal=[sin(a),.08+exp(-y),cos(a)].map((v,k)=>mix(v,n[k],s*s*(3-2*s)))
+     let u=m.add(...pt,...normal),v=start+(i+1)%9
+     if(j)m.quad(u-9,v-9,v,u)
+    }
+   }
+  }else{
+   m.tube(p,mid,r,8,9,r*.78)
+   m.tube(mid.map((x,i)=>mix(x,p[i],.085)),q,r*.79,8,9,r*.43)
+  }
   if(k)for(let s of [-1,1])limb(q,a+s*(.34+rand()*.68),len*(.6+.32*rand()),r*.44,.4+rand()*1.28,k-1)
   else spray(q)
  }
@@ -720,6 +741,37 @@ function memorial(m,D){
  }
 }
 // Preserve the later chapters and their seeded lot sequence.
+// Give each spire facet a constant slope and tangent for the tile courses.
+function spire(m,x,y,z,h,r,k,tip){
+ for(let i=0;i<k;i++){
+  let a=tau*(i+.5)/k,n=m.n
+  for(let j of [i,i+1])for(let t of [0,1]){
+   let b=tau*j/k,d=t?tip:r
+   m.add(x-d*sin(b),y+t*h,z-d*cos(b),-sin(a),(r-tip)*cos(PI/k)/h,-cos(a),14)
+  }
+  m.quad(n,n+2,n+3,n+1)
+ }
+}
+// Fit complete window bays to the four sides of a leaning tower.
+function towerBody(m,p,q,d,w,id=16){
+ let start=m.n
+ m.sweep(p,q,d,w,id)
+ if(id!==16)return
+ let rows=Math.round(hypot(...sub(q,p))*.42)
+ for(let i=start+8;i<m.n;i+=4){
+  let j=i*16+12,axis=abs(m.b[j])>abs(m.b[j+2])?0:2
+  let face=axis+(m.b[j+axis]<0?1:0)
+  let cols=Math.round((i<start+16?d:w)*.56)
+  // The two small normal components and the face determine the third.
+  // Negative tags encode the column and face. The remaining byte holds the row.
+  let across=i===start+8||i===start+20
+  for(let k=0;k<4;k++,j+=16){
+   let u=(across?k===1||k===2:k>=2)?cols:0
+   let v=(across?k>=2:k===1||k===2)?rows:0
+   m.b[j]=m.b[j+2-axis];m.b[j+2]=v;m.b[j+3]=-1-4*u-face
+  }
+ }
+}
 function townLot(m,ch,roofs,i,j,x,y,z,w,d,outer){
  const detailRoll=outer?rand():1
  if(ch===1){
@@ -732,7 +784,7 @@ function townLot(m,ch,roofs,i,j,x,y,z,w,d,outer){
     const sh=h+10+hash(i,j,30)*18
     m.sweep([x,y,z],[x,sh,z],6,6,15)
     m.sweep([x,sh-1,z],[x,sh,z],6.8,6.8,12)
-    m.tube([x,sh,z],[x,sh+12,z],4.8,14,4,.1)
+    spire(m,x,sh,z,12,4.8,4,.1)
    }
   }
  }else if(ch===2){
@@ -768,19 +820,19 @@ function townLot(m,ch,roofs,i,j,x,y,z,w,d,outer){
      m.quad(k0,k0+1,k0+2,k0+3)
     }
     m.tube([tx,th-.4,tz],[tx,th+.25,tz],2.05,12,8,2.05)
-    m.tube([tx,th+.25,tz],[tx,th+4.2,tz],1.85,14,8,.18)
+    spire(m,tx,th+.25,tz,3.95,1.85,8,.18)
    }
    if(detailRoll<.02){
     let sh=h2+10+hash(i,j,2)*12
     m.sweep([x,y,z],[x,sh,z],6,6,15)
     m.sweep([x,sh-.8,z],[x,sh,z],6.8,6.8,12)
-    m.tube([x,sh,z],[x,sh+11,z],4.5,14,4,.1)
+    spire(m,x,sh,z,11,4.5,4,.1)
    }
   }
  }else if(ch===3){
   // Extra 2: ruined burning town with broken towers and tilted slabs.
   let lean=(hash(i,j,3)-.5)*3.4,h3=y+12+hash(i,j,4)*28+(outer?hash(i,j,5)*14:0)
-  m.sweep([x,y-6,z],[x+lean,h3,z],d,w,16)
+  towerBody(m,[x,y-6,z],[x+lean,h3,z],d,w)
   roofs.push([x+lean,h3,z])
   if(outer&&hash(i,j,6)<.65){
    let s1=hash(i,j,7)*3.2,s2=(hash(i,j,8)-.5)*4
@@ -791,7 +843,7 @@ function townLot(m,ch,roofs,i,j,x,y,z,w,d,outer){
   // Extra 3: irregularly scattered mossy ruins with varied multi-axis tilt and rubble.
   let lx=(hash(i,j,10)-.5)*6.8,lz=(hash(i,j,34)-.5)*5.8
   let h4=y+0.8+hash(i,j,11)**1.35*15.5
-  m.sweep([x,y-5,z],[x+lx,h4,z+lz],d*(.72+hash(i,j,35)*.45),w*(.72+hash(i,j,36)*.45),hash(i,j,12)<.48?24:16)
+  towerBody(m,[x,y-5,z],[x+lx,h4,z+lz],d*(.72+hash(i,j,35)*.45),w*(.72+hash(i,j,36)*.45),hash(i,j,12)<.48?24:16)
   if(hash(i,j,13)<.62){
    let rx=x+lx*.85,rz=z+lz*.85,sl=(hash(i,j,14)-.5)*4.2
    m.sweep([rx-w*.55,h4-.8,rz],[rx+w*.55,h4+1.2+sl,rz+sl*.6],d*.7,.82,24)
@@ -1031,7 +1083,7 @@ function keep(m,ch){
   const p=x+dx,q=z+dz
   if(ch>=3){
    const top=h*(ch===3?.83:.36)
-   m.sweep([p,-1,q],[p+3,top,q-1],d,w,16)
+   towerBody(m,[p,-1,q],[p+3,top,q-1],d,w)
    m.sweep([p-w*.45,top-2,q],[p+w*.6,top+1,q+1],d*.87,1.3,24)
    return
   }
@@ -1045,10 +1097,10 @@ function keep(m,ch){
  if(ch>=3)return
  for(let i of [-1,1])for(let j of [-1,1]){
   const u=x+13*i,v=z+10*j
-  m.tube([u,39,v],[u,53,v],5.6,14,8,.1)
+  spire(m,u,39,v,14,5.6,8,.1)
  }
  for(let h of [12.6,49])m.sweep([x,h,z],[x,h+.85,z],h>31?15:27.6,h>31?15:33.6,12)
- m.tube([x,60.4,z],[x,78,z],11,14,8,.2)
+ spire(m,x,60.4,z,17.6,11,8,.2)
 }
 function trost(ch,roofs){
  if(ch)rseed(306)
