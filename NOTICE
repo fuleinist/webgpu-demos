@@ -1,0 +1,19 @@
+webgpu-demos
+https://github.com/fuleinist/webgpu-demos
+
+This project incorporates algorithms, shader models, and ground-surface design
+patterns adapted from GroundsJS (Apache License 2.0):
+
+GroundsJS
+Copyright 2026 Max Liebscher
+https://github.com/maxliebscher/GroundsJS
+
+This product includes code adapted from GroundsJS by Max Liebscher,
+licensed under the Apache License, Version 2.0:
+http://www.apache.org/licenses/LICENSE-2.0
+
+Specifically, `shared/grounds/` adapts GroundsJS's unified Surface record,
+living material refinements (cavity occlusion, pore-before-film wetness,
+recess-first layer reveal), 3-scale mineral grain synthesis, corridor/way
+masks, and camera-following reactive footprint bed for raw WebGPU / WGSL
+single-file demos.
