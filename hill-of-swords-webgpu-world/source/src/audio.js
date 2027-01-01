@@ -1,10 +1,22 @@
+let stepBuf
+function playStep(kind){
+ if(!ac||muted||!stepBuf)return
+ const t=ac.currentTime,voice=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain()
+ voice.buffer=stepBuf;f.type='bandpass'
+ const snow=kind==='snow',earth=kind==='earth'
+ f.frequency.value=(snow?1950:earth?640:980)*(0.88+rand()*.24)
+ f.Q.value=snow?1.4:earth?1.8:1.1
+ const peak=snow?.065:earth?.05:.032,dur=snow?.11:earth?.075:.085
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur)
+ voice.connect(f).connect(g).connect(master);voice.start(t,rand()*4,dur+.02)
+}
 let ac,master,muted=false
 function mute(){muted=!muted;$('sound').textContent=muted?'Sound off':'Sound on';if(ac)master.gain.setTargetAtTime(muted?0:.37,ac.currentTime,.05)}
 function audioStart(){
  if(ac){ac.resume();return}
  ac=new AudioContext()
  master=ac.createGain();master.gain.value=muted?0:.37;master.connect(ac.destination)
- const rate=ac.sampleRate,noise=ac.createBuffer(2,rate*6,rate),ir=ac.createBuffer(2,rate*3,rate)
+ const rate=ac.sampleRate,noise=ac.createBuffer(2,rate*6,rate),ir=ac.createBuffer(2,rate*3,rate);stepBuf=noise
  rseed(113)
  for(let j=0;j<2;j++){
  let a=noise.getChannelData(j),b=ir.getChannelData(j)

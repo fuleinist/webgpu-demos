@@ -1,11 +1,11 @@
 const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,solidPipe,solidBG,weaponPipe,weaponBG,scenePipe,skyPipe,shadowPipe,weaponSunPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
-let terrain,hills,works,cells,instances,ambient,contacts,birdPipe,birdBG,vapourMap,forgeTex
+let terrain,hills,works,cells,instances,ambient,contacts,birdPipe,birdBG,vapourMap,forgeTex,groundSys
 let uni,tex,shadow,weaponShadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false
-let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
+let last=0,lastDt=.016,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 let cloudPass,sunPass,sunBG,weaponSunPass,weaponSunBG,seedPipe,seedBG
 // Azimuth, elevation, sun, zenith, horizon, clouds, fog, ambient, grass, steel,
@@ -26,7 +26,7 @@ const snowLight=[
  [.013,.030,.082, .085,.14,.25, .030,.054,.115, .058,.105,.195, .038,.072,.168]
 ]
 function setSeason(cold){
-  winter=cold
+  winter=cold;if(groundSys)groundSys.clear()
   $('season').value=seasons[+winter]
   if(ready&&seasonOverride<0)storage('hillSeason',seasons[+winter])
   updateLight()
@@ -189,6 +189,7 @@ function render(){
  dev.queue.writeBuffer(uni,0,UB)
  sortCells()
  let enc=dev.createCommandEncoder()
+ if(groundSys){groundSys.update(enc,F[0],F[2],F[8],F[10],lastDt,{winter,hour,flying,paused,pathDist:hillPathDist});if(groundSys.stepPulse)playStep(groundSys.lastKind)}
  landscape(enc)
  blitPass(enc,rayPass);blitPass(enc,blurPass)
  for(let i=0;i<bloomPass.length;i++)blitPass(enc,bloomPass[i])
@@ -222,6 +223,10 @@ function bakeForgeMaps(){
  dev.queue.submit([enc.finish()])
  return t.createView({dimension:'2d-array'})
 }
+function hillPathDist(x,z){
+ const seg=(ax,az,bx,bz)=>{const px=x-ax,pz=z-az,dx=bx-ax,dz=bz-az,h=clamp((px*dx+pz*dz)/(dx*dx+dz*dz+1e-6),0,1);return hypot(px-dx*h,pz-dz*h)}
+ return min(seg(15,16,6.5,8.5),seg(6.5,8.5,.2,3.2),seg(.2,3.2,-4.4,0))
+}
 async function bake(){
  let b=dev.createBuffer({size:N*4,usage:B.STORAGE|B.COPY_SRC}),g=dev.createBuffer({size:N*4,usage:B.MAP_READ|B.COPY_DST})
  let shape=buffer(new Float32Array(spine),B.STORAGE)
@@ -232,6 +237,7 @@ async function bake(){
  tex=image(1024,1024,'rgba8unorm',1,true,T.STORAGE_BINDING)
  compute(detail,[tex],128,128)
  forgeTex=bakeForgeMaps()
+ groundSys=createGroundSystem(dev,LV,forgeMip)
  weaponShadow=image(SHADOW,SHADOW,'depth16unorm',1,true)
  shadow=image(SHADOW_WIDE,SHADOW_WIDE,'depth16unorm',1,true)
  dev.queue.writeBuffer(uni,0,UB)
@@ -245,8 +251,8 @@ async function bake(){
  weaponSunPass=pass(null,weaponShadow);weaponSunBG=group(weaponSunPipe,uni)
  bakeLight()
  weaponBG=group(weaponPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,forgeTex)
- solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow)
- sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow)
+ solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni)
+ sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
  birdBG=group(birdPipe,uni);seedBG=group(seedPipe,uni)
 }
@@ -269,7 +275,7 @@ function aim(x,y,z,a,b,c){
  F[0]=x;F[1]=y;F[2]=z;F[3]=Math.atan2(a-x,z-c);F[4]=Math.atan2(b-y,hypot(a-x,c-z))
  F[8]=F[9]=F[10]=0
 }
-function pose(n){$('views').value=n;flying=bench=false;aim(...POSES[n])}
+function pose(n){$('views').value=n;flying=bench=false;aim(...POSES[n]);if(groundSys)groundSys.clear()}
 function collide(){
   let x=F[0]=clamp(F[0],-46,46),y=F[1]=clamp(F[1],-12,36),z=F[2]=clamp(F[2],-46,46)
  for(let j=0;j<obstacles.length;j++){
@@ -320,7 +326,7 @@ function tune(){
  if(pix!==prevPix)dirty=true
 }
 function frame(now){
- let dt=last?(now-last)*.001:.016;last=now
+ let dt=last?(now-last)*.001:.016;last=now;lastDt=min(.06,dt)
  dtAvg+=.06*(dt*1000-dtAvg)
  if(!stamp){ms=dtAvg;if(hook)hook(dt*1000)}
  let step=min(dt,.1)
