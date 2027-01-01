@@ -39,6 +39,14 @@ A valid URL such as `index.html?chapter=extra2` overrides the saved choice on lo
 You can still change chapters during the visit. The override protects your saved choice.
 Remove the parameter to restore it.
 
+## Close views in Round 5
+
+Select **Trunk Valley** to see the bark change from the trunk to the outer branches.
+In **Outer Gate**, the foreground trees keep their leaf texture across sloping faces.
+In **Iron Fence**, small leaves break the outline of the hedges.
+**Vintage Cars** and **Launchers** show the paint and metal grain on horizontal and vertical panels.
+In **Hollow Arch**, long fibres follow the root collar. Folds catch the light on the ivy to the right.
+
 ## One city across five chapters
 
 Press **5** in a later chapter to see the city from above.
@@ -127,10 +135,10 @@ Run `node source/geo.mjs` to check the tree, lots, walls and clearance.
 See the [world specification](WorldSpec.md) for the layout, camera coordinates and light values.
 The [verification report](VERIFY_REPORT.md) lists the commands, results and limits.
 
-### SHA-256 for Round 4
+### SHA-256 for Round 5
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `09e6e2a6234dc58cc1d5749c49a0bc8b113fb55290f4f242ecae644576dfe0f1` |
-| `dev.html` | `523b0a96c73ebe3e63bede9e1d100f1b3bcc40e0896578eaeaef8fcb2c11d284` |
-| `readable.html` | `286dca04c41b224560f190404a211e6e2899c8beffb6397ba347c4fd47d4f055` |
+| `index.html` | `65417daec27c3b4c0ad71c576d41fa30b2c9233d0a8514224fbd910af7fbd317` |
+| `dev.html` | `6fa7e11be0a75f54b6b4c1d3ebd27f94a5d86401abc2149ea2de1552650d168b` |
+| `readable.html` | `a59483642d0d0ab3465cadf3bbcb796f5a04eca98d0983670dfb482ff243db76` |

@@ -655,8 +655,21 @@ function car(m,x,y,z,truck,dir=1,yaw=0,tilt=0,D=null){
   rotCar(Math.atan(((gfl+gfr)-(grl+grr))/(4*wl)),Math.atan(((gfr+grr)-(gfl+grl))/(4*wd)),(gfl+gfr+grl+grr)*.25-.02)
  }else rotCar()
 }
+// A folded blade with two lit faces. The base sits on the stem or hedge core.
+function leaf(m,p,tip,across){
+ let fold=unit(cross(tip,across))
+ if(fold[1]<0)fold=fold.map(v=>-v)
+ for(let side of [-1,1]){
+  let n=m.n,normal=fold.map((v,i)=>v+side*across[i]*6)
+  for(let [t,w,h] of [[0,0,0],[.22,.85,0],[.48,1,0],[1,0,0],[.37,0,.023]]){
+   m.add(...p.map((v,i)=>v+t*tip[i]+side*w*across[i]+h*fold[i]),...normal,23)
+  }
+  for(let i=0;i<3;i++)m.tri(n+i,n+i+1,n+4)
+ }
+}
 function memorial(m,D){
  const at=(a,h,r=14)=>[r*sin(a),22+h,r*cos(a)]
+ const radius=i=>i%15===0||i%15===10?.02:.14+.08*sin(PI*(i%15)/10)+.065*hash(i,7,1)
  for(let k=0;k<180;k++){
   let a=tau*k/180,b=tau*(k+1)/180
   if(k>=84&&k<96)continue
@@ -669,8 +682,15 @@ function memorial(m,D){
   }
   for(let y of [.29,.9])m.tube(at(a,y),at(b,y),.036,17)
   if(k%15<10){
-   let seg=k%15,hr0=seg===0?.01:.14+.13*sin(PI*seg/10),hr1=seg===9?.01:.14+.13*sin(PI*(seg+1)/10)
+   let hr0=radius(k),hr1=radius(k+1)
    m.tube(at(a,.15,12.6),at(b,.15,12.6),hr0,23,8,hr1)
+   for(let j=0;j<36;j++){
+    let t=hash(k,j,1),ang=mix(a,b,t),u=(hash(k,j,2)-.5)*3.6
+    let r=mix(hr0,hr1,t)*.85,l=.085+.12*hash(k,j,3)
+    let p=at(ang,.15+r*cos(u),12.6+r*sin(u)),w=.035+.04*hash(k,j,4)
+    let tilt=l*(hash(k,j,5)-.5)
+    leaf(m,p,[l*sin(u)*sin(ang)+tilt*cos(ang),l*(.23+cos(u)),l*sin(u)*cos(ang)-tilt*sin(ang)],[w*cos(ang),0,-w*sin(ang)])
+   }
   }
  }
  // Two cars inside the fence and one on the north shoulder.
@@ -820,11 +840,17 @@ function ruins(m,D){
     m.tube([x+.26*j*ca,y+h-.1,z+.26*j*sa],[x+.26*j*ca+rLean,y+h+rLen,z+.26*j*sa+(hash(i,j,44)-.5)*.35],.032,17,5)
    }
    for(let j=0;j<3;j++){
-    let p=[x+.42*j*ca,y+h-.15,z+.42*j*sa]
-    for(let k=1;k<=7;k++){
-     let q=[p[0]+.12*sa,p[1]-.36,p[2]+.1*sin(k+j)]
-     m.tube(p,q,.052,23,4)
-     for(let side of [-1,1])m.tube(p,[p[0]+.12,p[1]-.12,p[2]+.22*side],.14,23,5,.018)
+    let seed=X*13+i*3+j,last=i===N-1
+    let offset=last?(j-1)*.31:.16+j*.53
+    let at=(u,v,d)=>[x+ca*u-sa*d,y+h-v,z+sa*u+ca*d]
+    let p=at(offset,.25,last?-.52:0)
+    let count=7+floor(7*hash(seed,0,1))
+    for(let k=0;k<count;k++){
+     let drop=.2+(k+.45*hash(seed,k,6))*min(.24,(h-.48)/count)
+     let q=at(offset+.10*sin(seed+k*.63),drop,.54+.08*hash(seed,k,2))
+     m.tube(p,q,.019,23,5,.017)
+     let side=(seed+k)%2?1:-1,l=.13+.13*hash(seed,k,3),w=.07+.05*hash(seed,k,4)
+     leaf(m,q,[side*l*ca-.10*sa,-.13-.17*hash(seed,k,5),side*l*sa+.10*ca],[w*ca,w*side*.65,w*sa])
      p=q
     }
    }

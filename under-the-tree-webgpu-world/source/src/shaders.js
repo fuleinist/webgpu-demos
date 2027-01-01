@@ -233,6 +233,7 @@ fn world(i:VIn)->Out{
    let gw=1.+.44*(U.wx.z-1.);
    p.x*=gw;p.z*=gw;
    p.y=22.+20.*U.wx.z*t;
+   if(id==8u){norm.y*=gw/U.wx.z;}
    if(id==10u){p.x+=.052*sin(p.z*1.3+U.cam.w*1.8)+.024*sin(p.x*4.+U.cam.w*3.);tint=t;}
   }
  }
@@ -290,6 +291,11 @@ fn vis(p:vec3f,facing:f32)->f32{
  }}
  return s/9.;
 }
+// Weight each projection by its facing area. Avoid edge-on texture streaks.
+fn triMap(p:vec3f,n:vec3f)->vec4f{
+ let w=n*n*n*n;
+ return (w.x*map(p.zy)+w.y*map(p.xz)+w.z*map(p.xy))/(w.x+w.y+w.z);
+}
 fn surface(i:Out)->vec4f{
  let id=select(i.id,2u,i.id==25u&&U.wx.y==0.);let p=i.p;let n=normalize(i.n);let d=distance(p,U.cam.xyz);let ch=U.wx.y;
  if(id==51u){
@@ -297,13 +303,17 @@ fn surface(i:Out)->vec4f{
   return vec4f(mix(mFog,vec3f(.09,.155,.22),.38*(1.-.45*smoothstep(1600.,6500.,abs(p.x)))),1.);
  }
  let v=normalize(U.cam.xyz-p);
- let a=map(p.xz*.043);let g=map(p.xz*.38);
+ let a=map(p.xz*.043);var g=map(p.xz*.38);
  let uv=vec2f(select(p.x,p.z,abs(n.x)>abs(n.z)),p.y);
  let nH=length(n.xz);
  let angFace=nH>.05&&min(abs(n.x),abs(n.z))>.15*nH;
  let uvH=select(uv.x,dot(p.xz,vec2f(-n.z,n.x)/max(.001,nH)),angFace);
  let uvF=vec2f(uvH,p.y);
- let b=map(uv*.13);
+ var b=map(uv*.13);
+ if(id==8u||id==9u||(id>=17u&&id<=23u)){
+  b=triMap(p*.13,n);
+  g=triMap(p*.38,n);
+ }
  var col=U.grass.rgb;
  var ao=.94;
  var glow=vec3f(0.);
@@ -422,8 +432,9 @@ fn surface(i:Out)->vec4f{
   glow=col*select(.104,.138,ch==0.);
  }else if(id==5u){col=vec3f(.96,.57,.08);}
  else if(id==8u||id==9u){
-  let isHero=id==8u&&r<select(6.,24.,ch==4.);
   let wood=select(p,(p-vec3f(0,22,0))*.25+vec3f(0,22,0),ch==4.);
+  // Blend samples, never wrapped coordinates. Keep beams and ground roots planar.
+  let trunk=select(0.,1.-smoothstep(4.75,7.25,length(wood.xz)),id==8u);
   let ty=max(0.,wood.y-22.);
   let gw=select(1.+.44*(U.wx.z-1.),1.,ch==4.);
   let czOff=select(-.22*ty*(gw/max(.1,U.wx.z)),0.,ch==4.);
@@ -433,20 +444,22 @@ fn surface(i:Out)->vec4f{
   let uCyl=angUV*.15915494;
   let bend=map(wood.xz*.052+wood.y*.017);
   let barkUV=wood.xz+vec2f(.59*bend.g,.44*bend.r)+.077*sin(wood.y*1.4+wood.xz);
-  let flareMix=select(0.,smoothstep(32.,23.,wood.y),ch==4.);
+  let flareMix=select(0.,1.-smoothstep(23.,32.,wood.y),ch==4.);
   let veinBase=map(vec2f(uCyl*select(4.,6.,ch==4.)+sin(wood.y*.38+bend.g*2.2)*.03,wood.y*.11+bend.r*.18));
   let veinFlare=map(vec2f(uCyl*12.+sin(wood.y*.42+bend.g*2.2)*.02,wood.y*.20+bend.r*.14));
   let veinHero=mix(veinBase,veinFlare,flareMix*.65);
-  let vein=select(map(barkUV*.34),veinHero,isHero);
+  let vein=mix(map(barkUV*.34),veinHero,trunk);
   let fineDist=select(smoothstep(8.,34.,d),smoothstep(60.,360.,d),ch==4.);
-  let fineBark=mix(select(map(barkUV*2.1).g,map(vec2f(uCyl*select(12.,18.,ch==4.),wood.y*.24)).g,isHero),.5,fineDist);
+  let fineBark=mix(mix(map(barkUV*2.1).g,map(vec2f(uCyl*select(12.,18.,ch==4.),wood.y*.24)).g,trunk),.5,fineDist);
   let ridgeA=.5+.5*sin(angUV*26.+bend.g*7.+sin(wood.y*.9)*.8);
   let ridgeB=.5+.5*sin(angUV*48.+bend.r*9.+sin(wood.y*1.3)*.7);
   let ridge=mix(ridgeA,ridgeB,flareMix*.60);
-  let fissure=select(1.-smoothstep(.03,.21,vein.a),smoothstep(.26,.74,ridge)*.65+.35*(1.-smoothstep(.04,.24,vein.a)),isHero);
-  let bark=.34+.84*vein.g+.42*vein.b+.24*b.r-select(.28,select(.22,.28,ch==4.),isHero)*fissure+(fineBark-.5)*select(.28,.38,ch==4.);
-  let lines=select(map(barkUV*.93+.083*vein.g),map(vec2f(uCyl*select(6.,12.,ch==4.)+.04*vein.g,wood.y*.16)),isHero);
-  let ink=smoothstep(.006,.074,lines.a);
+  let collar=trunk*flareMix;
+  let groove=smoothstep(.26,.74,ridge);
+  let fissure=mix(1.-smoothstep(.03,.21,vein.a),mix(groove,1.-smoothstep(.04,.24,vein.a),.35*(1.-collar)),trunk);
+  let bark=.34+.84*vein.g+.42*vein.b+.24*b.r-mix(.28,select(.22,.28,ch==4.),trunk)*fissure+(fineBark-.5)*select(.28,.38,ch==4.);
+  let lines=mix(map(barkUV*.93+.083*vein.g),map(vec2f(uCyl*select(6.,12.,ch==4.)+.04*vein.g,wood.y*.16)),trunk);
+  let ink=mix(smoothstep(.006,.074,lines.a),.78,trunk*mix(.62,1.,flareMix));
   col=mix(vec3f(.195,.141,.094),vec3f(.13,.17,.071),smoothstep(.58,.82,b.r+.13*n.y))*bark*(.33+1.12*lines.g)*(.73+.27*ink);
   if(ch==0.&&id==9u&&min(abs(p.z+176.),abs(p.z+536.))<4.&&p.x>28.&&p.x<40.&&p.y<13.){
    let plank=abs(fract(p.x*1.65)-.5);
@@ -455,24 +468,34 @@ fn surface(i:Out)->vec4f{
    direct=.48+.52*facing;
    glow=col*.32;
   }
-  if(isHero){
-   let collarMoss=smoothstep(23.8,22.1,wood.y)*smoothstep(.15,.72,n.y+.35*(b.g-.5));
+  if(trunk>0.){
+   let collarMoss=trunk*(1.-smoothstep(22.1,23.8,wood.y))*smoothstep(.15,.72,n.y+.35*(b.g-.5));
    if(ch!=3.){col=mix(col,col*vec3f(.62,.92,.48),collarMoss*select(.42,.62,ch==4.));}
-   ao*=.80+.20*(1.-fissure*.75);
+   ao*=1.-.15*trunk*fissure;
   }
   if(ch==4.){
    let hatchFade=1.-smoothstep(35.,115.,d);
    let h1=smoothstep(.36,.68,sin((wood.x*1.1+wood.z*1.1)*18.+wood.y*2.4+vein.g*6.)*.5+.5);
    let h2=smoothstep(.38,.70,sin((wood.x-wood.z)*14.-wood.y*9.5+lines.r*5.)*.5+.5);
    let hatch=mix(.54,1.,h1*.65+h2*.35);
-   col*=mix(1.,hatch,hatchFade*.72);
+   // Angular repeats close at the wrap. Long fibres replace cell outlines at the flare.
+   let flow=uCyl*32.+.085*sin(wood.y*1.6+angUV*9.)+.16*(bend.g-.5);
+   let fibre=map(vec2f(flow,wood.y*.085));
+   let split=1.-smoothstep(.14,.42,fibre.r);
+   let grain=.96+.70*(fibre.r-.5)+.48*(fibre.g-.5)-.34*split+.24*(fineBark-.5);
+   col*=mix(mix(1.,hatch,hatchFade*.72),grain*(.91+.09*ridge),collar);
   }
   ao*=.42+.58*smoothstep(21.85,23.25,wood.y);
  }else if(id==10u||id==23u){
-  let fleck=map((p.xz+p.y*vec2f(.46,1.))*.24);
+  var fleck=map((p.xz+p.y*vec2f(.46,1.))*.24);
   let microFade=smoothstep(6.,32.,d);
-  let microLeaf=mix(map((p.xz+p.y*vec2f(.72,1.15))*1.35).r,.5,microFade);
-  let midLeaf=mix(map((p.xz+p.y*vec2f(.58,.92))*.52).g,.46,smoothstep(45.,260.,d));
+  var microLeaf=mix(map((p.xz+p.y*vec2f(.72,1.15))*1.35).r,.5,microFade);
+  var midLeaf=.46;
+  if(id==23u){
+   fleck=triMap(p*.24,n);
+   microLeaf=mix(triMap(p*1.35,n).r,.5,microFade);
+   midLeaf=mix(triMap(p*.52,n).g,.46,smoothstep(45.,260.,d));
+  }
   let litEdge=smoothstep(.45,.95,i.tint+n.y*.22);
   col=mix(vec3f(.022,.095,.068),U.grass.rgb*1.29,smoothstep(.27,.72,fleck.r+.16*n.y+(microLeaf-.5)*.30+select(0.,(midLeaf-.46)*.52,id==23u)));
   if(id==10u){col=mix(col,col*vec3f(1.08,1.18,.82),litEdge*(1.-microFade)*.28);}
@@ -635,7 +658,10 @@ fn surface(i:Out)->vec4f{
    let rust=smoothstep(.35,.78,b.r+.25*(g.b-.5));
    col=mix(vec3f(.065,.055,.048),vec3f(.24,.095,.042),rust);
   }
-  if(ch==2.){ao*=.56+.44*smoothstep(21.95,22.55,p.y);}
+  if(ch==2.){
+   ao*=.56+.44*smoothstep(21.95,22.55,p.y);
+   if(abs(r-14.)<.25){col=col*(.78+.43*b.g)+U.skyHor.rgb*(.009+.04*pow(max(0.,1.-abs(dot(n,v))),3.));}
+  }
  }
  else if(id==18u){
   let metalSpec=pow(max(0.,dot(reflect(-U.sun.xyz,n),v)),28.)*.35;
