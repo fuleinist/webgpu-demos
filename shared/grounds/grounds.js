@@ -261,7 +261,7 @@ function createGroundSystem(dev,lv,mipCode){
   surfaceAt(x,z,opts){
    const cold=!!(opts&&opts.winter)
    const h=opts&&opts.hour!=null?opts.hour:0
-   const wetBase=cold?.12:[.18,.42,.05,.24,.48][h]||.18
+   const wetBase=cold?.12:([.18,.42,.05,.24,0][h]??.18)
    if(cold)return {kind:'snow',wet:wetBase,hard:false}
    // Check if walker is on the worn footpath leading to the Dragon Slayer (-4.4, 0).
    const pathD=opts&&opts.pathDist?opts.pathDist(x,z):99

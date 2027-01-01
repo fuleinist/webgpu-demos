@@ -745,14 +745,15 @@ fn surface(i:Out)->vec4f{
       let swordSoil=smoothstep(.24,.78,cont.r)*.72;
       let wearMask=clamp(max(pathMask,max(swordSoil,tr.b*.65)),0.,1.);
       let lawnSurf=GroundSurface(c,(g3.gb-.5)*.18,.88,0.,1.,1.,(g3.r-.55)*.024,.45);
-      let earthTint=select(vec3f(.24,.18,.12),vec3f(.07,.09,.13),night)*(.68+.58*g3.r)*(amb*(.62+.38*normal.y)+key*(.12+.88*facing)*vis*(.32+.68*opening))*ao;
+      let earthDay=vec3f(.24,.18,.12)*(.68+.58*g3.r)*(amb*(.62+.38*normal.y)+key*(.12+.88*facing)*vis*(.32+.68*opening))*ao;
+      let earthTint=select(earthDay,c*mix(.88,1.06,g3.r)*(1.-tr.r*.18),night);
       let earthSurf=GroundSurface(earthTint,(g3.gb-.5)*.38+trS*.4,.92,0.,1.-tr.r*.22,1.,-.018-tr.r*.028,.88);
       var gs=groundReveal(lawnSurf,earthSurf,wearMask,.34);
       let nG=normalize(normal+vec3f(gs.slope.x,0.,gs.slope.y)*.42);
       groundCavities(&gs,sun,nG);
-      groundWetness(&gs,G.env.x+wearMask*.12+tr.a*.55);
+      if(!night){groundWetness(&gs,G.env.x+wearMask*.12+tr.a*.55);}
       let H=normalize(sun+v);
-      let dewSpec=pow(max(0.,dot(nG,H)),mix(10.,48.,1.-gs.rough))*(1.-gs.rough)*vis*(.25+.75*opening)*.22;
+      let dewSpec=select(pow(max(0.,dot(nG,H)),mix(10.,48.,1.-gs.rough))*(1.-gs.rough)*vis*(.25+.75*opening)*.22,0.,night);
       c=gs.colour*gs.ao*mix(.78,1.,gs.lit)+key*dewSpec;
     }
   }else{
