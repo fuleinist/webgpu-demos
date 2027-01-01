@@ -9,7 +9,7 @@ let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 let flightPipe,flightBG,burstPipe,burstBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
 // Directions, eight RGB triples, bloom, shafts, extinction, cloud gap and exposure.
-const lightSets=[[-93,25,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.258],
+const lightSets=[[-111,32,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.210],
 [22,19,2.45,2.02,1.22,0.06,0.105,0.135,0.34,0.44,0.48,0.15,0.19,0.23,0.34,0.40,0.36,0.26,0.33,0.30,0.125,0.23,0.078,1.00,1.01,0.92,0.056,2.2,0.00088,0.16,0.48],
 [65,44,1.98,1.82,1.52,0.48,0.58,0.72,0.95,0.97,1.00,1.12,1.15,1.18,0.72,0.75,0.78,0.62,0.65,0.69,0.17,0.25,0.12,0.99,1.00,1.00,0.036,0.35,0.00058,0.04,1.06],
 [-24,38,0.42,0.52,0.88,0.012,0.020,0.052,0.18,0.075,0.055,0.065,0.072,0.11,0.16,0.085,0.078,0.26,0.27,0.38,0.18,0.18,0.16,1.06,0.96,0.98,0.11,0.85,0.0014,0,0.38],
@@ -141,11 +141,23 @@ function drawCells(p,bake){
     if(c.b&&chapter!==2)mesh(p,rocks[d>300?1:0],c.b,c.start+c.t+c.s)
  }
 }
-function scenery(p){
+function scenery(p,bake=false){
  mesh(p,chapter===4?giantTree:works);mesh(p,terrain)
  mesh(p,valley)
  if(!chapter)mesh(p,rampart)
- mesh(p,cities[chapter])
+ const city=cities[chapter]
+ mesh(p,city)
+ if(city.blocks)for(let i=0;i<city.blocks.length;i++){
+  const block=city.blocks[i]
+  if(!bake){
+   const x=block.x-F[0],z=block.z-F[2],y=(block.outer?8:45)-F[1]
+   const depth=x*F[5]+y*F[6]+z*F[7],margin=block.outer?105:180
+   if(depth< -margin||abs(x*UB[4]+z*UB[6])>depth*UB[7]+margin||
+      abs(x*UB[8]+y*UB[9]+z*UB[10])>depth*UB[11]+margin)continue
+   if(block.outer&&F[1]<38&&F[2]>-170)continue
+  }
+  mesh(p,block.mesh)
+ }
 }
 function landscape(enc){
  let p=enc.beginRenderPass(mainPass)
@@ -236,7 +248,7 @@ function bakeLight(){
   let p=enc.beginRenderPass(sp)
   p.setPipeline(pipe);p.setBindGroup(0,bg)
   p.setVertexBuffer(1,instances)
-  scenery(p)
+  scenery(p,true)
   if(!LV)drawCells(p,true)
   p.end()
  }

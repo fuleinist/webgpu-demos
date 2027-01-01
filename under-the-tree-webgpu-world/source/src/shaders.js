@@ -181,24 +181,8 @@ fn drive(p:vec2f)->f32{
  return min(min(-p.y-6.,232.+p.y),width-abs(p.x));
 }
 // Signed centreline distance, lateral offset and half width in metres.
-fn canalEnd(s:f32)->f32{return max(s-2200.,-800.-s);}
-fn canalAt(p:vec2f)->vec3f{
- let rel=p-vec2f(0.,-700.);
- let s=dot(rel,vec2f(-.16289547,.98664333));
- let t=dot(rel,vec2f(.98664333,.16289547));
- let end=-canalEnd(s);
- var hw=15.-7.*smoothstep(0.,42.,abs(abs(s)-520.))+6.*smoothstep(0.,40.,54.-end);
- // Match the two-metre chords of the semicircular bank.
- if(end<14.){
-  let stepIndex=clamp(end*.5,0.,7.);
-  let a=14.-2.*floor(stepIndex);
-  hw=mix(sqrt(196.-a*a),sqrt(196.-(a-2.)*(a-2.)),fract(stepIndex));
- }
- return vec3f(s,t,hw);
-}
-fn bed(c:vec3f)->bool{
- return canalEnd(c.x)<=0.&&abs(c.y)<c.z;
-}
+fn canalAt(p:vec2f)->vec3f{return vec3f(p.y+536.,p.x+96.,15.);}
+fn bed(c:vec3f)->bool{return c.x>=-1664.&&c.x<=8000.&&abs(c.y)<18.5;}
 struct Out{@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) @interpolate(flat) id:u32,@location(3) tint:f32};
 fn world(i:VIn)->Out{
  var id=u32(round(i.n.w*127.));
@@ -245,17 +229,14 @@ fn world(i:VIn)->Out{
  }
  if(U.wx.y==0.&&id==2u){
   let c=canalAt(p.xz);
-  let edge=max(abs(c.y)-c.z,canalEnd(c.x));
-  // Lower coarse foothill and ridge vertices. Clip the large plain in the fragment pass.
-  if(edge<40.){
-   let bank=1.-smoothstep(4.,select(19.,52.,c.y>0.&&c.x>520.),edge);
-   let y=mix(-1.5,-.06,smoothstep(-4.,1.,edge));
-   p.y=mix(p.y,y,bank);
-   norm=normalize(mix(norm,vec3f(0.,1.,0.),bank));
-  }
-  let road=abs(p.x-34.-.06554*(p.z+181.));
-  if(p.z> -182.&&p.z< -82.){
-   p.y=mix(p.y,-.06,(1.-smoothstep(4.,12.,road))*(1.-smoothstep(-116.,-82.,p.z)));
+  // Flatten the district and the lots beyond its door. Open the southern pass to Maria.
+  let district=1.-smoothstep(364.,402.,length(p.xz-vec2f(34.,-536.)));
+  let farm=(1.-smoothstep(57.,79.,abs(p.x-34.)))*(1.-smoothstep(-135.,-88.,p.z));
+  let flat=max(max(farm,district),1.-smoothstep(19.,40.,abs(c.y)));
+  if(p.y> -0.5){
+   p.y=mix(p.y,-.09,flat);
+   norm=normalize(mix(norm,vec3f(0.,1.,0.),flat));
+   if(p.z>1000.){p.y=mix(-.45,p.y,smoothstep(530.,1360.,abs(p.x)));}
   }
  }
  let q=p-U.cam.xyz;
@@ -288,6 +269,7 @@ fn vis(p:vec3f,facing:f32)->f32{
 }
 fn surface(i:Out)->vec4f{
  let id=select(i.id,2u,i.id==25u&&U.wx.y==0.);let p=i.p;let n=normalize(i.n);let d=distance(p,U.cam.xyz);let ch=U.wx.y;
+ if(id==51u){return vec4f(mix(U.fogCol.rgb,vec3f(.09,.155,.22),.49),1.);}
  let v=normalize(U.cam.xyz-p);
  let a=map(p.xz*.043);let g=map(p.xz*.38);
  let uv=vec2f(select(p.x,p.z,abs(n.x)>abs(n.z)),p.y);
@@ -316,8 +298,16 @@ fn surface(i:Out)->vec4f{
      let warp=map(p.xz*.0017);
      col*=.76+.42*map(p.xz*.0051+warp.rg*.38).g;
      if(ch==0.){
+      let parcel=(p.xz+vec2f(.24*p.z,-.24*p.x)+warp.rg*28.)/vec2f(170.,124.);
+      let row=fract(sin(floor(parcel.y)*31.75)*733.24);
+      let field=vec2f(parcel.x*(1.+row*2.)+row,parcel.y);
+      let crop=fract(sin(dot(floor(field),vec2f(21.17,57.16)))*3812.);
+      let lane=max(abs(fract(field.x)-.5),abs(fract(field.y)-.5));
+      let grain=mix(vec3f(.075,.155,.04),vec3f(.33,.32,.095),crop*crop);
+      let rural=smoothstep(116.,224.,r)*(1.-smoothstep(1460.,2000.,r));
+      col=mix(col,grain*(.65+.6*aFar+.28*smoothstep(.48,.50,lane)),rural*.54);
       let cn=canalAt(p.xz);
-      if(canalEnd(cn.x)<=0.&&abs(cn.y)<cn.z+5.){
+      if(abs(cn.y)<cn.z+5.){
        let wet=1.-smoothstep(-.55,.75,p.y);
        let grassEdge=(1.-smoothstep(cn.z,cn.z+4.5,abs(cn.y)))*(1.-wet*.6);
        col=mix(col,vec3f(.085,.13,.048)*(.75+.4*gDetail),grassEdge*.35);
@@ -338,7 +328,7 @@ fn surface(i:Out)->vec4f{
   }
   if(ch==0.&&(id==1u||id==2u)&&p.z> -230.&&p.z<0.){
    let t=max(0.,p.z+110.);
-   let road=abs(p.x-34.-.06554*(p.z+181.)-.014*t*t)/length(vec2f(1.,.028*t));
+   let road=abs(p.x-34.+.004*t*t)/length(vec2f(1.,.008*t));
    col=mix(col,vec3f(.52,.45,.31)*value,(1.-smoothstep(2.3,4.1,road+a.g))*smoothstep(-230.,-200.,p.z)*(1.-smoothstep(-72.,-22.,p.z)));
   }
   if((ch==2.||ch==3.)&&id!=3u){
@@ -388,11 +378,12 @@ fn surface(i:Out)->vec4f{
   let lines=select(map(barkUV*.93+.083*vein.g),map(vec2f(uCyl*6.+.04*vein.g,wood.y*.16)),isHero);
   let ink=smoothstep(.006,.074,lines.a);
   col=mix(vec3f(.195,.141,.094),vec3f(.13,.17,.071),smoothstep(.58,.82,b.r+.13*n.y))*bark*(.33+1.12*lines.g)*(.73+.27*ink);
-  if(ch==0.&&id==9u&&p.z>-184.&&p.z<-176.&&p.x>28.&&p.x<40.&&p.y<13.){
+  if(ch==0.&&id==9u&&min(abs(p.z+176.),abs(p.z+536.))<4.&&p.x>28.&&p.x<40.&&p.y<13.){
    let plank=abs(fract(p.x*1.65)-.5);
    let pSeam=smoothstep(.40,.49,plank);
    col=vec3f(.34,.23,.14)*(.80+.36*b.g)*(1.-.55*pSeam);
    direct=.48+.52*facing;
+   glow=col*.32;
   }
   if(isHero){
    let collarMoss=smoothstep(23.8,22.1,wood.y)*smoothstep(.15,.72,n.y+.35*(b.g-.5));
@@ -419,7 +410,8 @@ fn surface(i:Out)->vec4f{
   if(id==10u){ao*=.62+.55*i.tint;}
   else if(ch==2.||ch==4.){ao*=.56+.44*smoothstep(21.95,22.45,p.y);}
  }else if(id==11u||id==12u){
-  let angW=atan2(p.x,p.z+select(170.,700.,ch<2.))*select(15.2789,30.55775,ch<2.);
+  var angW=atan2(p.x,p.z+select(170.,700.,ch<2.))*select(15.2789,30.55775,ch<2.);
+  if(ch==0.){angW=uv.x*.103;}
   let rowW=floor(p.y*.19);
   let bond=select(0.,.5,(u32(max(0.,rowW))&1u)==1u);
   let q=abs(fract(vec2f(angW+bond,p.y*.19))-.5);
@@ -447,7 +439,7 @@ fn surface(i:Out)->vec4f{
   ao*=.52+.48*smoothstep(9.,36.,p.y+grime.r*12.);
   if(ch==0.&&id==12u){
    let cnP=canalAt(p.xz);
-   if(abs(cnP.x)-520.> -3.5&&abs(cnP.x)<534.&&abs(cnP.y)<18.5&&p.y<10.0){
+   if(abs(cnP.x)<14.&&abs(cnP.y)<18.5&&p.y<10.0){
     let vSeam=smoothstep(.45,.5,max(q.x,q.y));
     col=vec3f(.44,.47,.47)*(.86+.18*b.r+.10*grime.g)*(1.-.18*vSeam);
     ao=.86;
@@ -550,9 +542,9 @@ fn surface(i:Out)->vec4f{
   waterCol+=vec3f(.54,.72,.86)*paleBand*.58;
   waterCol+=vec3f(.74,.84,.92)*foam*.26;
   waterCol+=U.sunCol.rgb*specSun+vec3f(.62,.80,.96)*specSky*edgeFade;
-  let archShade=mix(.36,1.,smoothstep(2.,10.,min(abs(abs(cn.x)-520.),abs(cn.x-880.))));
-  let hazeW=1.-exp(-mix(1.,.13,smoothstep(130.,700.,U.cam.y))*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
-  return vec4f(mix(waterCol*archShade,U.fogCol.rgb,hazeW),1.);
+  let archShade=mix(.36,1.,smoothstep(2.,10.,min(abs(cn.x),abs(cn.x-336.))));
+  let hazeW=1.-exp(-mix(1.,.18,smoothstep(100.,470.,U.cam.y))*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
+  return vec4f(mix(waterCol*archShade,U.fogCol.rgb,max(hazeW,smoothstep(1400.,3700.,abs(p.z)))),1.);
  }else if(id==27u){
   let board=abs(fract((uv.x+uv.y*.06)*2.4)-.5);
   let seam=smoothstep(.44,.5,board)*(1.-cityFade*.8);
@@ -565,7 +557,7 @@ fn surface(i:Out)->vec4f{
   var darkC=vec3f(.010,.012,.016);
   if(ch==0.){
    let cnR=canalAt(p.xz);
-   if(abs(abs(cnR.x)-520.)<4.&&abs(cnR.y)<18.&&p.y<11.){
+   if(abs(cnR.x)<4.&&abs(cnR.y)<18.&&p.y<11.){
     let bounce=(1.-smoothstep(-.5,4.2,p.y))*.055;
     darkC=vec3f(.014,.024,.036)+vec3f(.035,.065,.095)*bounce*10.;
    }
@@ -575,9 +567,14 @@ fn surface(i:Out)->vec4f{
  else{
   col=vec3f(.32,.31,.29)*(.18+.67*b.r+.36*g.b)*(.65+.35*smoothstep(.01,.1,b.a));
   if(id==7u){ao*=.52+.48*smoothstep(0.,.55,i.tint);}
-  if(ch==0.&&id==24u&&p.z>-285.&&p.z<-175.){
-   let gateRoad=1.-smoothstep(2.4,5.2,abs(p.x-34.)+a.g*1.2);
-   col=mix(col,vec3f(.38,.31,.21)*(.62+.42*gDetail),gateRoad*smoothstep(-285.,-245.,p.z));
+  if(ch==0.&&id==24u){
+   let q=p.xz-vec2f(34.,-536.);
+   let avenue=abs(abs(q.x)-1.22*abs(q.y-160.))*.634;
+   let ring=abs(length(q-vec2f(0.,144.))-119.);
+   let edge=select(abs(q.x),min(abs(q.x),min(avenue,ring)),q.y>0.);
+   let plaza=max(abs(q.x-32.)-29.,abs(q.y-160.)-25.);
+   let dirt=1.-smoothstep(3.,4.5,min(edge,plaza));
+   col=mix(vec3f(.23,.17,.125),vec3f(.68,.5,.31),dirt)*(.8+.38*gDetail);
   }
   if(ch==3.&&id==24u){col=mix(col,vec3f(.12,.095,.085)*(.65+.45*b.r),.72);}
   if(ch==4.){
@@ -605,13 +602,15 @@ fn surface(i:Out)->vec4f{
  if(ch==0.){
   if(id<=7u||id>=30u){c*=mix(.28,1.,smoothstep(2.,11.,d));}
   if(id>=11u&&id<=14u){c+=col*vec3f(.19,.16,.12)*smoothstep(55.,155.,U.cam.y);}
+  if(id==24u){c+=col*.39;}
+  if(id==14u){c*=1.35;}
   if(id==10u){c+=vec3f(.03,.085,.045)*(.2+.8*b.r)*smoothstep(.45,.85,i.tint);}
   if(id==11u||id==12u){
-   c*=1.12;
+   c=c*vec3f(1.28,1.16,1.03)+col*vec3f(.18,.145,.11);
    if(id==12u&&p.y<4.&&abs(canalAt(p.xz).y)<22.){c+=vec3f(.14,.13,.10);}
    if(id==12u){
     let cnL=canalAt(p.xz);
-    if(abs(cnL.x)-520.> -3.5&&abs(cnL.x)<534.&&abs(cnL.y)<18.5&&p.y<10.0){c*=1.15;}
+    if(abs(cnL.x)<14.&&abs(cnL.y)<18.5&&p.y<10.0){c*=1.15;}
    }
   }
  }
@@ -652,9 +651,13 @@ fn surface(i:Out)->vec4f{
   let fRim=pow(clamp(1.-abs(dot(v,n)),0.,1.),2.2)*smoothstep(-.3,.5,dot(n,vec3f(0.,-.2,-1.)));
   c+=col*vec3f(2.1,.42,.075)*fDist*(fNorm+.45*fRim)*(1.+.12*sin(U.cam.w*8.));
  }
- var haze=1.-exp(-select(1.,mix(1.,.23,smoothstep(130.,700.,U.cam.y)),ch==0.)*select(1.,mix(.155,1.,smoothstep(260.,460.,r)),ch==4.)*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
+ var haze=1.-exp(-select(1.,mix(1.,.18,smoothstep(100.,470.,U.cam.y)),ch==0.)*select(1.,mix(.155,1.,smoothstep(260.,460.,r)),ch==4.)*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
  // Keep the mountain backdrop hazy from the aerial view as well.
  if(id==2u){haze=max(haze,.82*smoothstep(1750.,2200.,length(p.xz-vec2f(0.,-700.))));}
+ if(ch==0.){
+  let fade=smoothstep(760.,1250.,-p.z);
+  if(id!=2u){haze=mix(haze,1.,max(fade,smoothstep(850.,1430.,abs(p.x))));}
+ }
  var fogMix=select(U.fogCol.rgb,mix(vec3f(.48,.43,.28),U.fogCol.rgb,smoothstep(34.,110.,p.y)),ch==1.);
  if(id==2u&&ch==0.){fogMix=mix(fogMix,U.skyHor.rgb,.68*smoothstep(2.,170.,p.y)*(.75+.25*n.y));}
  return vec4f(mix(c+glow,fogMix,haze),1.);

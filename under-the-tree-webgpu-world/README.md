@@ -12,12 +12,12 @@ The page generates the terrain, buildings, plants, skies and sound locally. It w
 
 Select a chapter in the start menu or press **Esc** during exploration. The scene changes immediately.
 Press **C** for the next chapter or **X** for the previous chapter.
-All five chapters place the valley town at `(0, -700)`. Each chapter has six unique views and its own 60-second tour.
+Scene 1 centres Trost on the gate at `(34, -536)`. The other chapters keep the town at `(0, -700)`. Each chapter has six unique views and its own 60-second tour.
 When the camera sits at the active view position, a chapter switch moves it to the matching view in the new chapter. Elsewhere, the camera stays in place.
 
 | Chapter | Scene | Hero view | Capture at view 1 |
 |---|---|---|---|
-| [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, Trost district, three walls and a canal | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
+| [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, Trost, Wall Rose and a canal | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
 | [Toward the Tree on That Hill](index.html?chapter=ch139) | Late sun over the valley town | Late Sun | [Afternoon](screenshots/chapter-ch139.jpg) |
 | [Extra 1 · The city remembers](index.html?chapter=extra1) | Iron fence, vintage cars and a gravel drive through grass | Memorial | [Memorial](screenshots/chapter-extra1.jpg) |
 | [Extra 2 · War at night](index.html?chapter=extra2) | X-47B aircraft drop 3D bombs beyond two eight-wheel launchers | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
@@ -55,25 +55,30 @@ A manual quality change reloads the page. A failed load can reduce quality on th
 
 ## Views for ch1
 
-Eren's tree stands outside Trost, 180 m from Wall Rose and 180 m from Wall Maria.
-Trost includes the town and the gate district.
+**Wall Meadow** frames the tree and blue flowers above the road to Trost.
+The district wall stands 177.08 m from the tree. Wall Rose crosses the valley 536 m from the tree.
+The four later chapters retain their original valley town.
 
-| Wall | Radius | Location |
-|---|---:|---|
-| Wall Sina | 161.2 m | Inner ring |
-| Wall Rose | 520 m | Town wall |
-| Wall Maria | 880 m | Outer ring |
+| Wall | Canon radius | What Scene 1 shows |
+|---|---|---|
+| Sina | 250 km | Outside the scene, 130 km inside Rose |
+| Rose | 380 km | A straight section 5.3 km long and 50 m high |
+| Maria | 480 km | A 50 m band on the horizon, 8 km from Rose for a 100 km gap |
 
-Select **Valley Aerial** to see the three rings and the 3,000 m canal.
-Eleven stone bridges connect the two halves of Trost.
-The canal passes under Wall Maria and reaches the mountain foot at a radius of 2,200 m.
-All five chapters share the distant mountains. Only `ch1` shows the rings and canal.
+Select **Outer Gate** to see the oak doors between the two windmills.
+Twelve houses and two parked cars flank the approach outside the wall.
+Both road gates have 9 × 15 m openings, iron grilles and guardhouses.
 
-**Canal Arches** faces the twin openings in Wall Rose.
-**Outer Gate** looks into the gate district. Its short wall encloses 12 houses, two windmills and the road to the main gate.
-**Wall Walk** shows where the district joins Wall Rose.
+Select **Trost Overlook** to see the semicircle from outside.
+A 43 m wall with a 360 m radius encloses 1,555 houses with terracotta roofs.
+Diagonal avenues and a ring road surround the plaza and its 78 m keep.
+Four stone bridges cross the 30 m canal. Each bridge has three arches.
+The water surface lies at Y = −0.50 m. The banks rise 0.10 m above the water.
 
-[Wall Meadow](screenshots/pose_1.jpg) · [Flower Slope](screenshots/pose_2.jpg) · [Outer Gate](screenshots/pose_3.jpg) · [Wall Walk](screenshots/pose_4.jpg) · [Valley Aerial](screenshots/pose_5.jpg) · [Canal Arches](screenshots/pose_6.jpg)
+**Valley Aerial** looks from the inner city across Rose, Trost and the hill toward Maria.
+**Canal Arches** looks along the water toward the twin openings in Rose.
+
+[Wall Meadow](screenshots/pose_1.jpg) · [Flower Slope](screenshots/pose_2.jpg) · [Outer Gate](screenshots/pose_3.jpg) · [Trost Overlook](screenshots/pose_4.jpg) · [Valley Aerial](screenshots/pose_5.jpg) · [Canal Arches](screenshots/pose_6.jpg)
 
 ![Six samples from the ch1 tour](screenshots/flythrough-strip.jpg)
 
@@ -91,5 +96,5 @@ The build writes the production page, a readable copy and a development page.
 Press **B** in the development page to measure the tour at a fixed resolution.
 Run `node source/terrain.mjs` to check terrain parity across all five chapters.
 
-See the [world specification](WorldSpec.md) for the aligned layout, camera coordinates and light values.
+See the [world specification](WorldSpec.md) for the layout, camera coordinates and light values.
 The [verification report](VERIFY_REPORT.md) lists the commands, results and limits.
