@@ -360,22 +360,9 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let snowSurf=GroundSurface(snowCol,(g3.gb-.5)*.16,.46,0.,1.,1.,.018+(g3.r-.5)*.014,.32);
  gs=groundReveal(gs,snowSurf,snow,.28);
  var tr=vec4f(0.);
- if(m==1.&&d<26.&&nBase.y>.42){
+ if(d<26.&&nBase.y>.42){
   tr=groundTrackAt(p.xz);
-  let trS=groundTrackSlope(p.xz,d);
-  if(snow>.12){
-   let sTr=tr.r*snow;
-   gs.colour=mix(gs.colour,gs.colour*vec3f(.78,.86,.98),sTr*.48);
-   gs.colour=mix(gs.colour,min(vec3f(1.),gs.colour*1.08),tr.g*snow*.38);
-   gs.slope+=trS*snow*.75;
-   gs.rough=mix(gs.rough,.34,sTr*.45);
-   gs.depth-=sTr*.055;
-   gs.ao*=1.-sTr*.22;
-  }else{
-   gs.colour*=1.-tr.b*.18;
-   gs.slope+=trS*.35;
-   gs.depth-=tr.r*.024;
-  }
+  groundTrackApply(&gs,tr,groundTrackSlope(p.xz,d),snow);
  }
  gs.colour*=.38+.62*smoothstep(.4,2.8,p.y+1.4*(h.r-.5));
  let gSlopeStr=mix(.30,.06,smoothstep(24.,120.,d));
@@ -512,19 +499,7 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
    var trB=vec4f(0.);
    if(d<26.&&n.y>.5){
     trB=groundTrackAt(p.xz);
-    let trSB=groundTrackSlope(p.xz,d);
-    if(bridgeSnow>.12){
-     let sTr=trB.r*bridgeSnow;
-     bgs.colour=mix(bgs.colour,bgs.colour*vec3f(.78,.86,.98),sTr*.48);
-     bgs.colour=mix(bgs.colour,min(vec3f(1.),bgs.colour*1.08),trB.g*bridgeSnow*.35);
-     bgs.slope+=trSB*bridgeSnow*.70;
-     bgs.rough=mix(bgs.rough,.36,sTr*.42);
-     bgs.depth-=sTr*.045;
-     bgs.ao*=1.-sTr*.20;
-    }else{
-     bgs.colour*=1.-trB.b*.14;
-     bgs.slope+=trSB*.22;
-    }
+    groundTrackApply(&bgs,trB,groundTrackSlope(p.xz,d),bridgeSnow);
    }
    n=normalize(n+vec3f(bgs.slope.x,0.,bgs.slope.y)*.24);
    groundCavities(&bgs,l,n);

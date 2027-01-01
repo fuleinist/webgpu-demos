@@ -6,6 +6,13 @@ const browser=await chromium.launch({args:['--enable-unsafe-webgpu','--ignore-gp
 try{
  for(let touch of [false,true]){
  const p=await browser.newPage({viewport:{width:touch?844:1440,height:touch?390:810},isMobile:touch,hasTouch:touch})
+ await p.addInitScript(()=>{
+  window.__steps=0
+  const start=AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start=function(...a){if(a.length>=3)window.__steps++;return start.apply(this,a)}
+  const OAC=window.AudioContext
+  window.AudioContext=class extends OAC{constructor(...a){super(...a);window.__ac=this}}
+ })
  let errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(['error','warning'].includes(m.type()))errors.push(m.text())})
@@ -46,8 +53,12 @@ try{
  if(!touch){await p.click('#scene');await p.waitForTimeout(150)}
  if(!touch){
  console.log('pointer lock',await p.evaluate(()=>!!document.pointerLockElement))
+ assert.equal(await p.evaluate(()=>window.__ac&&window.__ac.state),'running')
  await p.keyboard.press('Digit2');await p.keyboard.down('w')
  await p.waitForTimeout(1900);await p.keyboard.up('w')
+ const steps=await p.evaluate(()=>window.__steps)
+ assert(steps>0,'footstep voices scheduled while walking')
+ console.log('footstep voices',steps)
  await p.keyboard.press('KeyT');await p.keyboard.press('BracketLeft')
  }else{
  const c=await p.context().newCDPSession(p)

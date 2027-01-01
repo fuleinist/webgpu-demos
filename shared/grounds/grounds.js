@@ -213,6 +213,24 @@ fn groundTrackSlope(p:vec2f,d:f32)->vec2f{
  let hb=b.g*.55-b.r;let hf=f.g*.55-f.r;
  return vec2f(hl-hr,hb-hf)*2.6;
 }
+
+// Apply reactive footprint bed to a surface: snow/soft cover gets cool compressed
+// troughs with raised rims, bare/hard ground gets damp wear darkening only.
+fn groundTrackApply(s:ptr<function,GroundSurface>,tr:vec4f,trS:vec2f,cover:f32){
+ if(cover>.12){
+  let sTr=tr.r*cover;
+  (*s).colour=mix((*s).colour,(*s).colour*vec3f(.78,.86,.98),sTr*.48);
+  (*s).colour=mix((*s).colour,min(vec3f(1.),(*s).colour*1.08),tr.g*cover*.38);
+  (*s).slope+=trS*cover*.75;
+  (*s).rough=mix((*s).rough,.34,sTr*.45);
+  (*s).depth-=sTr*.055;
+  (*s).ao*=1.-sTr*.22;
+ }else{
+  (*s).colour*=1.-tr.b*.18;
+  (*s).slope+=trS*.35;
+  (*s).depth-=tr.r*.024;
+ }
+}
 `
 
 const groundMipGen=/*wgsl*/`
