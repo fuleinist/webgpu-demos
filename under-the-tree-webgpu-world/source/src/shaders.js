@@ -92,9 +92,19 @@ const vapour=noiseLib+/*wgsl*/`
 const atmosphere=common+/*wgsl*/`
 @group(0) @binding(1) var samp:sampler;
 @group(0) @binding(2) var gas:texture_3d<f32>;
+fn cloudShift(p:vec3f)->vec3f{
+ let ch=U.wx.y;
+ if(ch<.5){return p;}
+ let ang=ch*1.37+select(0.,1.15,ch>3.5);
+ let ca=cos(ang);let sa=sin(ang);
+ return vec3f(p.x*ca-p.z*sa,p.y,p.x*sa+p.z*ca);
+}
 fn cloud(p:vec3f)->f32{
- let a=textureSampleLevel(gas,samp,p*.099+vec3f(.3,.1,.57),0.);
- let f=textureSampleLevel(gas,samp,p*.39+a.g*.048,0.);
+ let ch=U.wx.y;
+ let q=cloudShift(p);
+ let off=select(vec3f(0.),vec3f(fract(ch*.371),fract(ch*.237),fract(ch*.613))+select(vec3f(0.),vec3f(.24,.08,.31),ch>3.5),ch>=.5);
+ let a=textureSampleLevel(gas,samp,q*.099+vec3f(.3,.1,.57)+off,0.);
+ let f=textureSampleLevel(gas,samp,q*.39+a.g*.048+off*.5,0.);
  let b=mix(f,vec4f(.5),.74*smoothstep(4.,14.,length(p)));
  let h=abs(p.y-1.64);
   return clamp((a.r+.27*b.r+.135*b.g+.026*a.b-.75-.18*h*h-.24*smoothstep(.38,.76,h))*9.,0.,1.);
@@ -122,12 +132,15 @@ fn cloud(p:vec3f)->f32{
   p+=v*ds;
  }
   // Thin strata continue the cloud field down to the horizon.
-  let q=v*vec3f(.56,6.3,.56);
+  let vs=cloudShift(v);
+  let ch=U.wx.y;
+  let sOff=select(vec3f(0.),vec3f(fract(ch*.529),fract(ch*.193),fract(ch*.741)),ch>=.5);
+  let q=vs*vec3f(.56,6.3,.56)+sOff;
   let f=textureSampleLevel(gas,samp,q,0.);
   let g=textureSampleLevel(gas,samp,3.7*q+.17*f.r,0.);
   let layer=smoothstep(.41,.67,f.r+.42*(g.g-.5))*(1.-tr*.13);
   c+=U.cloud.rgb*layer*tr;
-  let band=textureSampleLevel(gas,samp,v*vec3f(.38,6.1,.38)+.085*g.g,0.);
+  let band=textureSampleLevel(gas,samp,vs*vec3f(.38,6.1,.38)+.085*g.g+sOff*.7,0.);
   let window=smoothstep(.46,.63,band.r+.15*(g.r-.5))*(1.-smoothstep(.18,.34,v.y));
   let opacity=1.-tr+layer*tr;
   let gap=vec3f(1.15,.36,.34)*U.sunCol.rgb+U.skyHor.rgb*.45;
@@ -279,7 +292,10 @@ fn vis(p:vec3f,facing:f32)->f32{
 }
 fn surface(i:Out)->vec4f{
  let id=select(i.id,2u,i.id==25u&&U.wx.y==0.);let p=i.p;let n=normalize(i.n);let d=distance(p,U.cam.xyz);let ch=U.wx.y;
- if(id==51u){return vec4f(mix(U.fogCol.rgb,vec3f(.09,.155,.22),.49),1.);}
+ if(id==51u){
+  let mFog=mix(U.fogCol.rgb,U.skyHor.rgb,.52);
+  return vec4f(mix(mFog,vec3f(.09,.155,.22),.38*(1.-.45*smoothstep(1600.,6500.,abs(p.x)))),1.);
+ }
  let v=normalize(U.cam.xyz-p);
  let a=map(p.xz*.043);let g=map(p.xz*.38);
  let uv=vec2f(select(p.x,p.z,abs(n.x)>abs(n.z)),p.y);
@@ -346,14 +362,24 @@ fn surface(i:Out)->vec4f{
      let warp=map(p.xz*.0017);
      col*=.76+.42*map(p.xz*.0051+warp.rg*.38).g;
      if(ch==0.){
-      let parcel=(p.xz+vec2f(.24*p.z,-.24*p.x)+warp.rg*28.)/vec2f(170.,124.);
-      let row=fract(sin(floor(parcel.y)*31.75)*733.24);
-      let field=vec2f(parcel.x*(1.+row*2.)+row,parcel.y);
-      let crop=fract(sin(dot(floor(field),vec2f(21.17,57.16)))*3812.);
-      let lane=max(abs(fract(field.x)-.5),abs(fract(field.y)-.5));
-      let grain=mix(vec3f(.075,.155,.04),vec3f(.33,.32,.095),crop*crop);
+      let warpM=map(p.xz*.0048);
+      let parcel=(p.xz+vec2f(.24*p.z,-.24*p.x)+(warp.rg-.5)*42.+(warpM.rg-.5)*22.)/vec2f(170.,124.);
+      let py0=floor(parcel.y-.5);let py1=py0+1.;
+      let ty=smoothstep(.28,.72,fract(parcel.y-.5));
+      let r0=fract(sin(py0*31.75)*733.24);let f0x=parcel.x*(1.+r0*2.)+r0;
+      let c00=fract(sin(dot(vec2f(floor(f0x-.5),py0),vec2f(21.17,57.16)))*3812.);
+      let c01=fract(sin(dot(vec2f(floor(f0x-.5)+1.,py0),vec2f(21.17,57.16)))*3812.);
+      let crop0=mix(c00,c01,smoothstep(.28,.72,fract(f0x-.5)));
+      let r1=fract(sin(py1*31.75)*733.24);let f1x=parcel.x*(1.+r1*2.)+r1;
+      let c10=fract(sin(dot(vec2f(floor(f1x-.5),py1),vec2f(21.17,57.16)))*3812.);
+      let c11=fract(sin(dot(vec2f(floor(f1x-.5)+1.,py1),vec2f(21.17,57.16)))*3812.);
+      let crop1=mix(c10,c11,smoothstep(.28,.72,fract(f1x-.5)));
+      let crop=mix(crop0,crop1,ty);
+      let lane=max(abs(fract(f0x)-.5),abs(fract(parcel.y)-.5));
+      let hedge=1.-.10*smoothstep(.43,.495,lane)*(.4+.6*warpM.b);
+      let grain=mix(vec3f(.085,.165,.045),vec3f(.28,.29,.092),crop*crop);
       let rural=smoothstep(116.,224.,r)*(1.-smoothstep(1460.,2000.,r));
-      col=mix(col,grain*(.65+.6*aFar+.28*smoothstep(.48,.50,lane)),rural*.54);
+      col=mix(col,grain*(.68+.55*aFar)*hedge,rural*.48);
       let cn=canalAt(p.xz);
       if(abs(cn.y)<cn.z+5.){
        let wet=1.-smoothstep(-.55,.75,p.y);
@@ -664,7 +690,9 @@ fn surface(i:Out)->vec4f{
   waterCol+=U.sunCol.rgb*specSun+vec3f(.62,.80,.96)*specSky*edgeFade;
   let archShade=mix(.36,1.,smoothstep(2.,10.,min(abs(cn.x),abs(cn.x-321.74))));
   let hazeW=1.-exp(-mix(1.,.18,smoothstep(100.,470.,U.cam.y))*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
-  return vec4f(mix(waterCol*archShade,U.fogCol.rgb,max(hazeW,smoothstep(1400.,3700.,abs(p.z)))),1.);
+  let rVW=length(p.xz-vec2f(0.,-700.));
+  let fogW=mix(U.fogCol.rgb,U.skyHor.rgb,.70*smoothstep(2100.,6600.,rVW));
+  return vec4f(mix(waterCol*archShade,fogW,max(hazeW,smoothstep(1400.,3700.,abs(p.z)))),1.);
  }else if(id==27u){
   let bCoord=uvH*2.4;
   let board=abs(fract(bCoord)-.5);
@@ -748,11 +776,12 @@ fn surface(i:Out)->vec4f{
   if(id==10u){c+=vec3f(.03,.085,.045)*(.2+.8*b.r)*smoothstep(.45,.85,i.tint);}
   if(id==11u||id==12u){
    c=c*vec3f(1.28,1.16,1.03)+col*vec3f(.18,.145,.11);
-   if(id==12u&&p.y<4.&&abs(canalAt(p.xz).y)<22.){c+=vec3f(.14,.13,.10);}
    if(id==12u){
     let cnL=canalAt(p.xz);
     let rTL=length(p.xz-vec2f(34.,-416.));
-    if(((abs(cnL.x)<4.4)||(abs(cnL.x-321.74)<13.5&&rTL>237.&&rTL<244.8))&&abs(cnL.y)<18.5&&p.y<9.34&&!(n.y>.75&&p.y<.2)){c*=1.15;}
+    let isPortal=((abs(cnL.x)<4.4)||(abs(cnL.x-321.74)<13.5&&rTL>237.&&rTL<244.8))&&abs(cnL.y)<18.5&&p.y<9.34&&!(n.y>.75&&p.y<.2);
+    if(isPortal){c*=1.15;}
+    else if(abs(cnL.y)<22.){c+=vec3f(.14,.13,.10)*(1.-smoothstep(1.0,4.2,p.y));}
    }
   }
  }
@@ -795,14 +824,27 @@ fn surface(i:Out)->vec4f{
  }
  let aerial=mix(1.,.18,smoothstep(100.,select(420.,470.,ch==0.),U.cam.y));
   var haze=1.-exp(-aerial*select(1.,mix(.155,1.,smoothstep(260.,460.,r)),ch==4.)*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
- // Keep the mountain backdrop hazy from the aerial view as well.
- if(id==2u){haze=max(haze,.82*smoothstep(1750.,2200.,length(p.xz-vec2f(0.,-700.))));}
+ // Keep the mountain backdrop hazy from the aerial view without a sharp radial fog wall.
+ let rV=length(p.xz-vec2f(0.,-700.));
+ if(id==2u){
+  let farRing=.82*smoothstep(1350.,2850.,rV);
+  haze=1.-(1.-haze)*(1.-farRing);
+ }
  if(ch==0.){
   let fade=smoothstep(760.,1250.,-p.z);
   if(id!=2u){haze=mix(haze,1.,max(fade,smoothstep(850.,1430.,abs(p.x))));}
  }
- var fogMix=select(U.fogCol.rgb,mix(vec3f(.48,.43,.28),U.fogCol.rgb,smoothstep(34.,110.,p.y)),ch==1.);
- if(id==2u&&ch==0.){fogMix=mix(fogMix,U.skyHor.rgb,.68*smoothstep(2.,170.,p.y)*(.75+.25*n.y));}
+ var fogMix=U.fogCol.rgb;
+ if(ch==1.){
+  let sunScat=pow(max(0.,dot(normalize(p-U.cam.xyz),U.sun.xyz)),2.2);
+  let hiFog=mix(U.fogCol.rgb,vec3f(.46,.39,.33),.28+.32*sunScat);
+  fogMix=mix(vec3f(.48,.43,.28),hiFog,smoothstep(20.,220.,p.y));
+ }
+ if(id==2u&&ch==0.){
+  let farPlain=.70*smoothstep(2100.,6600.,rV);
+  let peakLift=.68*smoothstep(2.,170.,p.y)*(.75+.25*n.y);
+  fogMix=mix(fogMix,U.skyHor.rgb,max(peakLift,farPlain));
+ }
  return vec4f(mix(c+glow,fogMix,haze),1.);
 }
 @fragment fn fs(i:Out)->@location(0) vec4f{return surface(i);}
@@ -965,13 +1007,17 @@ fn zAt(p:vec2i)->f32{return .1/max(.00006,textureLoad(depth,clamp(p,vec2i(0),vec
   let mu=max(0.,dot(dir,U.sun.xyz));
   let phase=.30/pow(1.30-1.16*mu,1.5);
   let uAxis=dot(dir,vec3f(.72,-.69,0.));
-  let dNoise=textureSampleLevel(tex,samp,vec3f(uAxis*3.1,dir.y*1.1,U.cam.w*.008),0.).r;
-  let dNoise2=textureSampleLevel(tex,samp,vec3f(uAxis*1.4,dir.y*0.6,0.35),0.).r;
-  let w1=.5+.5*sin(uAxis*24.+dir.y*3.2+U.cam.w*.03);
-  let w2=.5+.5*sin(uAxis*43.+1.7-dir.y*4.0);
-  let w3=.5+.5*sin(uAxis*14.+0.9+dir.y*2.1);
-  let shafts=smoothstep(.24,.90,w1*.44+w2*.24+w3*.32+(dNoise-.5)*.46+(dNoise2-.5)*.20)*smoothstep(-.18,.26,dir.y+.06);
-  return vec4f(search,1.-tr,beam*step*.00048*phase*select(1.,.22+4.8*pow(shafts,2.5),U.wx.y==1.),z);
+  let uFan=uAxis/(1.+.55*max(0.,dir.y));
+  let dNoise=textureSampleLevel(tex,samp,vec3f(uFan*2.4,dir.y*.85,U.cam.w*.008),0.).r;
+  let dNoise2=textureSampleLevel(tex,samp,vec3f(uFan*1.15,dir.y*.45,.35),0.).r;
+  let w1=.5+.5*sin(uFan*21.+dir.y*2.2+U.cam.w*.03+(dNoise-.5)*1.4);
+  let w2=.5+.5*sin(uFan*37.+1.7-dir.y*2.6+(dNoise2-.5)*1.2);
+  let w3=.5+.5*sin(uFan*12.5+.9+dir.y*1.6);
+  let raw=w1*.38+w2*.22+w3*.40+(dNoise-.5)*.54+(dNoise2-.5)*.28;
+  let sSoft=smoothstep(.16,.95,raw)*smoothstep(-.18,.24,dir.y+.06);
+  let topSoft=mix(1.,.46+.34*dNoise,smoothstep(.16,.44,dir.y));
+  let shaftVal=(.18+1.15*pow(sSoft,1.55)+2.25*pow(sSoft,2.75))*topSoft;
+  return vec4f(search,1.-tr,beam*step*.00048*phase*select(1.,shaftVal,U.wx.y==1.),z);
 }
 @group(0) @binding(6) var fogmap:texture_2d<f32>;
 fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(textureDimensions(fogmap))-1),0);}

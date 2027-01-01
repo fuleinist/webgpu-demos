@@ -219,6 +219,8 @@ In `extra3`, use a 192 m span and 260 m depth around `(0, 106, 0)`.
 Use 15.5% of the base fog density within 260 m of the trunk. Restore full density by 460 m.
 The wide shadow map centres on `(0, 40, -610)`. It spans 2,240 m in `ch1` and 1,440 m in the other chapters. High and Medium tiers filter it with four rotated taps.
 Cloud noise fills a 128³ volume. A 4096 × 1024 panorama stores the light through the clouds.
+Each chapter rotates and offsets the cloud sample coordinates so cloud patterns differ across states.
+Smooth radial horizon haze blends the distant plain, canal and ridges into the sky colour.
 Use the bloom gain from each chapter row during exploration. Render into RGBA16Float. Integrate shafts at half resolution. Use six levels of bloom, one ACES curve, gamma and triangular dither.
 
 ## Cameras
@@ -316,10 +318,10 @@ Clear the marker on normal exit or after 15 seconds of rendering.
 Keep camera state in a Float64Array and send 64 floats to the GPU.
 Reuse the pass descriptors, cell order and submission list across frames.
 
-## SHA-256 for Round 3
+## SHA-256 for Round 4
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `ba36313895926badf7d61ea7d1f386863d6f9a9832cdf8a95711bb783f6f8eb8` |
-| `dev.html` | `a1d6f3a617277ce56fcfdaf2678df06db1e3f33c4adda263a0559d6d44f9f609` |
-| `readable.html` | `04494fbe36c18bc611edf6881f22ae799b6e9f85256a0ea1c7b2e8583e5ed939` |
+| `index.html` | `09e6e2a6234dc58cc1d5749c49a0bc8b113fb55290f4f242ecae644576dfe0f1` |
+| `dev.html` | `523b0a96c73ebe3e63bede9e1d100f1b3bcc40e0896578eaeaef8fcb2c11d284` |
+| `readable.html` | `286dca04c41b224560f190404a211e6e2899c8beffb6397ba347c4fd47d4f055` |
