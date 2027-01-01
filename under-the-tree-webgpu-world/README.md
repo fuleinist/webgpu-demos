@@ -53,6 +53,8 @@ Press **F** to start the 60-second tour. The camera reaches views 4, 5 and 6 at 
 In **Trost Overlook**, the camera turns across the roofs. It pauses the turn at **Valley Aerial** before it descends to **Canal Arches**.
 In Extra 3, the camera keeps the hollow in view longer as it starts **Trunk Ascent**.
 The changes preserve all 30 fixed views.
+During active tours (`F`), the camera smoothly banks into turns and widens FOV slightly during fast sweeps, returning to level framing on fixed views and walking.
+Across the hilltop chapters, `ch1` adds a tied firewood bundle and rustic timber bench near the south-east roots, `ch139` and `extra1` add an arched granite headstone with a wind-animated crimson scarf, and all daylight chapters (`ch1`, `ch139`, `extra1`) add soaring 28-bird flocks and gentle drifting sunlit petals and pollen motes.
 
 ## Close views in Round 5
 

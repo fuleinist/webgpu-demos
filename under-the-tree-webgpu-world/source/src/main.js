@@ -4,7 +4,7 @@ let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,closeSunPip
 let terrain,farHills,valley,works,giantTree,cells,instances,ambient,rampart,cities,vapourMap
 let uni,tex,shadow,closeShadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
-let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0,tuning=false,copyTimer=0
+let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0,tuning=false,copyTimer=0,camRoll=0,fovBoost=0
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 let flightPipe,flightBG,burstPipe,burstBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
@@ -199,7 +199,7 @@ function landscape(enc){
  let air=cities[chapter].flight
  if(air){
   p.setPipeline(flightPipe);p.setBindGroup(0,flightBG);p.setVertexBuffer(1,air.lanes)
-  if(chapter===4)mesh(p,air.model,air.count)
+  if(chapter!==3)mesh(p,air.model,air.count)
   else{
    p.setVertexBuffer(0,air.model.v);p.setIndexBuffer(air.model.i,'uint32')
    p.drawIndexed(air.solid,air.count)
@@ -207,7 +207,7 @@ function landscape(enc){
    p.drawIndexed(air.model.n-air.solid,air.count,air.solid)
   }
  }
- if(chapter===3){p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,3800)}
+ p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,chapter===3?3800:480)
  p.end()
 }
 function timestampSlot(){
@@ -222,8 +222,11 @@ function timestampSlot(){
 function render(){
  if(dirty)resize()
  UB[0]=F[0];UB[1]=F[1];UB[2]=F[2];UB[3]=elapsed
- UB[4]=cos(F[3]);UB[5]=0;UB[6]=sin(F[3]);UB[7]=(.37+(chapter?0:.095*clamp((F[1]-240)/600)))*max(1,W/H)
- UB[8]=-sin(F[3])*sin(F[4]);UB[9]=cos(F[4]);UB[10]=cos(F[3])*sin(F[4]);UB[11]=UB[7]*H/W
+ let cr=cos(camRoll),sr=sin(camRoll),r0x=cos(F[3]),r0z=sin(F[3])
+ let u0x=-sin(F[3])*sin(F[4]),u0y=cos(F[4]),u0z=cos(F[3])*sin(F[4])
+ UB[4]=r0x*cr+u0x*sr;UB[5]=u0y*sr;UB[6]=r0z*cr+u0z*sr
+ UB[7]=(.37+fovBoost+(chapter?0:.095*clamp((F[1]-240)/600)))*max(1,W/H)
+ UB[8]=u0x*cr-r0x*sr;UB[9]=u0y*cr;UB[10]=u0z*cr-r0z*sr;UB[11]=UB[7]*H/W
  UB[12]=F[5];UB[13]=F[6];UB[14]=F[7];UB[15]=1
  UB[20]=W;UB[21]=H;UB[22]=det;UB[60]=paused?1:0
  dev.queue.writeBuffer(uni,0,UB)
@@ -289,7 +292,7 @@ function aim(x,y,z,a,b,c){
  F[0]=x;F[1]=y;F[2]=z;F[3]=Math.atan2(a-x,z-c);F[4]=Math.atan2(b-y,hypot(a-x,c-z))
  F[8]=F[9]=F[10]=0
 }
-function pose(n){viewIdx=n;$('views').value=n;flying=bench=false;aim(...VIEWS[chapter][n].slice(1))}
+function pose(n){viewIdx=n;$('views').value=n;flying=bench=false;camRoll=fovBoost=0;aim(...VIEWS[chapter][n].slice(1))}
 function collide(){
   let x=F[0]=clamp(F[0],-900,900),y=F[1]=clamp(F[1],.56,chapter?450:2000),z=F[2]=clamp(F[2],-1250,260)
  for(let j=0;j<obstacles.length;j++){
@@ -313,6 +316,7 @@ function collide(){
 }
 function move(dt){
  if(flying&&!paused){
+ let ox=F[0],oy=F[1],oz=F[2],oyaw=F[3]
  flyTime+=dt
  let t=flyTime%60
  if(chapter)aim(spline(t,0),spline(t,1),spline(t,2),spline(t,3),spline(t,4),spline(t,5))
@@ -320,7 +324,14 @@ function move(dt){
   for(let j=0;j<5;j++)F[j]=spline(t,j)
   F[8]=F[9]=F[10]=0
  }
+ let invDt=1/max(dt,.001)
+ let dyaw=turn(F[3]-oyaw)*invDt,spd=hypot(F[0]-ox,F[1]-oy,F[2]-oz)*invDt
+ let targetRoll=clamp(-dyaw*.24,-.14,.14)+.008*sin(elapsed*.55)
+ camRoll=mix(camRoll,targetRoll,1-exp(-4.5*dt))
+ fovBoost=mix(fovBoost,clamp((spd-8)*.0014,0,.065),1-exp(-3*dt))
  }else if(!paused){
+ camRoll=mix(camRoll,0,1-exp(-7*dt))
+ fovBoost=mix(fovBoost,0,1-exp(-5*dt))
     let v=keys.ShiftLeft?13:4.2,x=(keys.KeyD|0)-(keys.KeyA|0)+F[11],z=(keys.KeyW|0)-(keys.KeyS|0)+F[12],u=(keys.Space||keys.KeyE?1:0)-(keys.KeyQ|0)
  let a=1-exp(-13*dt)
  F[8]=mix(F[8],v*(F[5]*z+cos(F[3])*x),a)
