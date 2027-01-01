@@ -1278,13 +1278,73 @@ function city(D,ch){
    }
   }
  }
+ hillStory(m,D,ch)
  const cityMesh=upload(m)
  cityMesh.blocks=m.blocks
- if(ch>=3)cityMesh.flight=flight(roofs)
+ cityMesh.flight=flight(roofs,ch)
  return cityMesh
 }
+function hillStory(m,D,ch){
+ if(ch===0){
+  // Tied firewood bundle resting near the sunlit south-east roots.
+  const fx=4.2,fz=5.4,fy=ground(D,fx,fz),fa=.52,cx=cos(fa),sx=sin(fa)
+  for(let [oy,oz,r] of [[.11,-.16,.095],[.11,0,.105],[.11,.16,.095],[.27,-.08,.092],[.27,.08,.092],[.41,0,.085]]){
+   let px=fx-sx*oz,pz=fz+cx*oz
+   m.pin([px-cx*.52,fy+oy,pz-sx*.52],[px+cx*.52,fy+oy,pz+sx*.52],r,9,7)
+  }
+  for(let s of [-.24,.24]){
+   let rx=fx+cx*s,rz=fz+sx*s
+   m.sweep([rx-sx*.22,fy+.06,rz+cx*.22],[rx+sx*.22,fy+.06,rz-cx*.22],.028,.028,5)
+   m.sweep([rx-sx*.22,fy+.47,rz+cx*.22],[rx+sx*.22,fy+.47,rz-cx*.22],.028,.028,5)
+  }
+  // Rustic timber meadow bench overlooking the slope.
+  const bx=8.6,bz=11.2,by=ground(D,bx,bz),ba=.64,tx=cos(ba),tz=sin(ba),nx=-tz,nz=tx
+  for(let s of [-.78,.78]){
+   let lx=bx+tx*s,lz=bz+tz*s
+   for(let d of [-.18,.18])m.sweep([lx+nx*d,by-.08,lz+nz*d],[lx+nx*d,by+.45,lz+nz*d],.075,.075,9)
+   m.sweep([lx-nx*.24,by+.44,lz-nz*.24],[lx+nx*.24,by+.44,lz+nz*.24],.07,.07,9)
+  }
+  for(let d of [-.15,.03,.21]){
+   m.sweep([bx-tx*.98+nx*d,by+.49,bz-tz*.98+nz*d],[bx+tx*.98+nx*d,by+.49,bz+tz*.98+nz*d],.13,.055,9)
+  }
+ }else if(ch===1||ch===2){
+  // Carved granite headstone at the sunlit south-east root cradle + wind-animated crimson scarf (id 52).
+  const gx=3.8,gz=5.2,gy=ground(D,gx,gz)
+  m.sweep([gx-.58,gy-.08,gz],[gx+.58,gy-.08,gz],.64,.24,12)
+  m.sweep([gx-.44,gy+.14,gz],[gx+.44,gy+.14,gz],.46,.16,12)
+  m.sweep([gx,gy+.28,gz],[gx,gy+1.18,gz],.68,.24,12)
+  // Rounded crown arch of the headstone.
+  for(let i=0;i<8;i++){
+   let a0=PI*i/8,a1=PI*(i+1)/8
+   let x0=gx+.34*cos(a0),y0=gy+1.18+.22*sin(a0),x1=gx+.34*cos(a1),y1=gy+1.18+.22*sin(a1)
+   m.sweep([x0,y0,gz],[x1,y1,gz],.24,.10,12)
+  }
+  // Small wildflower & leaf offering at the plinth front.
+  for(let i=0;i<5;i++){
+   let a=i*1.15+.3,r=.24+.14*(i%2)
+   let px=gx+sin(a)*r*.9,pz=gz+.34+cos(a)*r*.35
+   m.pin([px,gy+.16,pz],[px+sin(a)*.12,gy+.34,pz+cos(a)*.12],.025,23,5)
+   m.pin([px+sin(a)*.12,gy+.32,pz+cos(a)*.12],[px+sin(a)*.14,gy+.39,pz+cos(a)*.14],.055,5,6)
+  }
+  // Flowing crimson scarf draped over the headstone shoulder and trailing in the breeze (material id 52).
+  const segs=12,w=.11
+  for(let side of [-1,1]){
+   let prevA=-1,prevB=-1
+   for(let i=0;i<=segs;i++){
+    let u=i/segs
+    let px=u<.25?mix(gx-.12,gx+.34,u/.25):gx+.34+(u-.25)*1.55
+    let py=u<.25?gy+1.36+.05*sin(u*PI*4):gy+1.35-.44*Math.pow((u-.25)/.75,.85)+.05*sin(u*9)
+    let pz=u<.25?gz+mix(-.12,.14,u/.25):gz+.14+(u-.25)*.38+.04*sin(u*7)
+    let ny=side*.92,nz=side*.38
+    let a=m.add(px,py,pz-w,0,ny,nz,52),b=m.add(px,py-.04,pz+w,0,ny,nz,52)
+    if(i){if(side>0)m.quad(prevA,prevB,b,a);else m.quad(prevA,a,b,prevB)}
+    prevA=a;prevB=b
+   }
+  }
+ }
+}
 // The instance attribute stores a roof or orbit, plus the time offset in seconds.
-function flight(roofs){
+function flight(roofs,ch=3){
  const m=new Mesh(0),data=[]
  if(roofs){
   // Chord stations give span, leading edge, trailing edge and half thickness.
@@ -1366,13 +1426,32 @@ function flight(roofs){
   }
   return {model:upload(m),lanes:buffer(new Float32Array(data),B.VERTEX),count:data.length/4,plane,solid}
  }else{
-  m.pin([-.36,0,0],[.36,0,0],.095,0,5)
+  // Sleek soaring bird: tapered fuselage, forked tail, and swept two-segment articulated wings.
+  m.pin([-.42,0,0],[.46,0,0],.085,0,5)
+  let tn=m.n
+  for(let [x,z] of [[-.32,0],[-.64,.22],[-.54,0],[-.64,-.22]])m.add(x,.02,z,0,1,0)
+  m.tri(tn,tn+1,tn+2);m.tri(tn,tn+2,tn+3)
   for(let side of [-1,1]){
    let n=m.n
-   for(let [x,z] of [[.22,0],[.02,.85],[-.28,1.08],[-.17,0]])m.add(x,0,z*side,0,1,0)
+   for(let [x,z] of [[.24,0],[.14,.58],[-.18,.62],[-.20,0]])m.add(x,0,z*side,0,1,0)
    m.quad(n,n+1,n+2,n+3)
+   let k=m.n
+   for(let [x,z] of [[.14,.58],[-.04,1.18],[-.34,1.22],[-.18,.62]])m.add(x,.02,z*side,0,1,0)
+   m.quad(k,k+1,k+2,k+3)
   }
-  for(let i=0;i<20;i++)data.push(96+48*hash(i,1,9),199+12*hash(i,2,9),hash(i,3,9)*tau,(i%10-5)*1.32+floor(i/10)*30+25)
+  if(ch===4){
+   for(let i=0;i<20;i++)data.push(96+48*hash(i,1,9),199+12*hash(i,2,9),hash(i,3,9)*tau,(i%10-5)*1.32+floor(i/10)*30+25)
+  }else{
+   // 28 soaring daylight birds: 14 circling the hill summit & meadow, 14 gliding over the valley.
+   for(let i=0;i<28;i++){
+    let high=i>=14
+    let r=high?72+76*hash(i,1,7):28+42*hash(i,1,7)
+    let y=high?56+32*hash(i,2,7):35+21*hash(i,2,7)
+    let ph=hash(i,3,7)*tau
+    let off=(i%7-3)*1.8+floor(i/7)*15+6
+    data.push(r,y,ph,off)
+   }
+  }
  }
  return {model:upload(m),lanes:buffer(new Float32Array(data),B.VERTEX),count:data.length/4}
 }
