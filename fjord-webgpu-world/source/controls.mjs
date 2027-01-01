@@ -33,14 +33,17 @@ try{
  await p.selectOption('#weather','4');await p.waitForTimeout(200)
  assert.equal(await p.locator('#timeVal').textContent(),'19:30')
  assert(await p.locator('#tuneBtn').isVisible())
- await p.click('#tuneBtn');await p.waitForTimeout(100)
+ if(!touch){await p.keyboard.press('KeyG');await p.waitForTimeout(150);assert(!(await p.evaluate(()=>!!document.pointerLockElement)))}
+ else{await p.click('#tuneBtn');await p.waitForTimeout(100)}
  assert(await p.locator('#tune').isVisible())
+ assert(await p.locator('#menu').isHidden())
  await p.click('#tGhibli');await p.waitForTimeout(100)
  assert.equal(await p.locator('#tShallowVal').textContent(),'1.15')
  await p.click('#tReset');await p.waitForTimeout(100)
  assert.equal(await p.locator('#tShallowVal').textContent(),'0.70')
  await p.click('#tuneBtn');await p.waitForTimeout(100)
  assert(!(await p.locator('#tune').isVisible()))
+ if(!touch){await p.click('#scene');await p.waitForTimeout(150)}
  if(!touch){
  console.log('pointer lock',await p.evaluate(()=>!!document.pointerLockElement))
  await p.keyboard.press('Digit2');await p.keyboard.down('w')

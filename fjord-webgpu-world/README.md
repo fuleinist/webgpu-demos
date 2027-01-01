@@ -14,10 +14,11 @@ Open [index.html](index.html) in Chrome or Edge with WebGPU enabled. The file ma
 |---|---|
 | `W` `A` `S` `D` + mouse | Walk and look (pointer lock) |
 | Touch drag + on-screen stick | Walk and look (mobile) |
-| Top bar (`Menu`, `Sound`, `Weather`, `Time`) | In-scene controls on desktop and mobile |
+| Top bar (`Menu`, `Sound`, `Weather`, `Time`, `Tune`) | In-scene controls on desktop and mobile |
 | `1` - `6` | Fixed viewpoints |
 | `T` | Cycle weather presets (Clear Alpine, Sunrise, Sunset, Fjord Mist, Rain, Blizzard) |
 | `[` / `]` | Scrub time of day (05:00 – 21:00) |
+| `G` | Toggle the live art-direction Tune drawer (releases pointer lock while open; click canvas to re-lock) |
 | `Esc` | Menu and quality switcher (Low / Medium / High) |
 | `M` | Mute audio |
 | `H` | Toggle HUD |

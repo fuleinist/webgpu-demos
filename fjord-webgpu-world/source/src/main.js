@@ -37,6 +37,7 @@ function applyTune(preset,label){
 function toggleTune(){
  let el=$('tune');if(!el)return
  el.hidden=!el.hidden
+ if(!el.hidden&&document.pointerLockElement)document.exitPointerLock()
  if($('tuneBtn'))$('tuneBtn').setAttribute('aria-expanded',String(!el.hidden))
 }
 function formatTime(h){let hr=floor(h),mn=floor((h-hr)*60);return String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0')}
@@ -400,7 +401,7 @@ function controls(){
  if(!mob)canvas.requestPointerLock()?.catch(()=>{})
  audioStart()
  }
- document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused)pause()})
+ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused&&($('tune')?.hidden??true))pause()})
  addEventListener('keydown',e=>{
  if(e.repeat&&e.code!=='BracketLeft'&&e.code!=='BracketRight')return
  keys[e.code]=1
@@ -418,6 +419,7 @@ function controls(){
  addEventListener('resize',()=>dirty=true)
  let left=-1,right=-1,lx,ly,rx,ry
  canvas.onpointerdown=e=>{
+ if(!mob&&!paused&&!document.pointerLockElement&&($('tune')?.hidden??true)){canvas.requestPointerLock()?.catch(()=>{});return}
  canvas.setPointerCapture(e.pointerId)
  if(e.clientX<innerWidth*.44&&mob){left=e.pointerId;lx=e.clientX;ly=e.clientY}
  else{right=e.pointerId;rx=e.clientX;ry=e.clientY}
