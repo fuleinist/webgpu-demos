@@ -312,7 +312,7 @@ fn sky(v:vec3f)->vec3f{
   if(U.wx.y==0.){c=mix(c,c*vec3f(.62,.86,1.52)+vec3f(.012,.032,.085),smoothstep(.15,.76,r));}
   return mix(c,base,.24*U.wx.z);
 }`
-const scene=common+light+dome+/*wgsl*/`
+const scene=common+light+dome+groundsLib+/*wgsl*/`
 @group(0) @binding(5) var ambient:texture_3d<f32>;
 @group(0) @binding(6) var contacts:texture_2d<f32>;
 @group(0) @binding(7) var weaponShadow:texture_depth_2d;
@@ -643,6 +643,12 @@ fn envSky(r:vec3f)->vec3f{
 }
 @fragment fn foliageFS(i:Out)->@location(0) vec4f{return surface(i);}
 @fragment fn fs(i:Out)->@location(0) vec4f{return surface(i);}
+fn hillPathDist(p:vec2f)->f32{
+  let d0=groundWayDist(p,vec2f(15.,16.),vec2f(6.5,8.5));
+  let d1=groundWayDist(p,vec2f(6.5,8.5),vec2f(.2,3.2));
+  let d2=groundWayDist(p,vec2f(.2,3.2),vec2f(-4.4,0.));
+  return min(d0,min(d1,d2));
+}
 fn surface(i:Out)->vec4f{
   let p=i.p;let id=i.id;let normal=normalize(i.n);
   let eye=U.cam.xyz-p;let v=normalize(eye);let d=length(eye);
@@ -671,22 +677,29 @@ fn surface(i:Out)->vec4f{
   if(id==1u&&U.wx.z>.5){
     let ripple=map(p.xz*vec2f(.055,.22)+broad.r*.15);
     let drift=map(p.xz*vec2f(.024,.090)+.055*ripple.r);
-    let fineSnow=map(p.xz*1.45);
-    let n=normalize(normal+vec3f(drift.r-.5+.18*(fineSnow.r-.5),0.,ripple.g-.5+.18*(fineSnow.g-.5))*.34);
+    let g3=groundGrain3(p.xz,d);
+    let tr=groundTrackAt(p.xz);
+    let trS=groundTrackSlope(p.xz,d);
+    let gSlope=(g3.gb-.5)*.26;
+    let n=normalize(normal+vec3f(drift.r-.5+gSlope.x+trS.x*.55,0.,ripple.g-.5+gSlope.y+trS.y*.55)*.34);
     let soft=clamp(1.-cont.g*1.35,0.,1.);
     let vis=pcf(p+vec3f(0.,.055,0.),soft);
     let slope=dot(n,sun);
     let horizon=smoothstep(-.16,.30,slope);
     let shadeDepth=1.-(.30+.22*horizon)*(1.-vis);
-    let fill=amb*(.52+.48*n.y)*shadeDepth*(.74+.26*horizon);
-    let direct=key*(.10+.90*max(0.,slope))*(.05+.95*vis)*(.44+.56*opening)*horizon;
-    // View-dependent crystalline snow micro-sparkle on sunlit drifts.
+    let snowBase=vec3f(.90,.95,1.0)*(.66+.36*drift.r+.20*ripple.g+.10*g3.r);
+    // Compressed boot troughs shift slightly cooler/darker; displaced rims catch bright rim light.
+    let trackTint=mix(snowBase,snowBase*vec3f(.74,.82,.94),tr.r*.46)*(1.+tr.g*.14);
+    var gs=GroundSurface(trackTint,trS,mix(.68,.38,tr.b),0.,1.-tr.r*.28,1.,-tr.r*.045-(1.-g3.r)*.012,.22);
+    groundCavities(&gs,sun,n);
+    let fill=amb*(.52+.48*n.y)*shadeDepth*(.74+.26*horizon)*gs.ao;
+    let direct=key*(.10+.90*max(0.,slope))*(.05+.95*vis)*(.44+.56*opening)*horizon*gs.lit;
+    // View-dependent crystalline snow micro-sparkle (muted inside compressed boot treads, crisp on rims).
     let H=normalize(sun+v);
-    let glintMask=smoothstep(.82,.97,fineSnow.b)*smoothstep(.55,.88,map(p.xz*3.8+v.xz*.4).r);
-    let sparkle=key*pow(max(0.,dot(n,H)),42.)*glintMask*vis*horizon*1.8;
-    let ice=vec3f(.90,.95,1.0)*(.66+.38*drift.r+.22*ripple.g+.08*fineSnow.b);
+    let glintMask=smoothstep(.76,.95,g3.a)*smoothstep(.55,.88,map(p.xz*3.8+v.xz*.4).r)*(1.-tr.r*.65+tr.g*.35);
+    let sparkle=key*pow(max(0.,dot(n,H)),42.)*glintMask*vis*horizon*1.85;
     let baseDark=1.-.62*max(cont.g*.92,cont.r*.95);
-    c=(ice*(fill+direct)+sparkle)*(.76+.24*ao)*baseDark;
+    c=(gs.colour*(fill+direct)+sparkle)*(.76+.24*ao)*baseDark;
   }else if(id==1u||id==3u||id==4u){
     let blade=id!=1u;
     let seedTip=id==4u;
@@ -722,6 +735,26 @@ fn surface(i:Out)->vec4f{
     // Warm rose-coral golden-hour subsurface glow on sunlit crest grass only (never inside shadow or night).
     let coral=select(vec3f(.24,.048,.055),vec3f(.0),night||seedTip);
     c+=key*opening*vis*back*.052*select(1.,.4,seedTip)+coral*opening*vis*U.effect.w*(.35+.65*(1.-fresh));
+    if(!blade){
+      // GroundsJS-adapted 3-scale grain, summit footpath reveal, sword-base loam, dew wetness & reactive tracks.
+      let g3=groundGrain3(p.xz,d);
+      let tr=groundTrackAt(p.xz);
+      let trS=groundTrackSlope(p.xz,d);
+      let pDist=hillPathDist(p.xz)+(surface.r-.5)*.45;
+      let pathMask=(1.-smoothstep(.55,1.55,pDist))*G.env.z;
+      let swordSoil=smoothstep(.24,.78,cont.r)*.72;
+      let wearMask=clamp(max(pathMask,max(swordSoil,tr.b*.65)),0.,1.);
+      let lawnSurf=GroundSurface(c,(g3.gb-.5)*.18,.88,0.,1.,1.,(g3.r-.55)*.024,.45);
+      let earthTint=select(vec3f(.24,.18,.12),vec3f(.07,.09,.13),night)*(.68+.58*g3.r)*(amb*(.62+.38*normal.y)+key*(.12+.88*facing)*vis*(.32+.68*opening))*ao;
+      let earthSurf=GroundSurface(earthTint,(g3.gb-.5)*.38+trS*.4,.92,0.,1.-tr.r*.22,1.,-.018-tr.r*.028,.88);
+      var gs=groundReveal(lawnSurf,earthSurf,wearMask,.34);
+      let nG=normalize(normal+vec3f(gs.slope.x,0.,gs.slope.y)*.42);
+      groundCavities(&gs,sun,nG);
+      groundWetness(&gs,G.env.x+wearMask*.12+tr.a*.55);
+      let H=normalize(sun+v);
+      let dewSpec=pow(max(0.,dot(nG,H)),mix(10.,48.,1.-gs.rough))*(1.-gs.rough)*vis*(.25+.75*opening)*.22;
+      c=gs.colour*gs.ao*mix(.78,1.,gs.lit)+key*dewSpec;
+    }
   }else{
     let t=stone(p*1.15,normal);let s=stone(p*.34,normal);
     let vis=pcf(p+normal*.02+sun*.015,0.);
