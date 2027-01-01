@@ -1,13 +1,42 @@
-const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
+const F=new Float64Array(32),UB=new Float32Array(68),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,closeSunPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
 let terrain,farHills,valley,works,giantTree,cells,instances,ambient,rampart,cities,vapourMap
 let uni,tex,shadow,closeShadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
-let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0
+let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0,tuning=false,copyTimer=0
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 let flightPipe,flightBG,burstPipe,burstBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
+// Per-chapter painterly style defaults: [celStrength, celSoftness, shadowLift, cloudCrisp]
+const styleSets=[[0.55,0.26,0.22,0.60],[0.55,0.28,0.20,0.58],[0.38,0.30,0.16,0.52],[0.15,0.34,0.05,0.25],[0.42,0.28,0.18,0.50]]
+const STYLE_GHIBLI=[0.75,0.20,0.30,0.85]
+const styleVal=[0.55,0.26,0.22,0.60]
+const STYLE_IDS=['tCel','tSoft','tLift','tCloud']
+function syncStyleUI(){
+ for(let i=0;i<4;i++){
+  UB[64+i]=styleVal[i]
+  if($(STYLE_IDS[i]))$(STYLE_IDS[i]).value=String(styleVal[i])
+  if($(STYLE_IDS[i]+'Val'))$(STYLE_IDS[i]+'Val').textContent=styleVal[i].toFixed(2)
+ }
+}
+function bakeClouds(){
+ if(!ready||!cloudPass)return
+ dev.queue.writeBuffer(uni,0,UB)
+ let enc=dev.createCommandEncoder();blitPass(enc,cloudPass);dev.queue.submit([enc.finish()])
+}
+function applyStyle(arr){
+ for(let i=0;i<4;i++)styleVal[i]=arr[i]
+ syncStyleUI();bakeClouds()
+}
+function toggleTune(){
+ let el=$('tune');if(!el)return
+ let open=el.hidden
+ el.hidden=!open;tuning=open
+ if($('tuneBtn'))$('tuneBtn').setAttribute('aria-expanded',String(open))
+ if(open&&document.pointerLockElement)document.exitPointerLock()
+ else if(!open&&!paused&&!mob)canvas.requestPointerLock()?.catch(()=>{})
+}
 // Directions, eight RGB triples, bloom, shafts, extinction, cloud gap and exposure.
 const lightSets=[[-111,32,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.210],
 [22,19,2.45,2.02,1.22,0.06,0.105,0.135,0.34,0.44,0.48,0.15,0.19,0.23,0.34,0.40,0.36,0.26,0.33,0.30,0.125,0.23,0.078,1.00,1.01,0.92,0.056,2.2,0.00088,0.16,0.48],
@@ -37,6 +66,8 @@ function setChapter(index){
  UB.set(c.slice(26,30),56)
  UB[61]=index
  UB[62]=heights[index]/20
+ for(let i=0;i<4;i++)styleVal[i]=styleSets[index][i]
+ syncStyleUI()
  if(ready)bakeLight()
 }
 function buffer(a,usage){
@@ -326,7 +357,9 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 function pause(){
- paused=true;menu.hidden=false;$('enter').textContent='Resume'
+ paused=true;tuning=false;menu.hidden=false;$('enter').textContent='Resume'
+ if($('tune'))$('tune').hidden=true
+ if($('tuneBtn'))$('tuneBtn').setAttribute('aria-expanded','false')
  if(document.pointerLockElement)document.exitPointerLock()
  for(let k in keys)keys[k]=0
  F[11]=F[12]=0
@@ -338,13 +371,31 @@ function controls(){
  $('quality').value=LV;$('quality').onchange=e=>changeLevel(+e.target.value)
  const tourToggle=()=>{flying=!flying;flyTime=0;bench=false}
  $('tour').onclick=tourToggle
+ if($('tuneBtn'))$('tuneBtn').onclick=toggleTune
+ for(let i=0;i<4;i++){
+  const idx=i,id=STYLE_IDS[i]
+  if($(id))$(id).oninput=e=>{
+   styleVal[idx]=+e.target.value;UB[64+idx]=styleVal[idx]
+   if($(id+'Val'))$(id+'Val').textContent=styleVal[idx].toFixed(2)
+   if(idx===3)bakeClouds()
+  }
+ }
+ if($('tGhibli'))$('tGhibli').onclick=()=>applyStyle(STYLE_GHIBLI)
+ if($('tReset'))$('tReset').onclick=()=>applyStyle(styleSets[chapter])
+ if($('tCopy'))$('tCopy').onclick=()=>{
+  let btn=$('tCopy')
+  let json=JSON.stringify({chapter:chapters[chapter],celStrength:styleVal[0],celSoftness:styleVal[1],shadowLift:styleVal[2],cloudCrisp:styleVal[3]},null,2)
+  const flash=msg=>{btn.textContent=msg;clearTimeout(copyTimer);copyTimer=setTimeout(()=>btn.textContent='Copy JSON',1600)}
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(json).then(()=>flash('Copied'),()=>flash('Copy failed'))
+  else flash('Copy failed')
+ }
  $('enter').onclick=()=>{
  if(!ready)return
  paused=false;menu.hidden=true
  if(!mob)canvas.requestPointerLock()?.catch(()=>{})
  audioStart()
  }
- document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused)pause()})
+ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused&&!tuning)pause()})
  addEventListener('keydown',e=>{
  if(e.repeat)return
  keys[e.code]=1
@@ -354,6 +405,7 @@ function controls(){
  if(e.code==='KeyM')mute()
  if(e.code==='KeyH'){$('hud').hidden=show;show=!show}
  if(e.code==='KeyF'&&!paused)tourToggle()
+ if(e.code==='KeyG')toggleTune()
  if(+e.key>=1&&+e.key<=6)pose(+e.key-1)
  })
  addEventListener('keyup',e=>keys[e.code]=0)
@@ -361,6 +413,7 @@ function controls(){
  addEventListener('resize',()=>dirty=true)
  let left=-1,right=-1,lx,ly,rx,ry
  canvas.onpointerdown=e=>{
+ if(!mob&&!paused&&!tuning&&!document.pointerLockElement)canvas.requestPointerLock()?.catch(()=>{})
  canvas.setPointerCapture(e.pointerId)
  if(e.clientX<innerWidth*.44&&mob){left=e.pointerId;lx=e.clientX;ly=e.clientY}
  else{right=e.pointerId;rx=e.clientX;ry=e.clientY}

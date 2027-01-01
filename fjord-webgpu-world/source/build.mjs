@@ -4,7 +4,7 @@ import {transformSync} from 'esbuild'
 const read=p=>readFileSync(p,'utf8')
 for(const name of process.argv.includes('--dev')?['dev']:['index','readable','dev']){
  const tiny=name==='index', dev=name==='dev'
- let js=['quality','math','shaders','world','main','audio',...(dev?['dev']:[])].map(p=>read('src/'+p+'.js')).join('\n')
+ let js=['quality','math','../../../shared/grounds/grounds','shaders','world','main','audio',...(dev?['dev']:[])].map(p=>read(p.startsWith('..')?p.slice(3)+'.js':'src/'+p+'.js')).join('\n')
  if(tiny)js=js.replace(/\/\*wgsl\*\/`([^`]+)`/g,(_,s)=>'`'+s.replace(/\/\/[^\n]*/g,'').replace(/\s+/g,' ').replace(/ ?([{}()\[\];,:=*\/<>&|!%]) ?/g,'$1')+'`')
  js='(async()=>{'+js+'\nawait start()})().catch(e=>{document.querySelector("#state").textContent=e.message;console.error(e)})'
  let html=read('template.html')
