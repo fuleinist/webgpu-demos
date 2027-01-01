@@ -125,7 +125,7 @@ The check excludes the exterior hamlet, canal, walls and hill props from the cit
 
 The keep stands at the same plaza in the three intact cities. Its ruins occupy that site in the last two chapters.
 In `ch139`, haze softens the tiled roofs, chimneys and spires.
-In `extra1`, stone buildings rise 13.5 to 22 m. The buildings feature pitched roofs, stepped parapets, corner turrets and spires.
+In `extra1`, stone buildings rise 13.5 to 22 m. The buildings feature pitched roofs, stepped parapets, flat-faceted octagonal corner turrets and spires.
 In `extra2`, damaged blocks rise 12 to 54 m. Towers lean and roof slabs tilt.
 In `extra3`, moss covers leaning ruins and rubble. The blocks rise 0.8 to 16.3 m.
 
@@ -217,7 +217,7 @@ Lower fog density in `extra1`, `extra2` and `extra3` so the aligned valley town 
 Use a 1024 × 1024 detail map. The close shadow map covers 84 m around `(0, 29, 0)` in the first four chapters.
 In `extra3`, use a 192 m span and 260 m depth around `(0, 106, 0)`.
 Use 15.5% of the base fog density within 260 m of the trunk. Restore full density by 460 m.
-The wide shadow map centres on `(0, 40, -610)`. It spans 2,240 m in `ch1` and 1,440 m in the other chapters.
+The wide shadow map centres on `(0, 40, -610)`. It spans 2,240 m in `ch1` and 1,440 m in the other chapters. High and Medium tiers filter it with four rotated taps.
 Cloud noise fills a 128³ volume. A 4096 × 1024 panorama stores the light through the clouds.
 Use the bloom gain from each chapter row during exploration. Render into RGBA16Float. Integrate shafts at half resolution. Use six levels of bloom, one ACES curve, gamma and triangular dither.
 
@@ -316,10 +316,10 @@ Clear the marker on normal exit or after 15 seconds of rendering.
 Keep camera state in a Float64Array and send 64 floats to the GPU.
 Reuse the pass descriptors, cell order and submission list across frames.
 
-## SHA-256 for Round 2
+## SHA-256 for Round 3
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `467f51a6c2810bd3d0a85b3e128263d44f9c7fc40bad1728de66cbfaab35228c` |
-| `dev.html` | `0b0e7568554d4bf15f337a4ffb538951cae9e3dd4723c286fb12427a73e02c6b` |
-| `readable.html` | `eb32fdd0bdf44d55a2e960c94aca6c7c873a465a860450e3033df019188cdc4c` |
+| `index.html` | `ba36313895926badf7d61ea7d1f386863d6f9a9832cdf8a95711bb783f6f8eb8` |
+| `dev.html` | `a1d6f3a617277ce56fcfdaf2678df06db1e3f33c4adda263a0559d6d44f9f609` |
+| `readable.html` | `04494fbe36c18bc611edf6881f22ae799b6e9f85256a0ea1c7b2e8583e5ed939` |

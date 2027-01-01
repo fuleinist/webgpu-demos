@@ -127,10 +127,10 @@ Run `node source/geo.mjs` to check the tree, lots, walls and clearance.
 See the [world specification](WorldSpec.md) for the layout, camera coordinates and light values.
 The [verification report](VERIFY_REPORT.md) lists the commands, results and limits.
 
-### SHA-256 for Round 2
+### SHA-256 for Round 3
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `467f51a6c2810bd3d0a85b3e128263d44f9c7fc40bad1728de66cbfaab35228c` |
-| `dev.html` | `0b0e7568554d4bf15f337a4ffb538951cae9e3dd4723c286fb12427a73e02c6b` |
-| `readable.html` | `eb32fdd0bdf44d55a2e960c94aca6c7c873a465a860450e3033df019188cdc4c` |
+| `index.html` | `ba36313895926badf7d61ea7d1f386863d6f9a9832cdf8a95711bb783f6f8eb8` |
+| `dev.html` | `a1d6f3a617277ce56fcfdaf2678df06db1e3f33c4adda263a0559d6d44f9f609` |
+| `readable.html` | `04494fbe36c18bc611edf6881f22ae799b6e9f85256a0ea1c7b2e8583e5ed939` |

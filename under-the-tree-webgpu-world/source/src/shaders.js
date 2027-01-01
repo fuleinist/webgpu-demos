@@ -257,8 +257,18 @@ fn world(i:VIn)->Out{
 @fragment fn back(i:Screen)->@location(0) vec4f{return vec4f(sky(normalize(ray(i.uv))),1.);}
 fn vis(p:vec3f,facing:f32)->f32{
  let q=fieldLightUV(p);
- let wideBias=.00046+.0012*(1.-facing);
- if(any(abs(q-.5)>vec3f(.49))){return shade(p,wideBias);}
+ let wideBias=.00052+.00135*(1.-facing);
+ if(any(abs(q-.5)>vec3f(.49))){
+  let l=lightuv(p);if(any(abs(l-.5)>vec3f(.499))){return 1.;}
+  if(!PCF){return textureSampleCompareLevel(shadow,comp,l.xy,l.z-wideBias);}
+  let d=.75/f32(textureDimensions(shadow).x);
+  return .25*(
+   textureSampleCompareLevel(shadow,comp,l.xy+vec2f(-d,-d*.5),l.z-wideBias)+
+   textureSampleCompareLevel(shadow,comp,l.xy+vec2f(d*.5,-d),l.z-wideBias)+
+   textureSampleCompareLevel(shadow,comp,l.xy+vec2f(d,d*.5),l.z-wideBias)+
+   textureSampleCompareLevel(shadow,comp,l.xy+vec2f(-d*.5,d),l.z-wideBias)
+  );
+ }
  let cb=.00044+.0003*(1.-facing);
  if(!PCF){return textureSampleCompareLevel(closeShadow,comp,q.xy,q.z-cb-.00003);}
  var s=0.;
@@ -273,6 +283,10 @@ fn surface(i:Out)->vec4f{
  let v=normalize(U.cam.xyz-p);
  let a=map(p.xz*.043);let g=map(p.xz*.38);
  let uv=vec2f(select(p.x,p.z,abs(n.x)>abs(n.z)),p.y);
+ let nH=length(n.xz);
+ let angFace=nH>.05&&min(abs(n.x),abs(n.z))>.15*nH;
+ let uvH=select(uv.x,dot(p.xz,vec2f(-n.z,n.x)/max(.001,nH)),angFace);
+ let uvF=vec2f(uvH,p.y);
  let b=map(uv*.13);
  var col=U.grass.rgb;
  var ao=.94;
@@ -290,7 +304,7 @@ fn surface(i:Out)->vec4f{
  var value=1.;
  let ruinFloor=ch==4.&&(id<=3u||((id==24u||id==16u)&&n.y>.65));
  if(ruinFloor||(ch==4.&&(id==24u||id==7u))){
-  let planeUV=select(uv,p.xz,ruinFloor);
+  let planeUV=select(uvF,p.xz,ruinFloor);
   let rotUV=vec2f(planeUV.x*.8-planeUV.y*.6,planeUV.x*.6+planeUV.y*.8);
   // Multi-octave rotated domain warp hides repetition across macro and aerial views.
   let warp=map(planeUV*.0037);
@@ -307,14 +321,15 @@ fn surface(i:Out)->vec4f{
   let moss=smoothstep(.54,.86,mix(stone.g,macroPatch.g,.45)+.26*(warp2.r-.5)+.14*spall.b+.23*(warp.r-.5));
   var cover=moss;
   if(!ruinFloor){
-   let hatchFade=(1.-smoothstep(25.,95.,d))*(1.-smoothstep(.60,.88,n.y));
-   let hatchR=mix(.58,1.,smoothstep(.34,.68,sin((uv.x+uv.y)*17.+b.r*4.)*.5+.5));
-   col*=mix(1.,hatchR,hatchFade*.56);
-   let topFace=smoothstep(.12,.68,n.y);
-   cover=max(moss*topFace,smoothstep(.64,.88,b.g+.30*(warp2.r-.5))*(1.-topFace)*.52);
+   let bF=map(uvF*.13);
+   let slabGrain=map(uvF*.62+bF.rg*.35);
+   let hairline=(1.-smoothstep(0.,.055,slabGrain.a))*(1.-smoothstep(22.,85.,d));
+   col*=1.-.18*hairline;
+   let topFace=smoothstep(.15,.72,n.y);
+   cover=max(moss*topFace,smoothstep(.64,.88,bF.g+.30*(warp2.r-.5))*(1.-topFace)*.52);
    if(id==24u&&r<75.){
     let damp=1.-smoothstep(21.85,23.2,p.y);
-    col*=1.-.26*damp;ao*=1.-.32*damp;
+    col*=1.-.22*damp;ao*=1.-.28*damp;
    }
   }
   col=mix(col,vec3f(.092,.162,.062)*(.74+.48*gDetail),cover);
@@ -440,30 +455,48 @@ fn surface(i:Out)->vec4f{
   if(id==10u){ao*=.62+.55*i.tint;}
   else if(ch==2.||ch==4.){ao*=.56+.44*smoothstep(21.95,22.45,p.y);}
  }else if(id==11u||id==12u){
-  var angW=atan2(p.x,p.z+select(170.,700.,ch<2.))*select(15.2789,30.55775,ch<2.);
-  var wallUV=uv;
-  var walkR=length(p.xz-vec2f(0.,-700.));
+  var angW=uvH*.38;
+  var rowScale=.65;
+  var wallUV=uvF;
+  var walkR=p.z+536.;
+  var onBridge=false;
+  var onPortal=false;
   if(ch==0.){
    let relT=p.xz-vec2f(34.,-416.);
    let rT=length(relT);
+   let cnP=canalAt(p.xz);
    let onTrost=p.z>-530.&&rT>205.&&rT<265.;
-   if(onTrost){
+   onBridge=abs(cnP.y)<34.&&p.y<6.5&&(p.y>-.05||abs(cnP.y)>19.8)&&min(abs(cnP.x),abs(cnP.x-321.74))>16.;
+   let onPlinth=id==12u&&p.z>-165.&&p.y<3.0;
+   onPortal=id==12u&&((abs(cnP.x)<4.4)||(abs(cnP.x-321.74)<13.5&&rT>237.&&rT<244.8))&&abs(cnP.y)<18.5&&p.y<9.34&&!(n.y>.75&&p.y<.2);
+   if(onBridge){
+    angW=uv.x*.52;
+    rowScale=1.25;
+    wallUV=uv*2.2;
+   }else if(onPlinth){
+    angW=uvH*.72;
+    rowScale=1.55;
+    wallUV=uvF*2.5;
+   }else if(onTrost){
     let arcS=atan2(relT.x,relT.y)*240.;
     let radDir=relT/max(1.,rT);
     let horiz=select(rT,arcS,abs(dot(n.xz,radDir))>.55);
     angW=horiz*.103;
+    rowScale=.19;
     wallUV=vec2f(horiz,p.y);
     walkR=rT;
    }else{
     angW=uv.x*.103;
+    rowScale=.19;
+    wallUV=uv;
     walkR=p.z+536.;
    }
   }
   let bw=map(wallUV*.13);
-  let rowW=floor(p.y*.19);
+  let rowW=floor(p.y*rowScale);
   let bond=select(0.,.5,(u32(max(0.,rowW))&1u)==1u);
-  let q=abs(fract(vec2f(angW+bond,p.y*.19))-.5);
-  let fwW=fwidth(vec2f(angW,p.y*.19));
+  let q=abs(fract(vec2f(angW+bond,p.y*rowScale))-.5);
+  let fwW=fwidth(vec2f(angW,p.y*rowScale));
   let grime=map(wallUV*vec2f(.092,.016)+.066*bw.g);
   let dripFade=smoothstep(65.,220.,d);
   let fineC=mix(map(wallUV*vec2f(.55,.45)).b,.5,dripFade);
@@ -471,10 +504,14 @@ fn surface(i:Out)->vec4f{
   let panelId=fract(sin(dot(vec2f(floor(angW+bond),rowW),vec2f(12.9898,78.233)))*43758.5453);
   col=vec3f(.33,.36,.38)*blockTone*(.93+.14*panelId)*(.15+.52*bw.r+.78*grime.g+.32*grime.b+(fineC-.5)*.16);
   if(n.y>.75){
-   let wk=abs(fract(vec2f(angW*2.,walkR*.45))-.5);
-   let wSeam=smoothstep(.45,.495,max(wk.x,wk.y));
-   col*=1.-.38*wSeam*(1.-dripFade*.55);
-   col=mix(col,col*vec3f(.82,.88,.76),smoothstep(.45,.78,grime.r+.25*(fineC-.5))*.32);
+   let wkUV=select(select(p.xz*.36,p.xz*.72,onBridge),vec2f(angW*2.,walkR*.45),ch==0.&&!onBridge);
+   let fwWk=fwidth(wkUV);
+   let wk=abs(fract(wkUV)-.5);
+   let wSeam=max(smoothstep(.45,.495,wk.x)/(1.+fwWk.x*5.),smoothstep(.45,.495,wk.y)/(1.+fwWk.y*5.));
+   col*=1.-select(.24,.38,ch==0.)*wSeam*(1.-dripFade*.55);
+   if(ch==0.&&!onBridge){
+    col=mix(col,col*vec3f(.82,.88,.76),smoothstep(.45,.78,grime.r+.25*(fineC-.5))*.32);
+   }
   }else{
    let seamX=smoothstep(.472,.5,q.x)/(1.+fwW.x*5.);
    let seamY=smoothstep(.472,.5,q.y)/(1.+fwW.y*5.);
@@ -482,62 +519,68 @@ fn surface(i:Out)->vec4f{
    let bevel=smoothstep(.435,.472,q.y)*(1.-seam)/(1.+fwW.y*4.);
    col*=1.-.54*seam;
    col*=1.-.10*smoothstep(.44,.48,q.y)/(1.+fwW.y*4.)+.06*bevel*(1.-dripFade);
-   let streak=smoothstep(.44,.76,map(vec2f(angW*1.65+bw.g*.12,p.y*.018)).r);
-   let topZone=smoothstep(30.,49.,p.y)*(1.-smoothstep(49.2,52.,p.y));
-   let baseStain=1.-smoothstep(0.,14.,p.y);
-   col*=1.-streak*topZone*.28-baseStain*(.20+.16*grime.r);
+   if(ch==0.&&!onBridge){
+    let streak=smoothstep(.44,.76,map(vec2f(angW*1.65+bw.g*.12,p.y*.018)).r);
+    let topZone=smoothstep(30.,49.,p.y)*(1.-smoothstep(49.2,52.,p.y));
+    let baseStain=1.-smoothstep(0.,14.,p.y);
+    col*=1.-streak*topZone*.28-baseStain*(.20+.16*grime.r);
+   }
   }
   ao*=.52+.48*smoothstep(9.,36.,p.y+grime.r*12.);
-  if(ch==0.&&id==12u){
-   let cnP=canalAt(p.xz);
-   if(min(abs(cnP.x),abs(cnP.x-321.74))<14.&&abs(cnP.y)<18.5&&p.y<10.0){
-    let vSeam=smoothstep(.45,.5,max(q.x,q.y));
-    col=vec3f(.44,.47,.47)*(.86+.18*bw.r+.10*grime.g)*(1.-.18*vSeam);
-    ao=.86;
-    direct=.42+.58*facing;
-   }
+  if(onPortal){
+   let vSeam=max(smoothstep(.45,.5,q.x)/(1.+fwW.x*5.),smoothstep(.45,.5,q.y)/(1.+fwW.y*5.));
+   col=vec3f(.44,.47,.47)*(.86+.18*bw.r+.10*grime.g)*(1.-.18*vSeam);
+   ao=.86;
+   direct=.42+.58*facing;
   }
   if(ch==2.&&id==12u){ao*=.58+.42*smoothstep(21.95,22.38,p.y);}
  }else if((id>=13u&&id<=16u)||id==50u){
   let isKeep=ch<=1.&&id==15u;
   let winFreq=select(select(select(vec2f(.72,.48),vec2f(.58,.38),ch==2.),vec2f(.56,.42),id==16u),vec2f(.24,.16),isKeep);
-  let winCoord=uv*winFreq;
+  let winCoord=uvF*winFreq;
   let fwWin=fwidth(winCoord);
   let aaFade=1./(1.+max(fwWin.x,fwWin.y)*3.2);
   let q=abs(fract(winCoord)-.5);
   let w=select(select(.21,.34,id==16u),.105,isKeep);
   let glass=(1.-smoothstep(w-.025,w,q.x))*(1.-smoothstep(.26,.29,q.y));
   let trim=1.-smoothstep(.0,.037,min(q.x,q.y));
-  let lotH=fract(sin(dot(floor(p.xz/11.),vec2f(127.1,311.7)))*43758.5453);
-  col=vec3f(.63,.55,.46)*(.54+.60*b.g+.16*b.b)*select(1.,.86+.26*lotH,ch==1.||ch==2.);
+  let onKeep=length(p.xz-vec2f(66.,-376.))<26.;
+  let onGate=ch==0.&&abs(p.x-34.)<14.&&min(abs(p.z+176.),abs(p.z+536.))<10.;
+  let lotCell=select(floor(vec2f((p.x-34.)/9.,(p.z+531.)/10.)),floor(vec2f((p.x-34.)/15.,(-544.5-p.z)/15.)),p.z<=-536.);
+  let lotSeed=select(select(lotCell,vec2f(3.,17.),onGate),vec2f(66.,376.),onKeep);
+  let lotRaw=fract(sin(dot(lotSeed,vec2f(127.1,311.7)))*43758.5453);
+  let lotH=select(lotRaw,a.r,angFace||(ch==0.&&p.z>-170.));
+  let bF=map(uvF*.13);
+  col=vec3f(.63,.55,.46)*(.54+.60*bF.g+.16*bF.b)*select(1.,.86+.26*lotH,ch==1.||ch==2.);
   if(id==14u||(ch<3.&&id==13u&&n.y>.75)){
    let tMix=clamp(lotH*.72+a.r*.28,0.,1.);
    let roofScale=select(1.65,1.15,ch==2.);
    let slopeSin=max(.36,sqrt(max(.01,1.-n.y*n.y)));
    let courseCoord=p.y/slopeSin*roofScale;
-   let colCoord=uv.x*roofScale;
+   let colCoord=uvH*roofScale;
    let fwR=fwidth(vec2f(colCoord,courseCoord));
    let rCourse=abs(fract(courseCoord)-.5);
    let rCol=abs(fract(colCoord+floor(courseCoord)*.5)-.5);
-   let tileSeam=smoothstep(.40,.49,rCourse)*.75/(1.+fwR.y*4.5)+smoothstep(.42,.49,rCol)*.45/(1.+fwR.x*4.5);
-   let slateCoord=uv.x*.95;
-   let slateRib=smoothstep(.42,.49,abs(fract(slateCoord)-.5))/(1.+fwidth(slateCoord)*4.5);
+   let diagFade=smoothstep(.04,.22,abs(abs(n.x)-abs(n.z))/max(.01,nH));
+   let tileSeam=smoothstep(.40,.49,rCourse)*.75/(1.+fwR.y*4.5)+smoothstep(.42,.49,rCol)*.45*diagFade/(1.+fwR.x*4.5);
+   let slateCoord=uvH*.95;
+   let slateRib=smoothstep(.42,.49,abs(fract(slateCoord)-.5))*diagFade/(1.+fwidth(slateCoord)*4.5);
    let tileFade=1.-cityFade*.92;
-   let roofVar=.90+.20*fract(sin(dot(floor(p.xz/2.2),vec2f(12.9898,78.233)))*43758.5453);
-   let tile=mix(vec3f(.21,.068,.034),vec3f(.68,.26,.105),tMix)*(.72+.36*b.b)*roofVar*(1.-.28*tileSeam*tileFade);
-   let euroRoof=mix(vec3f(.19,.21,.25),vec3f(.47,.45,.43),tMix)*(.72+.34*b.b)*(1.-(.22*slateRib+.16*smoothstep(.42,.49,rCourse)/(1.+fwR.y*4.5))*tileFade);
+   let roofVar=mix(1.,.90+.20*fract(sin(dot(floor(vec2f(colCoord,courseCoord)),vec2f(12.9898,78.233)))*43758.5453),tileFade*diagFade);
+   let tile=mix(vec3f(.21,.068,.034),vec3f(.68,.26,.105),tMix)*(.72+.36*bF.b)*roofVar*(1.-.28*tileSeam*tileFade);
+   let euroRoof=mix(vec3f(.19,.21,.25),vec3f(.47,.45,.43),tMix)*(.72+.34*bF.b)*(1.-(.22*slateRib+.16*smoothstep(.42,.49,rCourse)/(1.+fwR.y*4.5))*tileFade);
    col=select(tile,euroRoof,ch==2.);
   }else if(id==50u){
    let course=smoothstep(.455,.5,abs(fract(p.y*1.15)-.5))*aaFade*(1.-cityFade)*select(.10,.14,ch==2.);
    col*=1.-course;
   }else if(n.y>.75&&ch==2.&&id==15u){
-   col*=.76+.28*gDetail+.10*b.r;
+   col*=.76+.28*gDetail+.10*bF.r;
   }else if(n.y>.75&&ch==3.&&id==16u){
-   col*=mix(.32,.48,b.r)*(.65+.35*gDetail);
+   col*=mix(.32,.48,bF.r)*(.65+.35*gDetail);
   }else if(n.y<.75){
    if(id==16u){
-    col*=.42+.52*b.r;
-    if(ch==4.){col*=.86+.26*gDetail;col*=1.-.16*(1.-smoothstep(.35,.65,b.a));}
+    col*=.42+.52*bF.r;
+    if(ch==4.){col*=.86+.26*gDetail;col*=1.-.16*(1.-smoothstep(.35,.65,bF.a));}
    }
    let course=smoothstep(.455,.5,abs(fract(p.y*1.15)-.5))*aaFade*(1.-cityFade)*select(.10,.14,ch==2.);
    col*=1.-course;
@@ -553,9 +596,9 @@ fn surface(i:Out)->vec4f{
    let mullion=select(0.,(1.-smoothstep(.0,.022,q.x))+(1.-smoothstep(.0,.024,q.y)),ch==2.);
    let gMask=glass*select(.72,1.,ch>=2.)*aaFade*(1.-cityFade*.68);
    col*=1.-select(.14,.20,ch>=2.)*(1.-aaFade)*select(1.,.35,isKeep);
-   col=mix(col,vec3f(.036,.056,.080)*(.54+.76*b.g)+.14*(trim+mullion*.35)*aaFade*(1.-cityFade),gMask);
+   col=mix(col,vec3f(.036,.056,.080)*(.54+.76*bF.g)+.14*(trim+mullion*.35)*aaFade*(1.-cityFade),gMask);
    if(ch==3.){
-    let fire=smoothstep(.68,.80,b.r+.23*(b.g-.5));
+    let fire=smoothstep(.68,.80,bF.r+.23*(bF.g-.5));
     glow=vec3f(3.,.53,.035)*fire*glass*aaFade*(1.-cityFade*.55);
    }
   }
@@ -568,11 +611,28 @@ fn surface(i:Out)->vec4f{
   }
   if(ch==2.){ao*=.56+.44*smoothstep(21.95,22.55,p.y);}
  }
- else if(id==18u){col=vec3f(.6,.51,.32);}
+ else if(id==18u){
+  let metalSpec=pow(max(0.,dot(reflect(-U.sun.xyz,n),v)),28.)*.35;
+  col=select(vec3f(.56,.49,.34),vec3f(.34,.37,.41),ch==3.)*(.88+.22*b.b)+U.sunCol.rgb*metalSpec*.35;
+ }
  else if(id==19u){col=vec3f(.94,.72,.36);glow=col*.81;}
- else if(id==20u){col=vec3f(.065,.096,.104);ao*=.62+.38*smoothstep(22.0,22.8,p.y);}
- else if(id==21u){col=vec3f(.17,.24,.29);ao*=.68+.32*smoothstep(22.0,22.8,p.y);}
- else if(id==22u){col=select(vec3f(.29,.29,.18),vec3f(.13,.135,.095)*(.78+.38*b.r+.18*g.b),ch==3.);ao*=.64+.36*smoothstep(22.0,23.2,p.y);}
+ else if(id==20u){
+  let coat=pow(max(0.,dot(reflect(-U.sun.xyz,n),v)),22.)*.18;
+  let fres=pow(clamp(1.-max(0.,dot(n,v)),0.,1.),3.);
+  col=vec3f(.065,.096,.104)*(.90+.18*b.g)+U.skyHor.rgb*fres*.07+U.sunCol.rgb*coat*.28;
+  if(ch>=2.&&r<30.){ao*=.74+.26*smoothstep(20.8,22.5,p.y);}
+ }
+ else if(id==21u){
+  let fresG=clamp(.18+.72*pow(clamp(1.-max(0.,dot(n,v)),0.,1.),2.6),0.,.85);
+  let specG=pow(max(0.,dot(reflect(-U.sun.xyz,n),v)),48.)*.45;
+  col=mix(vec3f(.12,.18,.23),U.skyHor.rgb*.58,fresG*.55)+U.sunCol.rgb*specG*.32;
+  if(ch>=2.&&r<30.){ao*=.78+.22*smoothstep(20.8,22.5,p.y);}
+ }
+ else if(id==22u){
+  let paintSpec=pow(max(0.,dot(reflect(-U.sun.xyz,n),v)),18.)*.12;
+  col=select(vec3f(.29,.29,.18),vec3f(.13,.135,.095)*(.78+.38*b.r+.18*g.b),ch==3.)+U.sunCol.rgb*paintSpec*.22;
+  if(ch>=2.&&r<30.){ao*=.72+.28*smoothstep(20.8,22.8,p.y);}
+ }
  else if(id==26u){
   let cn=canalAt(p.xz);
   let tW=U.cam.w;
@@ -606,12 +666,17 @@ fn surface(i:Out)->vec4f{
   let hazeW=1.-exp(-mix(1.,.18,smoothstep(100.,470.,U.cam.y))*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
   return vec4f(mix(waterCol*archShade,U.fogCol.rgb,max(hazeW,smoothstep(1400.,3700.,abs(p.z)))),1.);
  }else if(id==27u){
-  let board=abs(fract((uv.x+uv.y*.06)*2.4)-.5);
-  let seam=smoothstep(.44,.5,board)*(1.-cityFade*.8);
+  let bCoord=uvH*2.4;
+  let board=abs(fract(bCoord)-.5);
+  let seam=smoothstep(.43,.5,board)/(1.+fwidth(bCoord)*4.5)*(1.-cityFade*.8);
   let stain=1.-smoothstep(0.,3.5,p.y);
-  col=vec3f(.72,.70,.65)*(.84+.20*b.g+.08*gDetail)*(1.-.14*seam-.12*stain);
+  let bF=map(uvF*.13);
+  col=vec3f(.72,.70,.65)*(.84+.20*bF.g+.08*gDetail)*(1.-.14*seam-.12*stain);
  }else if(id==28u){
-  col=vec3f(.81,.78,.70)*(.88+.14*b.b+.08*gDetail);
+  let wUV=vec2f(uvH,p.y)*3.2;
+  let fwS=fwidth(wUV);
+  let weave=max(smoothstep(.42,.5,abs(fract(wUV.x)-.5))/(1.+fwS.x*5.),smoothstep(.42,.5,abs(fract(wUV.y)-.5))/(1.+fwS.y*5.));
+  col=vec3f(.81,.78,.70)*(.88+.14*b.b+.08*gDetail)*(1.-.08*weave*(1.-texFade));
   direct=.28+.72*facing;
  }else if(id==29u){
   var darkC=vec3f(.010,.012,.016);
@@ -686,7 +751,8 @@ fn surface(i:Out)->vec4f{
    if(id==12u&&p.y<4.&&abs(canalAt(p.xz).y)<22.){c+=vec3f(.14,.13,.10);}
    if(id==12u){
     let cnL=canalAt(p.xz);
-    if(min(abs(cnL.x),abs(cnL.x-321.74))<14.&&abs(cnL.y)<18.5&&p.y<10.0){c*=1.15;}
+    let rTL=length(p.xz-vec2f(34.,-416.));
+    if(((abs(cnL.x)<4.4)||(abs(cnL.x-321.74)<13.5&&rTL>237.&&rTL<244.8))&&abs(cnL.y)<18.5&&p.y<9.34&&!(n.y>.75&&p.y<.2)){c*=1.15;}
    }
   }
  }
@@ -703,7 +769,8 @@ fn surface(i:Out)->vec4f{
   let recess=dot(p.xz,vec2f(.444,.896))-14.8;
   if(id==25u){
    let edge=smoothstep(-1.3,3.1,recess);
-   return vec4f(vec3f(.002,.001,.0007)+vec3f(.21,.14,.082)*edge*edge*(.32+g.b),1.);
+   let hBark=map(vec2f(atan2(p.x,p.z)*4.5,(p.y-22.)*.42)).g;
+   return vec4f(vec3f(.002,.001,.0007)+vec3f(.21,.14,.082)*edge*edge*(.32+hBark),1.);
   }
   if((id==1u||id==7u)&&r<22.){
    c*=.45+.55*smoothstep(13.,21.,r);

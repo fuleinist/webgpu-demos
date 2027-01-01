@@ -736,10 +736,17 @@ function townLot(m,ch,roofs,i,j,x,y,z,w,d,outer){
     m.sweep([x-1.8,h2+.4,z],[x-1.8,h2+3.6,z],.85,.85,12)
    }
    if(nearEdge&&hash(i,j,29)<.24){
-    // Ornate corner turret with cornice collar and conical dome.
+    // Ornate corner turret with flat-faceted octagonal drum, cornice collar and conical dome.
     let tx=x+(hash(i,j,30)<.5?1:-1)*w*.48,tz=z+(hash(i,j,31)<.5?1:-1)*d*.48
     let th=h2+3.2+hash(i,j,32)*3.5
-    m.tube([tx,y,tz],[tx,th,tz],1.7,15,8,1.65)
+    for(let q=0;q<8;q++){
+     let a0=q*tau/8,a1=(q+1)*tau/8,am=(a0+a1)*.5,nx=-sin(am),nz=-cos(am),k0=m.n
+     m.add(tx-1.7*sin(a0),y,tz-1.7*cos(a0),nx,0,nz,15)
+     m.add(tx-1.7*sin(a1),y,tz-1.7*cos(a1),nx,0,nz,15)
+     m.add(tx-1.65*sin(a1),th,tz-1.65*cos(a1),nx,0,nz,15)
+     m.add(tx-1.65*sin(a0),th,tz-1.65*cos(a0),nx,0,nz,15)
+     m.quad(k0,k0+1,k0+2,k0+3)
+    }
     m.tube([tx,th-.4,tz],[tx,th+.25,tz],2.05,12,8,2.05)
     m.tube([tx,th+.25,tz],[tx,th+4.2,tz],1.85,14,8,.18)
    }
@@ -796,8 +803,8 @@ function ruins(m,D){
     let nx=x+1.85*ca,nz=z+1.85*sa,ny=ground(D,nx,nz)
     // Heavy upper lintel bridging two piers over a recessed dark window bay.
     m.sweep([x,y+h-.38,z],[nx,ny+h-.55,nz],.98,.64,24)
-    // Recessed dark interior wall shadow slab behind the window bay.
-    m.sweep([mix(x,nx,.5)-.35*sa,y-.4,mix(z,nz,.5)+.35*ca],[mix(x,nx,.5)-.35*sa,y+h-.8,mix(z,nz,.5)+.35*ca],1.45,.28,16)
+    // Recessed concrete interior wall backing aligned along the ruin bay.
+    m.sweep([mix(x,nx,.16)-.36*sa,y+(h-.8)*.5-.15,mix(z,nz,.16)+.36*ca],[mix(x,nx,.84)-.36*sa,y+(h-.8)*.5-.15,mix(z,nz,.84)+.36*ca],.28,max(.6,h-.5),24)
    }
    // Fallen tilted roof slab resting beside the wall, plus grounded fallen roof beams (id=9 wood, not id=8 hero trunk).
    if(i%2===0){
@@ -1014,7 +1021,7 @@ function keep(m,ch){
   const u=x+13*i,v=z+10*j
   m.tube([u,39,v],[u,53,v],5.6,14,8,.1)
  }
- for(let h of [16,27,49])m.sweep([x,h,z],[x,h+.85,z],h>31?15:27,h>31?15:33,12)
+ for(let h of [12.6,49])m.sweep([x,h,z],[x,h+.85,z],h>31?15:27.6,h>31?15:33.6,12)
  m.tube([x,60.4,z],[x,78,z],11,14,8,.2)
 }
 function trost(ch,roofs){
