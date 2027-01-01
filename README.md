@@ -152,9 +152,9 @@ The [Hill of Swords](https://berserk.fandom.com/wiki/Hill_of_Swords) from Berser
 
 ### under-the-tree-webgpu-world
 
-The [Under the Tree](https://attackontitan.fandom.com/wiki/To_You,_2,000_Years_From_Now) scene from Attack on Titan. One tree on a hill marks five chapters in the history of the town below. Select a chapter to see the ring wall, the peaceful valley, the memorial plaza, the night war, or the ruins under the giant tree. The scene contains no people.
+The [Under the Tree](https://attackontitan.fandom.com/wiki/To_You,_2,000_Years_From_Now) scene from Attack on Titan. One tree on a hill marks five chapters in the history of the town below. Select a chapter to see the U-shaped Trost district and Wall Rose. Other chapters show the peaceful valley, the memorial plaza, the night war and the ruins under the giant tree. The scene contains no people.
 
-![The tree on the hill, the distant ring wall and the city beyond](under-the-tree-webgpu-world/screenshots/pose_1.jpg)
+![The tree on the hill, Wall Rose and the U-shaped Trost district](under-the-tree-webgpu-world/screenshots/pose_1.jpg)
 
 - **Run** · Open [under-the-tree-webgpu-world/index.html](under-the-tree-webgpu-world/index.html) in Chrome or Edge with WebGPU enabled.
 - **Controls** · Use `WASD` and the mouse or drag on a touch screen. Press `1`–`6` for the active chapter's views or `F` for its tour. Press `C` for the next chapter and `X` for the previous chapter. Press `Esc` for the menu. Use `M` for sound and `H` for the HUD.
@@ -167,23 +167,23 @@ The [Under the Tree](https://attackontitan.fandom.com/wiki/To_You,_2,000_Years_F
 
 | Chapter 1 · Wall Meadow | Chapter 139 · Late Sun |
 |---|---|
-| ![The tree on the hill, the ring wall and the valley town](under-the-tree-webgpu-world/screenshots/chapter-ch1.jpg) | ![Late sun over the large valley town](under-the-tree-webgpu-world/screenshots/chapter-ch139.jpg) |
+| ![The tree above Wall Rose and the U-shaped Trost district](under-the-tree-webgpu-world/screenshots/chapter-ch1.jpg) | ![Late sun over the valley town](under-the-tree-webgpu-world/screenshots/chapter-ch139.jpg) |
 
 | Extra 1 · Memorial | Extra 2 · Night Siege |
 |---|---|
-| ![Fence, lamps and memorial plaza below the stone town](under-the-tree-webgpu-world/screenshots/chapter-extra1.jpg) | ![Aircraft and launchers above the burning valley city](under-the-tree-webgpu-world/screenshots/chapter-extra2.jpg) |
+| ![Iron fence, vintage cars and stone town](under-the-tree-webgpu-world/screenshots/chapter-extra1.jpg) | ![Black aircraft and two launchers that face the burning city](under-the-tree-webgpu-world/screenshots/chapter-extra2.jpg) |
 
-| Extra 3 · Giant Tree | Chapter 1 · Hill Crest |
+| Extra 3 · Giant Tree | Chapter 1 · Canal Arches |
 |---|---|
-| ![Conifers and ruins below the giant tree](under-the-tree-webgpu-world/screenshots/chapter-extra3.jpg) | ![Hill crest view over the town](under-the-tree-webgpu-world/screenshots/pose_6.jpg) |
+| ![Conifers and ruins below the 168 m tree](under-the-tree-webgpu-world/screenshots/chapter-extra3.jpg) | ![Canal bridges and arches in Wall Rose](under-the-tree-webgpu-world/screenshots/pose_6.jpg) |
 
-| Chapter 1 · Flower Slope | Chapter 1 · Outer Gate | Chapter 1 · Wall Walk |
+| Chapter 1 · Flower Slope | Chapter 1 · Outer Gate | Chapter 1 · Trost Overlook |
 |---|---|---|
-| ![Flower slope below the tree](under-the-tree-webgpu-world/screenshots/pose_2.jpg) | ![Gate in the ring wall](under-the-tree-webgpu-world/screenshots/pose_3.jpg) | ![Walk along the top of the wall](under-the-tree-webgpu-world/screenshots/pose_4.jpg) |
+| ![Flower slope below the summit tree](under-the-tree-webgpu-world/screenshots/pose_2.jpg) | ![Outer gate and two windmills](under-the-tree-webgpu-world/screenshots/pose_3.jpg) | ![U-shaped Trost district and Wall Rose](under-the-tree-webgpu-world/screenshots/pose_4.jpg) |
 
 | Chapter 1 · Valley Aerial | Tour frames |
 |---|---|
-| ![High view over the walled valley city](under-the-tree-webgpu-world/screenshots/pose_5.jpg) | ![Six tour frames](under-the-tree-webgpu-world/screenshots/flythrough-strip.jpg) |
+| ![Valley aerial over Wall Rose, Trost and the hill](under-the-tree-webgpu-world/screenshots/pose_5.jpg) | ![Six tour frames](under-the-tree-webgpu-world/screenshots/flythrough-strip.jpg) |
 
 </details>
 

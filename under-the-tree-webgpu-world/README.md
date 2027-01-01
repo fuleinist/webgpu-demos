@@ -134,6 +134,30 @@ The water surface lies at Y = −0.50 m. The banks rise 0.10 m above the water.
 
 ![Six samples from the ch1 tour](screenshots/flythrough-strip.jpg)
 
+## Screenshots
+
+Each chapter starts at view 1. The tour strip shows six frames from the `ch1` 60-second tour.
+
+| Chapter 1 · Wall Meadow | Chapter 139 · Late Sun |
+|---|---|
+| ![The tree above Wall Rose and the U-shaped Trost district](screenshots/chapter-ch1.jpg) | ![Late sun over the valley town](screenshots/chapter-ch139.jpg) |
+
+| Extra 1 · Memorial | Extra 2 · Night Siege |
+|---|---|
+| ![Iron fence, vintage cars and stone town](screenshots/chapter-extra1.jpg) | ![Black aircraft and two launchers that face the burning city](screenshots/chapter-extra2.jpg) |
+
+| Extra 3 · Giant Tree | Chapter 1 · Canal Arches |
+|---|---|
+| ![Conifers and ruins below the 168 m tree](screenshots/chapter-extra3.jpg) | ![Canal bridges and arches in Wall Rose](screenshots/pose_6.jpg) |
+
+| Flower Slope | Outer Gate | Trost Overlook |
+|---|---|---|
+| ![Flower slope below the summit tree](screenshots/pose_2.jpg) | ![Outer gate and two windmills](screenshots/pose_3.jpg) | ![U-shaped Trost district and Wall Rose](screenshots/pose_4.jpg) |
+
+| Valley Aerial | Tour frames |
+|---|---|
+| ![Valley aerial over Wall Rose, Trost and the hill](screenshots/pose_5.jpg) | ![Six tour frames](screenshots/flythrough-strip.jpg) |
+
 ## Build and checks
 
 Run these commands from the demo directory with the workspace dependencies available.
