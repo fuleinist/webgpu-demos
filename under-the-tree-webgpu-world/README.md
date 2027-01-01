@@ -93,7 +93,7 @@ The district wall centreline lies 177.39 m from the tree. Wall Rose crosses the 
 | Maria | 480 km | A 50 m band on the horizon, 8 km from Rose for a 100 km gap |
 
 Select **Outer Gate** to see the oak doors between the two windmills.
-Twelve houses and two parked cars flank the approach outside the wall.
+Twelve houses flank the approach outside the wall.
 Both road gates have 9 × 15 m openings, iron grilles and guardhouses.
 
 Select **Trost Overlook** to see both ends of the horseshoe.
@@ -127,10 +127,10 @@ Run `node source/geo.mjs` to check the tree, lots, walls and clearance.
 See the [world specification](WorldSpec.md) for the layout, camera coordinates and light values.
 The [verification report](VERIFY_REPORT.md) lists the commands, results and limits.
 
-### SHA-256 for v13
+### SHA-256 for Round 1
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `e44d201c8e0bc61230b4a6dee1397be6a06f817fe27da1fdbe9c5e319be8da8f` |
-| `dev.html` | `f18ccd6c11d2a75408eee56d412fcf701046afd075cac6660f2df8fc0ca89908` |
-| `readable.html` | `aeb91c6f47dc4a63274da7bfea49ebf98c8310dc8942bc0155d62f2eb30e803e` |
+| `index.html` | `34638ca0b0a5be44e31a08a2fd7a1b6c1e1c224427a8fe04f1cd70a85a4cac2a` |
+| `dev.html` | `3666780f5462c2cac44270c185cf5af6f1222d3ad15c3c6d7332a3d3dd5bffb5` |
+| `readable.html` | `28b8caf9adcffc6a23654c9e5a52889548286cb04ef1b51ecbb17dbcf168f2bb` |

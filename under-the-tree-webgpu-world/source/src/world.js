@@ -494,8 +494,8 @@ function roof(m,x,y,z,w,d,h){
   }
   m.quad(k,k+1,k+3,k+2)
   k=m.n
-  for(let s of [-1,1])m.add(x+side*w,y,z+s*d,side,0,0,13)
-  m.tri(k,k+1,m.add(x+side*w,y+h,z,side,0,0,13))
+  for(let s of [-1,1])m.add(x+side*w,y,z+s*d,side,0,0,50)
+  m.tri(k,k+1,m.add(x+side*w,y+h,z,side,0,0,50))
  }
 }
 function car(m,x,y,z,truck,dir=1,yaw=0,tilt=0){
@@ -925,7 +925,6 @@ function hamletAndMills(m){
  for(const [s,dr,w,d,wh,rh,dyaw] of lots){
   house(m,townX+s,-.09,townZ+districtR+dr,w,d,wh,rh,dyaw)
  }
- for(let side of [-1,1])car(m,townX+6*side,-.09,townZ+districtR+19+side*3,false,1,side*PI/2)
  for(const [s,dr,h,phase] of [[-40,32,16.5,PI*.24],[40,32,17.2,PI*.16]]){
   windmill(m,townX+s,-.09,townZ+districtR+dr,.08,h,phase)
  }

@@ -18,7 +18,7 @@ for(let f of ['index','dev','readable']){
 const {m,giant,heights,VIEWS,air,birds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
 const upload=m=>m,buffer=a=>a,B={VERTEX:1}
 const layout={townX,townZ,arcR,arcZ,districtH,roseH,sinaR,roseR,mariaR,mariaZ,
- gates:[],portals:[],ends:[],panels:[0,0],district:0,inner:0,clearance:Infinity,props:Infinity,bridges:[],mills:0,houses:0,cars:0}
+ gates:[],portals:[],ends:[],panels:[0,0],district:0,inner:0,clearance:Infinity,props:Infinity,bridges:[],mills:0,houses:0,cars:0,extra1Cars:0,extra2Vehicles:0}
 const origSweep=Mesh.prototype.sweep
 // Probe the generated lintels, full panels, horizon band and bridge decks.
 Mesh.prototype.sweep=function(p,q,w,h,id){
@@ -58,6 +58,12 @@ hamletAndMills=m=>{
  for(let i=first;i<m.n;i++)layout.props=min(layout.props,hypot(m.v[i*4]-townX,m.v[i*4+2]-arcZ)-arcR)
 }
 const district=city(null,0)
+const origGround=ground,origCar=car
+ground=()=>22
+car=(...args)=>{if(args[4])layout.extra2Vehicles++;else layout.extra1Cars++;origCar(...args)}
+memorial(new Mesh(0),null)
+city(null,3)
+car=origCar;ground=origGround
 for(const {mesh,outer} of district.blocks){
  let vertices=0
  for(let i=0;i<mesh.n;i++){
@@ -94,7 +100,8 @@ const gap=Math.hypot(townX,arcZ)-arcR
 assert(layout.wallGap>=170&&gap-4.7>=170&&gap-70-4.7>=80)
 console.log('Tree to Trost',gap.toFixed(2),'to Rose',-townZ,'foot to projecting cap', (gap-70-4.7).toFixed(2))
 assert(layout.district===925&&layout.inner===8010&&layout.clearance>=3.5)
-assert.deepEqual([layout.houses,layout.mills,layout.cars],[12,2,2])
+assert.deepEqual([layout.houses,layout.mills,layout.cars],[12,2,0])
+assert.deepEqual([layout.extra1Cars,layout.extra2Vehicles],[3,2])
 assert(layout.props>2.5)
 assert.deepEqual([...layout.bridges],[54,126,196,266])
 assert.deepEqual([...layout.water],[30,-.5,-2200,mariaZ])

@@ -82,7 +82,7 @@ The tree stands 177.39 m from the district centre line and 536 m from Rose.
 The 70 m hill radius leaves 102.69 m of open ground after the 4.7 m projection of the wall cap.
 The windmills stand at (−6, −144) and (74, −144).
 Six houses on each side flank the road, 9.5 to 23.5 m beyond the gate.
-The two cars stand at (28, −160) and (40, −154).
+Scene 1 contains no cars.
 
 ### Canal and streets
 
@@ -316,10 +316,10 @@ Clear the marker on normal exit or after 15 seconds of rendering.
 Keep camera state in a Float64Array and send 64 floats to the GPU.
 Reuse the pass descriptors, cell order and submission list across frames.
 
-## SHA-256 for v13
+## SHA-256 for Round 1
 
 | Page | SHA-256 |
 | --- | --- |
-| `index.html` | `e44d201c8e0bc61230b4a6dee1397be6a06f817fe27da1fdbe9c5e319be8da8f` |
-| `dev.html` | `f18ccd6c11d2a75408eee56d412fcf701046afd075cac6660f2df8fc0ca89908` |
-| `readable.html` | `aeb91c6f47dc4a63274da7bfea49ebf98c8310dc8942bc0155d62f2eb30e803e` |
+| `index.html` | `34638ca0b0a5be44e31a08a2fd7a1b6c1e1c224427a8fe04f1cd70a85a4cac2a` |
+| `dev.html` | `3666780f5462c2cac44270c185cf5af6f1222d3ad15c3c6d7332a3d3dd5bffb5` |
+| `readable.html` | `28b8caf9adcffc6a23654c9e5a52889548286cb04ef1b51ecbb17dbcf168f2bb` |
