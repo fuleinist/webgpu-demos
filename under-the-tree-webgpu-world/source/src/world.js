@@ -10,40 +10,40 @@ const VIEWS=[
  [
   ['Late Sun',8.8,30.8,29,2.5,27.5,-140],
   ['Trunk Valley',12,29.0,15.5,0,26,-10],
-  ['Town Crest',16,56,-195,0,32,-680],
-  ['Market Roofs',95,72,-320,-30,36,-720],
-  ['Basin Aerial',175,185,110,0,30,-520],
+  ['Town Crest',16,56,-195,66,22,-376],
+  ['Market Roofs',116,83,-312,-96,12,-482],
+  ['Basin Aerial',98,425,166,34,8,-435],
   ['Grove Edge',74,62,56,8,34,-120]
  ],
  [
   ['Memorial',10,28.5,32,-1,28,-120],
   ['Iron Fence',-19.8,27.0,13.6,1,26,0],
   ['Vintage Cars',-20.0,27.5,-22.0,-2,24.2,-12],
-  ['Stone Streets',4,68,-210,0,34,-700],
-  ['City Aerial',170,180,110,0,32,-500],
-  ['Spire Overlook',118,79,32,-20,34,-500]
+  ['Stone Streets',4,68,-210,66,19,-376],
+  ['City Aerial',128,425,165,34,10,-436],
+  ['Spire Overlook',118,79,32,66,36,-376]
  ],
  [
   ['Night Siege',2,25.5,29,-2,30,-100],
   ['Launchers',14.5,26.4,21.5,-1.5,26.8,-6],
   ['Air Raid',-24,38,24,-14,46,-140],
-  ['Burning City',12,68,-210,-10,36,-700],
-  ['Fire Aerial',175,185,115,0,34,-510],
+  ['Burning City',12,68,-210,66,24,-376],
+  ['Fire Aerial',98,425,166,34,16,-427],
   ['Smoke Towers',-40,58,14,10,29,-70]
  ],
  [
    ['Giant Tree',118,86,235,0,99,0],
    ['Hollow Arch',16,28,34,8,25,16],
    ['Trunk Ascent',-54,43,35,0,112,0],
-   ['Lost Streets',-70,74,-215,0,28,-700],
-   ['Ruin Aerial',212,303,60,0,58,-100],
+   ['Lost Streets',-70,74,-215,66,9,-376],
+   ['Ruin Aerial',150,425,150,34,6,-428],
    ['Crown Flight',116,183,80,0,148,0]
  ]
 ]
 const heights=[18,20,20,26,168]
 const obstacles=[]
 const spine=[16,70,22,0]
-// The other chapters retain the v9 town and terrain origin.
+// The mountain ring retains its valley centre.
 const valleyZ=-700
 const townX=34,townZ=-536,districtR=360,districtH=43,roseH=50
 const sinaR=250000,roseR=380000,mariaR=480000
@@ -152,7 +152,7 @@ function redwood(D){
  rseed(827)
  const m=new Mesh(8),K=36
  const cx=y=>.24*sin(y*.14)+.09*sin(y*.37)
- const cz=y=>.16*cos(y*.12)-.12
+ const cz=y=>.16*(cos(y*.12)-1)
  // Cut the front sector out of each collar ring. Join the two edges
  // through the trunk with a continuous, concave inner wall.
  const az=.46,sa=sin(az),ca=cos(az)
@@ -665,109 +665,80 @@ function memorial(m,D){
  }
 }
 // Preserve the later chapters and their seeded lot sequence.
-function town(ch,roofs){
- const m=new Mesh(13),radius=470,townZ=valleyZ
- const street=(x,z,r)=>34*max(0,1-(r/radius)**2)
- rseed(306)
- for(let j=-40;j<=40;j++)for(let i=-40;i<=40;i++){
-  let x=i*12,z=j*12,k=m.add(x,street(x,z,hypot(x,z))-.04-max(0,hypot(x,z)-radius)*.04,z+townZ,0,1,0,24)
-  if(i>-40&&j>-40&&hypot(x-6,z-6)<radius+15)m.quad(k,k-81,k-82,k-1)
- }
- // Leave avenues between blocks. The fixed grid bounds the number of lots.
- for(let i=-39;i<=39;i++)for(let j=-39;j<=39;j++){
-  let isAve=i%6===0||j%7===0
-  if(ch===1){
-   if(isAve&&hash(i,j,31)<.68)continue
-  }else if(ch===4){
-   if(isAve&&hash(i,j,32)<.55)continue
-  }else if(isAve)continue
-  let jitter=ch===1?3.6:ch===4?4.8:1.0
-  let x=i*12+8*sin(j*.22)+(hash(i,j,21)-.5)*2*jitter+rand()-.5
-  let z=j*12+9*sin(i*.19)+(hash(i,j,22)-.5)*2*jitter+rand()-.5,r=hypot(x,z)
-  if(r>radius-7||rand()<.04)continue
-  z+=townZ
-  if(ch===4&&hash(i,j,33)<.16)continue
-  let y=street(x,z-townZ,r),w=(ch===1?6.2+hash(i,j,23)*5.8:8+rand()*2.5),d=(ch===1?6.2+hash(i,j,24)*5.8:8+rand()*2.5)
-  let h=y+(ch===1?3.2+hash(i,j,25)*11.2:6+rand()*9)+4*sin(i*.7+j*.15)+2*cos(j*.7)
-  let detailRoll=r<=260?rand():1
-  if(ch<2){
-   if(r>260){
-    m.sweep([x,y-6,z],[x,h,z],d,w)
-    roof(m,x,h,z,w*.53,d*.53,1.8+hash(i,j,26)*2.4)
-   }else{
-    m.sweep([x,y-4,z],[x,h,z],d,w)
-    roof(m,x,h,z,w*.53,d*.53,2.2+hash(i,j,26)*2.4)
-    m.sweep([x+2,h,z-1],[x+2,h+4,z-1],.8,.8,12)
-    let addSpire=detailRoll<.016||(ch===1&&r<=310&&hash(i,j,29)<.018)
-    if(addSpire){
-     let sh=ch===1?10+hash(i,j,30)*18:9+rand()*15
-     h+=sh
-     m.sweep([x,y,z],[x,h,z],6,6,15)
-     m.sweep([x,h-1,z],[x,h,z],6.8,6.8,12)
-     m.tube([x,h,z],[x,h+12,z],4.8,14,4,.1)
-    }
-   }
-  }else if(ch===2){
-   // Extra 1: intact 5-7 storey European stone town with turrets and varied parapets.
-   let h2=y+13.5+hash(i,j,1)*8.5
-   let nearEdge=z>-470&&r>180
-   m.sweep([x,y-6,z],[x,h2,z],d,w,15)
-   if(r>260&&!nearEdge){
-    m.sweep([x,h2,z],[x,h2+.6,z],d+.4,w+.4,13)
-   }else{
-    m.sweep([x,h2,z],[x,h2+.5,z],d+.55,w+.55,12)
-    let roofT=hash(i,j,27)
-    if(roofT<.45){
-     roof(m,x,h2+.5,z,w*.52,d*.52,2.2+hash(i,j,28)*1.8)
-    }else if(roofT<.78){
-     // Stepped parapet crown.
-     m.sweep([x,h2+.5,z],[x,h2+1.9,z],d*.86,w*.86,15)
-     m.sweep([x,h2+1.9,z],[x,h2+2.3,z],d*.92,w*.92,12)
-    }else{
-     roof(m,x,h2+.5,z,w*.48,d*.48,1.8)
-     m.sweep([x-1.8,h2+.4,z],[x-1.8,h2+3.6,z],.85,.85,12)
-    }
-    if(nearEdge&&hash(i,j,29)<.24){
-     // Ornate corner turret with cornice collar and conical dome.
-     let tx=x+(hash(i,j,30)<.5?1:-1)*w*.48,tz=z+(hash(i,j,31)<.5?1:-1)*d*.48
-     let th=h2+3.2+hash(i,j,32)*3.5
-     m.tube([tx,y,tz],[tx,th,tz],1.7,15,8,1.65)
-     m.tube([tx,th-.4,tz],[tx,th+.25,tz],2.05,12,8,2.05)
-     m.tube([tx,th+.25,tz],[tx,th+4.2,tz],1.85,14,8,.18)
-    }
-    if(detailRoll<.02){
-     let sh=h2+10+hash(i,j,2)*12
-     m.sweep([x,y,z],[x,sh,z],6,6,15)
-     m.sweep([x,sh-.8,z],[x,sh,z],6.8,6.8,12)
-     m.tube([x,sh,z],[x,sh+11,z],4.5,14,4,.1)
-    }
-   }
-  }else if(ch===3){
-   // Extra 2: ruined burning town with broken towers and tilted slabs.
-   let lean=(hash(i,j,3)-.5)*3.4,h3=y+12+hash(i,j,4)*28+(r<260?hash(i,j,5)*14:0)
-   m.sweep([x,y-6,z],[x+lean,h3,z],d,w,16)
-   if(roofs)roofs.push([x+lean,h3,z])
-   if(r<=260&&hash(i,j,6)<.65){
-    let s1=hash(i,j,7)*3.2,s2=(hash(i,j,8)-.5)*4
-    m.sweep([x+lean-w*.45,h3-1.2,z],[x+lean+w*.45+s2,h3+s1,z],d*.8,.9,24)
-    if(hash(i,j,9)<.4)m.sweep([x+lean,h3-.5,z-d*.3],[x+lean+s2*.6,h3+s1+3.2,z+d*.3],w*.42,1.1,24)
-   }
-  }else{
-   // Extra 3: irregularly scattered mossy ruins with varied multi-axis tilt and rubble.
-   let lx=(hash(i,j,10)-.5)*6.8,lz=(hash(i,j,34)-.5)*5.8
-   let h4=y+0.8+hash(i,j,11)**1.35*15.5
-   m.sweep([x,y-5,z],[x+lx,h4,z+lz],d*(.72+hash(i,j,35)*.45),w*(.72+hash(i,j,36)*.45),hash(i,j,12)<.48?24:16)
-   if(hash(i,j,13)<.62){
-    let rx=x+lx*.85,rz=z+lz*.85,sl=(hash(i,j,14)-.5)*4.2
-    m.sweep([rx-w*.55,h4-.8,rz],[rx+w*.55,h4+1.2+sl,rz+sl*.6],d*.7,.82,24)
-   }
-   if(hash(i,j,37)<.42){
-    let dx=(hash(i,j,38)-.5)*w,dz=(hash(i,j,39)-.5)*d
-    m.sweep([x+dx,y-.4,z+dz],[x+dx+lx*.35,y+1.4+hash(i,j,40)*2.4,z+dz+lz*.35],2.8+hash(i,j,41)*2.4,1.6,24)
+function townLot(m,ch,roofs,i,j,x,y,z,w,d,outer){
+ const detailRoll=outer?rand():1
+ if(ch===1){
+  const h=y+max(3.2,3.2+hash(i,j,25)*11.2+4*sin(i*.7+j*.15)+2*cos(j*.7))
+  m.sweep([x,y-6,z],[x,h,z],d,w)
+  roof(m,x,h,z,w*.53,d*.53,(outer?2.2:1.8)+hash(i,j,26)*2.4)
+  if(outer){
+   m.sweep([x+2,h,z-1],[x+2,h+4,z-1],.8,.8,12)
+   if(detailRoll<.016||hash(i,j,29)<.018){
+    const sh=h+10+hash(i,j,30)*18
+    m.sweep([x,y,z],[x,sh,z],6,6,15)
+    m.sweep([x,sh-1,z],[x,sh,z],6.8,6.8,12)
+    m.tube([x,sh,z],[x,sh+12,z],4.8,14,4,.1)
    }
   }
+ }else if(ch===2){
+  // Extra 1: intact 5-7 storey European stone town with turrets and varied parapets.
+  let h2=y+13.5+hash(i,j,1)*8.5
+  let nearEdge=z>-470
+  m.sweep([x,y-6,z],[x,h2,z],d,w,15)
+  if(!outer){
+   m.sweep([x,h2,z],[x,h2+.6,z],d+.4,w+.4,13)
+  }else{
+   m.sweep([x,h2,z],[x,h2+.5,z],d+.55,w+.55,12)
+   let roofT=hash(i,j,27)
+   if(roofT<.45){
+    roof(m,x,h2+.5,z,w*.52,d*.52,2.2+hash(i,j,28)*1.8)
+   }else if(roofT<.78){
+    // Stepped parapet crown.
+    m.sweep([x,h2+.5,z],[x,h2+1.9,z],d*.86,w*.86,15)
+    m.sweep([x,h2+1.9,z],[x,h2+2.3,z],d*.92,w*.92,12)
+   }else{
+    roof(m,x,h2+.5,z,w*.48,d*.48,1.8)
+    m.sweep([x-1.8,h2+.4,z],[x-1.8,h2+3.6,z],.85,.85,12)
+   }
+   if(nearEdge&&hash(i,j,29)<.24){
+    // Ornate corner turret with cornice collar and conical dome.
+    let tx=x+(hash(i,j,30)<.5?1:-1)*w*.48,tz=z+(hash(i,j,31)<.5?1:-1)*d*.48
+    let th=h2+3.2+hash(i,j,32)*3.5
+    m.tube([tx,y,tz],[tx,th,tz],1.7,15,8,1.65)
+    m.tube([tx,th-.4,tz],[tx,th+.25,tz],2.05,12,8,2.05)
+    m.tube([tx,th+.25,tz],[tx,th+4.2,tz],1.85,14,8,.18)
+   }
+   if(detailRoll<.02){
+    let sh=h2+10+hash(i,j,2)*12
+    m.sweep([x,y,z],[x,sh,z],6,6,15)
+    m.sweep([x,sh-.8,z],[x,sh,z],6.8,6.8,12)
+    m.tube([x,sh,z],[x,sh+11,z],4.5,14,4,.1)
+   }
+  }
+ }else if(ch===3){
+  // Extra 2: ruined burning town with broken towers and tilted slabs.
+  let lean=(hash(i,j,3)-.5)*3.4,h3=y+12+hash(i,j,4)*28+(outer?hash(i,j,5)*14:0)
+  m.sweep([x,y-6,z],[x+lean,h3,z],d,w,16)
+  roofs.push([x+lean,h3,z])
+  if(outer&&hash(i,j,6)<.65){
+   let s1=hash(i,j,7)*3.2,s2=(hash(i,j,8)-.5)*4
+   m.sweep([x+lean-w*.45,h3-1.2,z],[x+lean+w*.45+s2,h3+s1,z],d*.8,.9,24)
+   if(hash(i,j,9)<.4)m.sweep([x+lean,h3-.5,z-d*.3],[x+lean+s2*.6,h3+s1+3.2,z+d*.3],w*.42,1.1,24)
+  }
+ }else{
+  // Extra 3: irregularly scattered mossy ruins with varied multi-axis tilt and rubble.
+  let lx=(hash(i,j,10)-.5)*6.8,lz=(hash(i,j,34)-.5)*5.8
+  let h4=y+0.8+hash(i,j,11)**1.35*15.5
+  m.sweep([x,y-5,z],[x+lx,h4,z+lz],d*(.72+hash(i,j,35)*.45),w*(.72+hash(i,j,36)*.45),hash(i,j,12)<.48?24:16)
+  if(hash(i,j,13)<.62){
+   let rx=x+lx*.85,rz=z+lz*.85,sl=(hash(i,j,14)-.5)*4.2
+   m.sweep([rx-w*.55,h4-.8,rz],[rx+w*.55,h4+1.2+sl,rz+sl*.6],d*.7,.82,24)
+  }
+  if(hash(i,j,37)<.42){
+   let dx=(hash(i,j,38)-.5)*w,dz=(hash(i,j,39)-.5)*d
+   m.sweep([x+dx,y-.4,z+dz],[x+dx+lx*.35,y+1.4+hash(i,j,40)*2.4,z+dz+lz*.35],2.8+hash(i,j,41)*2.4,1.6,24)
+  }
  }
- return m
 }
 function ruins(m,D){
  // Larger collapsed architectural wall bays, lintels, fallen roofs, ivy and moss.
@@ -987,10 +958,16 @@ function canal(m){
   }
  }
 }
-function keep(m){
+function keep(m,ch){
  const x=66,z=townZ+160
  const tower=(dx,dz,w,d,h)=>{
   const p=x+dx,q=z+dz
+  if(ch>=3){
+   const top=h*(ch===3?.83:.36)
+   m.sweep([p,-1,q],[p+3,top,q-1],d,w,16)
+   m.sweep([p-w*.45,top-2,q],[p+w*.6,top+1,q+1],d*.87,1.3,24)
+   return
+  }
   m.sweep([p,0,q],[p,h,q],d,w,15)
   for(const y of [3,h-4,h])m.sweep([p,y-1,q],[p,y+.5,q],d+1.6,w+1.6,12)
   roof(m,p,h+.5,q,w*.55,d*.55,6)
@@ -998,6 +975,7 @@ function keep(m){
  tower(0,0,32,26,31)
  for(let i of [-13,13])for(let j of [-10,10])tower(i,j,7,7,39)
  tower(0,0,14,14,60)
+ if(ch>=3)return
  for(let i of [-1,1])for(let j of [-1,1]){
   const u=x+13*i,v=z+10*j
   m.tube([u,39,v],[u,53,v],5.6,14,8,.1)
@@ -1005,7 +983,8 @@ function keep(m){
  for(let h of [16,27,49])m.sweep([x,h,z],[x,h+.85,z],h>31?15:27,h>31?15:33,12)
  m.tube([x,61,z],[x,78,z],11,14,8,.2)
 }
-function trost(){
+function trost(ch,roofs){
+ if(ch)rseed(306)
  const m=new Mesh(13),blocks=[]
  // The semicircle ends at Rose. The inner strip rises away from the canal.
  const level=(x,z)=>min(72,max(0,townZ-z)*.19)*clamp((abs(x-canalX)-41)/135)
@@ -1033,8 +1012,10 @@ function trost(){
      if(abs(hypot(u,v-144)-119)<10||abs(u-32)<34&&abs(v-160)<31)continue
      if(t<36&&bridges.some(s=>abs(s-v)<9))continue
     }else if(t<29||abs(u)<12||i%12===0||j%9===8)continue
-    const y=level(x,z),h=y+(outer?7:11)+hash(i,j,9)*(outer?5:13)
+    const y=level(x,z)
     const w=pitch*(.82+.115*hash(i,j,1)),d=(outer?10:15)*(.8+.14*hash(i,j,2))
+    if(ch){townLot(block,ch,roofs,i,j,x,y,z,w,d,outer);continue}
+    const h=y+(outer?7:11)+hash(i,j,9)*(outer?5:13)
     block.sweep([x,y-9,z],[x,h,z],d,w)
     roof(block,x,h,z,w*.53,d*.53,2.4+hash(i,j,3)*1.8)
     if(outer&&hash(i,j,4)<.38)block.sweep([x+2,h,z+1],[x+2,h+4.6,z+1],.85,.85,12)
@@ -1042,17 +1023,17 @@ function trost(){
    if(block.n)blocks.push({mesh:upload(block),x:townX+(a+.5)*10*pitch,z:townZ+(b+.5)*(outer?100:-150),outer})
   }
  }
- keep(m)
- hamletAndMills(m)
- canal(m)
- const city=upload(m)
- city.blocks=blocks
- return city
+ keep(m,ch)
+ m.blocks=blocks
+ return m
 }
 function city(D,ch){
- if(!ch)return trost()
  const roofs=ch===3?[]:null
- let m=town(ch,roofs)
+ const m=trost(ch,roofs)
+ if(!ch){
+  hamletAndMills(m)
+  canal(m)
+ }
  rseed(306)
  if(ch===2)memorial(m,D)
  if(ch===3){
@@ -1135,6 +1116,7 @@ function city(D,ch){
   }
  }
  const cityMesh=upload(m)
+ cityMesh.blocks=m.blocks
  if(ch>=3)cityMesh.flight=flight(roofs)
  return cityMesh
 }
@@ -1261,7 +1243,7 @@ function bloomMesh(lod){
 function spline(t,j,ch=chapter){
   const P=VIEWS[ch],n=P.length,u=(t/60*n)%n,k=floor(u),f=u-k
   let a=P[(k+n-1)%n][j+1],b=P[k][j+1],c=P[(k+1)%n][j+1],d=P[(k+2)%n][j+1]
-  if(j<3&&ch!==0)return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
+  if((j===0||j===2)&&ch!==0)return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
   const s0=b-a,s1=c-b,s2=d-c
   const m1=s0*s1>0?2*s0*s1/(s0+s1):0,m2=s1*s2>0?2*s1*s2/(s1+s2):0
   const f2=f*f,f3=f2*f

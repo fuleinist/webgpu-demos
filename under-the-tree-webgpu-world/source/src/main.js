@@ -154,7 +154,7 @@ function scenery(p,bake=false){
    const depth=x*F[5]+y*F[6]+z*F[7],margin=block.outer?105:180
    if(depth< -margin||abs(x*UB[4]+z*UB[6])>depth*UB[7]+margin||
       abs(x*UB[8]+y*UB[9]+z*UB[10])>depth*UB[11]+margin)continue
-   if(block.outer&&F[1]<38&&F[2]>-170)continue
+   if(!chapter&&block.outer&&F[1]<38&&F[2]>-170)continue
   }
   mesh(p,block.mesh)
  }
@@ -260,7 +260,7 @@ function aim(x,y,z,a,b,c){
 }
 function pose(n){viewIdx=n;$('views').value=n;flying=bench=false;aim(...VIEWS[chapter][n].slice(1))}
 function collide(){
-  let x=F[0]=clamp(F[0],-900,900),y=F[1]=clamp(F[1],.56,chapter?400:2000),z=F[2]=clamp(F[2],-1250,260)
+  let x=F[0]=clamp(F[0],-900,900),y=F[1]=clamp(F[1],.56,chapter?450:2000),z=F[2]=clamp(F[2],-1250,260)
  for(let j=0;j<obstacles.length;j++){
   let a=obstacles[j],dx=x-a[0],dz=z-a[1],r=a[2]+.48
   if(chapter!==a[5]||y>a[3]+.55||y<a[4]||abs(dx)>r||abs(dz)>r)continue

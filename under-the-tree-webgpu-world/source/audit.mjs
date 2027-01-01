@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {PNG} from 'pngjs'
 import {readFileSync as read} from 'node:fs'
 import {gzipSync} from 'node:zlib'
-import {checkTerrainParity} from './terrain.mjs'
-checkTerrainParity(process.cwd())
+import {checkGeography} from './geo.mjs'
+const townRows=checkGeography()
 for(let f of ['index','dev','readable']){
  const h=read(f+'.html')
  assert.match(h.toString(),/id="chapter"/)
@@ -15,8 +15,7 @@ for(let f of ['index','dev','readable']){
  if(matches||(f==='index'&&h.length>=150000))process.exitCode=1
 }
 // Evaluate the same normalized tree and chapter scale used by the vertex shader.
-const {m,giant,heights,VIEWS,townRows,air,birds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
-const townRows=[null]
+const {m,giant,heights,VIEWS,air,birds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
 const upload=m=>m,buffer=a=>a,B={VERTEX:1}
 const layout={townX,townZ,districtR,districtH,roseH,sinaR,roseR,mariaR,mariaZ,
  gates:[],panels:[0,0],district:0,inner:0,clearance:Infinity,props:Infinity,bridges:[],mills:0,houses:0,cars:0}
@@ -64,19 +63,8 @@ for(const {mesh,outer} of district.blocks){
  layout[outer?'district':'inner']+=vertices/8
 }
 Mesh.prototype.sweep=origSweep
-for(let ch=1;ch<5;ch++){
- let cnt=0,sx=0,sz=0
- Mesh.prototype.sweep=function(p,q,w,h,id){
-  let isLot=(ch===1&&id===undefined)||(ch===2&&id===15&&w>6&&h>6)||(ch===3&&id===16&&w>6&&h>6)||(ch===4&&(id===16||id===24)&&w>6&&h>6)
-  if(isLot){cnt++;sx+=(p[0]+q[0])/2;sz+=(p[2]+q[2])/2}
-  origSweep.call(this,p,q,w,h,id)
- }
- const blocks=town(ch)
- Mesh.prototype.sweep=origSweep
- townRows.push({ch,vertices:blocks.n,triangles:blocks.k/3,count:cnt,cx:sx/cnt,cz:sz/cnt,dist:hypot(sx/cnt,sz/cnt-valleyZ)})
-}
 const margin=min(...tours[4].map(([x,y,z])=>hypot(x,z)-giantRadius(y)))
-;({m:tree(),giant:redwood(),heights,VIEWS,townRows,air:flight([[200,50,-400]]),birds:flight(null),margin,tours,layout})`)
+;({m:tree(),giant:redwood(),heights,VIEWS,air:flight([[200,50,-400]]),birds:flight(null),margin,tours,layout})`)
 const {townX,townZ,districtR,districtH,roseH,sinaR,roseR,mariaR,mariaZ}=layout
 console.log('Scene 1',layout)
 assert.deepEqual([sinaR,roseR,mariaR],[250000,380000,480000])
@@ -144,9 +132,10 @@ for(let ch=0;ch<5;ch++){
  for(const v of VIEWS[ch])allLabels.add(v[0])
  if(ch===0)continue
  const r=townRows[ch]
- assert(r.count>=2000,'Too few town buildings in chapter '+ch+': '+r.count)
- assert(r.dist<=20,'Town centroid too far in chapter '+ch+': '+r.dist)
- console.log('town',ch,'count',r.count,'centroid',r.cx.toFixed(2),r.cz.toFixed(2),'dist',r.dist.toFixed(2),'vertices',r.vertices,'triangles',r.triangles)
+ const [cx,cz]=townRows[0].centroid
+ assert(r.lots.length>=2000,'Too few town buildings in chapter '+ch)
+ assert(Math.hypot(r.centroid[0]-cx,r.centroid[1]-cz)<=20,'Town centroid too far in chapter '+ch)
+ assert(r.corner>=0,'Building crosses the canal corridor in chapter '+ch)
 }
 assert.equal(allLabels.size,30,'Expected 30 unique view labels')
 function timings(report){

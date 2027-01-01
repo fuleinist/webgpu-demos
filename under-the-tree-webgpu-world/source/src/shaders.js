@@ -567,7 +567,7 @@ fn surface(i:Out)->vec4f{
  else{
   col=vec3f(.32,.31,.29)*(.18+.67*b.r+.36*g.b)*(.65+.35*smoothstep(.01,.1,b.a));
   if(id==7u){ao*=.52+.48*smoothstep(0.,.55,i.tint);}
-  if(ch==0.&&id==24u){
+  if(id==24u&&(ch==0.||p.z<=-176.)){
    let q=p.xz-vec2f(34.,-536.);
    let avenue=abs(abs(q.x)-1.22*abs(q.y-160.))*.634;
    let ring=abs(length(q-vec2f(0.,144.))-119.);
@@ -651,7 +651,8 @@ fn surface(i:Out)->vec4f{
   let fRim=pow(clamp(1.-abs(dot(v,n)),0.,1.),2.2)*smoothstep(-.3,.5,dot(n,vec3f(0.,-.2,-1.)));
   c+=col*vec3f(2.1,.42,.075)*fDist*(fNorm+.45*fRim)*(1.+.12*sin(U.cam.w*8.));
  }
- var haze=1.-exp(-select(1.,mix(1.,.18,smoothstep(100.,470.,U.cam.y)),ch==0.)*select(1.,mix(.155,1.,smoothstep(260.,460.,r)),ch==4.)*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
+ let aerial=mix(1.,.18,smoothstep(100.,select(420.,470.,ch==0.),U.cam.y));
+  var haze=1.-exp(-aerial*select(1.,mix(.155,1.,smoothstep(260.,460.,r)),ch==4.)*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
  // Keep the mountain backdrop hazy from the aerial view as well.
  if(id==2u){haze=max(haze,.82*smoothstep(1750.,2200.,length(p.xz-vec2f(0.,-700.))));}
  if(ch==0.){
@@ -768,10 +769,10 @@ struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) li
   let speed=select(.18+.36*e2,.05+.04*e2,smoke);
   let t=fract(phase+U.cam.w*speed);
   let ang=fract(sin(f32(site)*73.13)*491.7)*6.2831853;
-  let rad=45.+365.*sqrt(fract(sin(f32(site)*41.37)*251.3));
-  let bx=sin(ang)*rad;
-  let bz=-700.+cos(ang)*rad;
-  let by=36.*max(0.,1.-rad*rad/(470.*470.))+12.;
+  let rad=52.+264.*sqrt(fract(sin(f32(site)*41.37)*251.3));
+  let bx=34.+sin(ang)*rad;
+  let bz=-536.+cos(ang)*rad-select(0.,370.,site%2u==0u);
+  let by=clamp((-536.-bz)*.19,0.,72.)*clamp((abs(bx+96.)-41.)/135.,0.,1.)+18.;
   let wind=select((e3-.35)*48.*t,0.,smoke);
   let drift=sin(phase*23.+t*(4.+e2*6.))*t*select(4.+e3*14.,16.,smoke)+wind;
   let h=select(pow(t,1.15)*(18.+e2*95.+e3*40.)+e3*8.,t*(115.+phase*60.)+8.,smoke);

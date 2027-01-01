@@ -15,7 +15,7 @@ function digestMesh(tag,m){
  return h.digest('hex')
 }
 
-function extractFunction(src,name){
+export function extractFunction(src,name){
  const re=new RegExp('function\\s+'+name+'\\s*\\(')
  const match=re.exec(src)
  if(!match)throw Error('Missing function '+name+' in main.js')
@@ -162,7 +162,7 @@ export function checkTerrainParity(rootDir=process.cwd()){
   process.exitCode=1
   throw Error('Terrain parity check failed')
  }
- return {rows,signature:baseSig,meshHashes,buildCount}
+ return {rows,signature:baseSig,meshHashes,buildCount,D}
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

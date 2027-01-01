@@ -27,8 +27,8 @@ In `ch1`, increase it gradually to 49.88° between heights of 240 m and 840 m.
 ### Rendered palette baseline
 
 The source table describes the reference art. The approved renders give the following mean RGB values for the same four bands.
-The table records historical colour targets. For v11, compare each later chapter with its v9 JPEG in `.tmp/snapshot_v11/screenshots/`.
-The mean of each RGB channel must stay within 10 units across the whole image.
+The table records historical colour targets. Compare the v12 Scene 1 cover with its v11 JPEG in `../.tmp/snapshot_v12/screenshots/`.
+The mean of each RGB channel must stay within one unit across the whole image.
 
 | Chapter | Top | Upper middle | Lower middle | Bottom |
 |---|---|---|---|---|
@@ -48,8 +48,8 @@ The mean of each RGB channel must stay within 10 units across the whole image.
 6. Remove the old near-hill building ring for `extra1` to `extra3`. Keep the chapter props at the hill.
 7. Keep the iron fence at radius 14 m in `extra1`. Keep its finials, low hedges, benches and three vintage cars.
 8. Keep exposed roots, two tilted launcher trucks, two flying-wing formations, rubble, fires and embers for `extra2`.
-9. Add valley smoke columns and fire flares across `(0, -700)` in the `extra2` particle shader.
-10. Keep broken walls, lintels, fallen roof beams, moss, ivy, rubble and conifers for `extra3`. Omit aircraft, fires and smoke.
+9. Distribute 42 smoke and fire sources across Trost and the inner strip in `extra2`.
+10. Keep building ruins, lintels, fallen roof beams, moss, ivy, rubble and conifers for `extra3`. Omit aircraft, fires and smoke.
 
 ### Local layout in metres
 
@@ -93,23 +93,35 @@ A ring road with a radius of 119 m encircles the centre.
 The keep stands at (66, −376) on a 32 × 26 m main block. Four corner towers surround a 78 m central spire.
 Behind Rose, 8,010 houses occupy a strip about 3 km wide and 760 m deep.
 The streets rise to 72 m and fade into haze.
-The renderer tests blocks against the camera frustum and omits hidden district roofs from low meadow views.
+The renderer tests blocks against the camera frustum. Only `ch1` omits district roofs behind the wall in low meadow views.
 The shadow passes include every block.
 
-### Later chapters
+### Shared city plan
 
-The four later chapters retain the town at (0, −700) with a 470 m radius.
-The generator uses a 79 × 79 grid with 12 m spacing and seed `306`. The streets rise to 34 m.
-In `extra1`, stone blocks rise 13.5 to 22 m with pitched roofs, stepped parapets, corner turrets and spires along the near city edge.
-In `extra2`, dark concrete blocks rise 12 to 54 m with lean and tilted roof slabs inside 260 m.
-In `extra3`, collapsed mossy blocks sit 0.8 to 16.3 m high with irregular spacing, multi-axis lean and base rubble.
+All five chapters use the same lot coordinates, street elevations and gaps between blocks.
+The district occupies the positive Z side of the line at Z = −536 m.
+The inner grid extends to Z = −1296 m. The grid leaves a street every 12 columns and every nine rows.
+Only `ch1` draws fortifications, gates, a guardhouse, the wall walk and the distant band.
+Only `ch1` cuts the canal into the ground and levels the surrounding terrain.
+The other chapters leave the canal corridor dry and free of houses. This preserves the two banks and the gaps at the four crossings.
 
-| Chapter | Town buildings | Centroid XZ | Distance from (0, −700) | Town vertices | Town triangles |
-|---|---|---|---|---|---|
-| ch139 | 3656 | (−1.57, −700.55) | 1.66 m | 174649 | 90756 |
-| extra1 | 3757 | (0.62, −683.87) | 16.14 m | 217717 | 118408 |
-| extra2 | 3198 | (0.58, −700.91) | 1.08 m | 104793 | 59364 |
-| extra3 | 3136 | (1.42, −700.10) | 1.42 m | 163137 | 88536 |
+The `geo.mjs` check measures each foundation once. It includes upper floors, turrets and rubble in the building limits.
+The area describes the bounding rectangle. The gap measures the shortest distance from the origin to a vertex on city streets or buildings.
+The check excludes the exterior hamlet, canal, walls and hill props from the city.
+
+| Chapter | Hill XZ at Y = 22 m | Tree XZ | Lots | Mean XZ | X limits | Z limits | Box m² | Gap m | Walls |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ch1 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.13 | Yes |
+| ch139 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.13 | No |
+| extra1 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.71, 1533.67 | -1294.24, -189.47 | 3313626 | 177.13 | No |
+| extra2 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1466.68, 1535.01 | -1294.04, -191.33 | 3309977 | 177.13 | No |
+| extra3 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1470.99, 1538.9 | -1299.26, -189.91 | 3339034 | 177.13 | No |
+
+The keep stands at the same plaza in the three intact cities. Its ruins occupy that site in the last two chapters.
+In `ch139`, haze softens the tiled roofs, chimneys and spires.
+In `extra1`, stone buildings rise 13.5 to 22 m. The buildings feature pitched roofs, stepped parapets, corner turrets and spires.
+In `extra2`, damaged blocks rise 12 to 54 m. Towers lean and roof slabs tilt.
+In `extra3`, moss covers leaning ruins and rubble. The blocks rise 0.8 to 16.3 m.
 
 The full scatter starts with 102000 grass samples, 26000 flower samples and 1020 stones.
 Reject flowers beyond 45 m. Keep about one flower in eight for the late sun.
@@ -185,7 +197,7 @@ Use the bloom gain from each chapter row during exploration. Render into RGBA16F
 
 ## Cameras
 
-Each chapter defines six unique named views (30 total). View 1 is the hero framing. Free movement clamps XZ inside `[-900, 900] × [-1250, 260]` and Y inside `[0.56, 400]`. In `ch1`, the upper limit is 2,000 m.
+Each chapter defines six unique named views (30 total). View 1 is the hero framing. Free movement clamps XZ inside `[-900, 900] × [-1250, 260]` and Y inside `[0.56, 450]`. In `ch1`, the upper limit is 2,000 m.
 
 ### ch1 — To You, 2,000 Years From Now
 
@@ -203,10 +215,10 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
 | 1 | Late Sun | 8.8, 30.8, 29 | 2.5, 27.5, -140 |
-| 2 | Trunk Valley | 12, 29.0, 15.5 | 0, 26, -10 |
-| 3 | Town Crest | 16, 56, -195 | 0, 32, -680 |
-| 4 | Market Roofs | 95, 72, -320 | -30, 36, -720 |
-| 5 | Basin Aerial | 175, 185, 110 | 0, 30, -520 |
+| 2 | Trunk Valley | 12, 29, 15.5 | 0, 26, -10 |
+| 3 | Town Crest | 16, 56, -195 | 66, 22, -376 |
+| 4 | Market Roofs | 116, 83, -312 | -96, 12, -482 |
+| 5 | Basin Aerial | 98, 425, 166 | 34, 8, -435 |
 | 6 | Grove Edge | 74, 62, 56 | 8, 34, -120 |
 
 ### extra1 — The city remembers
@@ -214,11 +226,11 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | Key | Label | Eye XYZ | Target XYZ |
 |---|---|---|---|
 | 1 | Memorial | 10, 28.5, 32 | -1, 28, -120 |
-| 2 | Iron Fence | -19.8, 27.0, 13.6 | 1, 26, 0 |
-| 3 | Vintage Cars | -20.0, 27.5, -22.0 | -2, 24.2, -12 |
-| 4 | Stone Streets | 4, 68, -210 | 0, 34, -700 |
-| 5 | City Aerial | 170, 180, 110 | 0, 32, -500 |
-| 6 | Spire Overlook | 118, 79, 32 | −20, 34, −500 |
+| 2 | Iron Fence | -19.8, 27, 13.6 | 1, 26, 0 |
+| 3 | Vintage Cars | -20, 27.5, -22 | -2, 24.2, -12 |
+| 4 | Stone Streets | 4, 68, -210 | 66, 19, -376 |
+| 5 | City Aerial | 128, 425, 165 | 34, 10, -436 |
+| 6 | Spire Overlook | 118, 79, 32 | 66, 36, -376 |
 
 ### extra2 — War at night
 
@@ -227,8 +239,8 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | 1 | Night Siege | 2, 25.5, 29 | -2, 30, -100 |
 | 2 | Launchers | 14.5, 26.4, 21.5 | -1.5, 26.8, -6 |
 | 3 | Air Raid | -24, 38, 24 | -14, 46, -140 |
-| 4 | Burning City | 12, 68, -210 | -10, 36, -700 |
-| 5 | Fire Aerial | 175, 185, 115 | 0, 34, -510 |
+| 4 | Burning City | 12, 68, -210 | 66, 24, -376 |
+| 5 | Fire Aerial | 98, 425, 166 | 34, 16, -427 |
 | 6 | Smoke Towers | -40, 58, 14 | 10, 29, -70 |
 
 ### extra3 — Ruins and the giant tree
@@ -238,8 +250,8 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | 1 | Giant Tree | 118, 86, 235 | 0, 99, 0 |
 | 2 | Hollow Arch | 16, 28, 34 | 8, 25, 16 |
 | 3 | Trunk Ascent | -54, 43, 35 | 0, 112, 0 |
-| 4 | Lost Streets | -70, 74, -215 | 0, 28, -700 |
-| 5 | Ruin Aerial | 212, 303, 60 | 0, 58, -100 |
+| 4 | Lost Streets | -70, 74, -215 | 66, 9, -376 |
+| 5 | Ruin Aerial | 150, 425, 150 | 34, 6, -428 |
 | 6 | Crown Flight | 116, 183, 80 | 0, 148, 0 |
 
 ## Tours
@@ -248,7 +260,9 @@ Each chapter builds a closed 60-second spline through its six views at 10-second
 All targets use monotone cubic Hermite interpolation to prevent overshoot.
 Use the same interpolation for positions in `ch1` during the climb to Valley Aerial.
 The return from Canal Arches adds up to 42 m of lift to clear the district wall and tree.
-Use Catmull–Rom interpolation for positions in the other chapters.
+Use Catmull–Rom interpolation for X and Z in the other chapters.
+Use monotone interpolation for height to prevent a dip near the roofs.
+Each later tour reaches its aerial view at 425 m after 40 seconds. Haze decreases with camera height.
 The builder samples each tenth of a second (600 samples per chapter, 3000 total) and fails if any point breaks terrain or world-bound clearance.
 
 | Seconds | ch1 | ch139 | extra1 | extra2 | extra3 |
@@ -275,3 +289,11 @@ Reduce resolution before draw distance. A load marker selects a lower tier after
 Clear the marker on normal exit or after 15 seconds of rendering.
 Keep camera state in a Float64Array and send 64 floats to the GPU.
 Reuse the pass descriptors, cell order and submission list across frames.
+
+## SHA-256 for v12
+
+| Page | SHA-256 |
+| --- | --- |
+| `index.html` | `ffcdc4f63f2f3682212ada90e239651e423e69d7a91a17038635fa153b99708d` |
+| `dev.html` | `62eb893b783937a9df6bc594e16fafc3a10661626e1c6d691d4a0cae5cace65d` |
+| `readable.html` | `102fb8bf26c55f84b154b8c4d3309e1bbbbda85f6d8d181ea1a459416d8f77d6` |

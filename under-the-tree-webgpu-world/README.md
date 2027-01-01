@@ -12,7 +12,8 @@ The page generates the terrain, buildings, plants, skies and sound locally. It w
 
 Select a chapter in the start menu or press **Esc** during exploration. The scene changes immediately.
 Press **C** for the next chapter or **X** for the previous chapter.
-Scene 1 centres Trost on the gate at `(34, -536)`. The other chapters keep the town at `(0, -700)`. Each chapter has six unique views and its own 60-second tour.
+Each chapter has six unique views and its own 60-second tour.
+The hill and tree stay at XZ `(0, 0)`. All five chapters use the same 9,565 lots.
 When the camera sits at the active view position, a chapter switch moves it to the matching view in the new chapter. Elsewhere, the camera stays in place.
 
 | Chapter | Scene | Hero view | Capture at view 1 |
@@ -21,7 +22,7 @@ When the camera sits at the active view position, a chapter switch moves it to t
 | [Toward the Tree on That Hill](index.html?chapter=ch139) | Late sun over the valley town | Late Sun | [Afternoon](screenshots/chapter-ch139.jpg) |
 | [Extra 1 · The city remembers](index.html?chapter=extra1) | Iron fence, vintage cars and a gravel drive through grass | Memorial | [Memorial](screenshots/chapter-extra1.jpg) |
 | [Extra 2 · War at night](index.html?chapter=extra2) | X-47B aircraft drop 3D bombs beyond two eight-wheel launchers | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
-| [Extra 3 · Ruins and the giant tree](index.html?chapter=extra3) | Birds circle a 168 m tree above the hollow and broken walls | Giant Tree | [Ruins](screenshots/chapter-extra3.jpg) |
+| [Extra 3 · Ruins and the giant tree](index.html?chapter=extra3) | Birds circle a 168 m tree above the hollow and ruins | Giant Tree | [Ruins](screenshots/chapter-extra3.jpg) |
 
 In Extra 1 and Extra 2, one gravel drive crosses the grassy hill. Both scenes omit street lamps and paving.
 Select **Vintage Cars** or **Smoke Towers** to see the drive.
@@ -33,6 +34,25 @@ The first visit starts at `ch1`. The page saves your choice in `localStorage` un
 A valid URL such as `index.html?chapter=extra2` overrides the saved choice on load.
 You can still change chapters during the visit. The override protects your saved choice.
 Remove the parameter to restore it.
+
+## One city across five chapters
+
+Press **5** in a later chapter to see the city from above.
+Trost forms a semicircle of radius 360 m around XZ `(34, -536)`.
+Two diagonal avenues cross a ring road near the plaza. The keep or its ruins stand at `(66, -376)`.
+The inner grid extends 760 m beyond the straight edge of Trost.
+
+Only Scene 1 has fortifications, gates, bridges and an open canal.
+The other chapters leave a dry corridor at X = −96 m. This preserves the streets on both banks.
+The table measures building limits in metres. The gap starts at the tree and ends at the nearest city vertex.
+
+| Chapter | Hill XZ at Y = 22 m | Tree XZ | Lots | Mean XZ | X limits | Z limits | Box m² | Gap m | Walls |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ch1 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.13 | Yes |
+| ch139 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.93, 1533.89 | -1294.46, -191.05 | 3310029 | 177.13 | No |
+| extra1 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1465.71, 1533.67 | -1294.24, -189.47 | 3313626 | 177.13 | No |
+| extra2 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1466.68, 1535.01 | -1294.04, -191.33 | 3309977 | 177.13 | No |
+| extra3 | 0,0 | 0,0 | 9565 | 37.74,-830.94 | -1470.99, 1538.9 | -1299.26, -189.91 | 3339034 | 177.13 | No |
 
 ## Controls
 
@@ -57,7 +77,6 @@ A manual quality change reloads the page. A failed load can reduce quality on th
 
 **Wall Meadow** frames the tree and blue flowers above the road to Trost.
 The district wall stands 177.08 m from the tree. Wall Rose crosses the valley 536 m from the tree.
-The four later chapters retain their original valley town.
 
 | Wall | Canon radius | What Scene 1 shows |
 |---|---|---|
@@ -95,6 +114,15 @@ npm run build
 The build writes the production page, a readable copy and a development page.
 Press **B** in the development page to measure the tour at a fixed resolution.
 Run `node source/terrain.mjs` to check terrain parity across all five chapters.
+Run `node source/geo.mjs` to check the tree, lots, walls and clearance.
 
 See the [world specification](WorldSpec.md) for the layout, camera coordinates and light values.
 The [verification report](VERIFY_REPORT.md) lists the commands, results and limits.
+
+### SHA-256 for v12
+
+| Page | SHA-256 |
+| --- | --- |
+| `index.html` | `ffcdc4f63f2f3682212ada90e239651e423e69d7a91a17038635fa153b99708d` |
+| `dev.html` | `62eb893b783937a9df6bc594e16fafc3a10661626e1c6d691d4a0cae5cace65d` |
+| `readable.html` | `102fb8bf26c55f84b154b8c4d3309e1bbbbda85f6d8d181ea1a459416d8f77d6` |
