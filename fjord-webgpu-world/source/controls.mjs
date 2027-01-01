@@ -37,6 +37,10 @@ try{
  await p.keyboard.press('Digit2');await p.keyboard.down('w')
  await p.waitForTimeout(1900);await p.keyboard.up('w')
  await p.keyboard.press('KeyT');await p.keyboard.press('BracketLeft')
+ await p.keyboard.press('KeyF');await p.waitForTimeout(450)
+ assert.equal(await p.locator('#tour').textContent(),'Stop tour')
+ await p.keyboard.press('KeyF');await p.waitForTimeout(150)
+ assert.equal(await p.locator('#tour').textContent(),'Tour')
  }else{
  const c=await p.context().newCDPSession(p)
  for(const [type,points] of [['touchStart',[{x:110,y:220}]],['touchMove',[{x:115,y:137}]],['touchEnd',[]]]){

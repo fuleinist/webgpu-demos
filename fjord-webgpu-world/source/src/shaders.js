@@ -77,7 +77,7 @@ const detail=noiseLib+/*wgsl*/`
 const common=/*wgsl*/`
 struct Uniforms {
  cam:vec4f,r:vec4f,u:vec4f,f:vec4f,sun:vec4f,res:vec4f,
- sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,fogCol:vec4f,ambCol:vec4f,wx:vec4f,grade:vec4f,menu:vec4f };
+ sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,fogCol:vec4f,ambCol:vec4f,wx:vec4f,grade:vec4f,menu:vec4f,boatPos:vec4f,boatDir:vec4f };
 @group(0) @binding(0) var<uniform> U:Uniforms;
 fn ign(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711056,.00583715))));}
 fn ray(uv:vec2f)->vec3f{return U.f.xyz+(2.*uv.x-1.)*U.r.xyz*U.r.w+(1.-2.*uv.y)*U.u.xyz*U.u.w;}
@@ -230,7 +230,52 @@ fn world(i:VIn)->Out{
  }
  if(m==5.){p.z+=.115*sin(p.y*1.38+p.z*2.1+U.cam.w*7.5);p.x+=.078*sin(p.y*1.7+U.cam.w*6.+p.z);}
  if(m==12.){p.z+=.05*sin(p.y*1.9+U.cam.w*8.5);p.x+=.04*cos(p.y*1.6+U.cam.w*7.2);inst.w=i.n.y;}
- if(m==9.){p.y+=abs(i.p.x)*sin(U.cam.w*4.+i.obj.x)*.48;p.x+=sin(.17*U.cam.w+i.obj.x)*14.;p.z+=cos(.17*U.cam.w+i.obj.x)*10.;}
+ if(m==13.||m==14.||m==15.){
+  var lp=i.p;
+  if(m==14.){
+   let pin=clamp((4.52-lp.y)/3.34,0.,1.);
+   let flut=sin(lp.y*2.4-U.cam.w*(3.2+U.wx.z*1.8)+lp.x*1.5)*.09*pin*(.6+.5*U.wx.z);
+   lp.z+=flut;
+  }
+  let rB=.045*sin(U.cam.w*1.75)+.022*cos(U.cam.w*1.12);
+  let pB=.026*cos(U.cam.w*1.42);
+  let crB=cos(rB);let srB=sin(rB);let cpB=cos(pB);let spB=sin(pB);
+  let x1=lp.x*crB-lp.y*srB;let y1=lp.x*srB+lp.y*crB;
+  let y2=y1*cpB-lp.z*spB;let z2=y1*spB+lp.z*cpB;
+  lp=vec3f(x1,y2,z2);
+  let nx1=nrm.x*crB-nrm.y*srB;let ny1=nrm.x*srB+nrm.y*crB;
+  let ny2=ny1*cpB-nrm.z*spB;let nz2=ny1*spB+nrm.z*cpB;
+  let fx=U.boatDir.x;let fz=U.boatDir.y;let rx=-fz;let rz=fx;
+  p=U.boatPos.xyz+vec3f(lp.x*rx+lp.z*fx,lp.y,lp.x*rz+lp.z*fz);
+  nrm=normalize(vec3f(nx1*rx+nz2*fx,ny2,nx1*rz+nz2*fz));
+ }
+ if(m==9.){
+  let seed=h2(i.obj.xz*.73+vec2f(3.1,7.7));
+  let dirS=select(-1.,1.,seed>.5);
+  let radX=14.+16.*fract(seed*5.3);
+  let radZ=18.+22.*fract(seed*9.7);
+  let spd=(.13+.09*fract(seed*3.7))*dirS;
+  let ang=U.cam.w*spd+seed*6.283185;
+  let ox=sin(ang)*radX+cos(ang*2.)*3.5;
+  let oz=cos(ang)*radZ;
+  let oy=sin(ang*2.+seed*6.28)*2.6;
+  let vx=(cos(ang)*radX-sin(ang*2.)*7.)*spd;
+  let vz=(-sin(ang)*radZ)*spd;
+  let vy=(cos(ang*2.+seed*6.28)*5.2)*spd;
+  let fwd=normalize(vec3f(vx,vy*.35,vz));
+  let right0=normalize(cross(vec3f(0.,1.,0.),fwd));
+  let up0=cross(fwd,right0);
+  let bank=clamp(-dirS*.34-.14*sin(ang*2.),-.52,.52);
+  let cb=cos(bank);let sb=sin(bank);
+  let bR=right0*cb+up0*sb;let bU=up0*cb-right0*sb;
+  let glide=smoothstep(.35,.78,sin(U.cam.w*.45+seed*19.));
+  let beat=sin(U.cam.w*(5.2+fract(seed*7.1)*1.8)+seed*12.56);
+  let sp=abs(i.p.x);
+  let flap=mix(beat*(.40*sp+.26*sp*sp),-.08*sp*sp,glide);
+  let lp=vec3f(i.p.x,i.p.y+flap,i.p.z)*i.obj.w;
+  p=i.obj.xyz+vec3f(ox,oy,oz)+bR*lp.x+bU*lp.y+fwd*lp.z;
+  nrm=normalize(bR*i.n.x+bU*i.n.y+fwd*i.n.z);
+ }
  let q=p-U.cam.xyz;
  return Out(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),p,nrm,a,inst);
 }
@@ -453,11 +498,36 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
   diffuse=vec3f(.24,.21,.18)*(.48+.72*map(p.xy*1.9).g);
   roughMat=mix(.42,.20,wetness);
   metalMat=.82;
- }else if(m==4.||m==9.){
+ }else if(m==4.){
   let strand=.77+.165*sin(6.*atan2(n.z,n.x)+p.y*83.)+.22*map(p.zy*1.4).r;
   diffuse=vec3f(.16,.15,.14)*strand;
-  roughMat=select(.72,mix(.38,.18,wetness),m==4.);
-  metalMat=select(0.,.78,m==4.);
+  roughMat=mix(.38,.18,wetness);
+  metalMat=.78;
+ }else if(m==9.){
+  let wingTip=smoothstep(.60,.88,abs(i.aux.y));
+  let mantle=smoothstep(.15,.65,n.y)*smoothstep(.10,.45,abs(i.aux.y));
+  diffuse=mix(vec3f(.88,.89,.86),vec3f(.44,.49,.54),mantle*.75);
+  diffuse=mix(diffuse,vec3f(.09,.10,.12),wingTip);
+  roughMat=.68;
+ }else if(m==13.){
+  let lap=abs(fract(i.aux.z*5.8)-.5);
+  let seam=1.-.26*smoothstep(.42,.50,lap);
+  let gr=map(vec2f(i.aux.y*1.2,i.aux.z*2.4)).r;
+  let cedar=mix(vec3f(.14,.072,.038),vec3f(.34,.185,.095),.35+.65*gr)*seam;
+  let wetLine=1.-smoothstep(.08,.48,p.y);
+  diffuse=cedar*mix(1.,.48,max(wetLine,wetness*.55));
+  roughMat=mix(.66,.20,max(wetLine,wetness*.6));
+ }else if(m==14.){
+  let weave=map(vec2f(i.aux.y*3.2,i.aux.z*3.2)).g;
+  let seamS=1.-.10*smoothstep(.45,.50,abs(fract(i.aux.z*1.35)-.5));
+  diffuse=vec3f(.88,.83,.72)*(.88+.18*weave)*seamS*mix(1.,.78,wetness*.5);
+  roughMat=.88;
+  let sss=pow(max(.0001,dot(v,l)),2.2)*(1.-U.grade.x*.75);
+  let sailRad=pbrLight(diffuse,n,v,l,roughMat,0.,occ,sun)+diffuse*U.sunCol.rgb*(.24+.42*sss)*sun;
+  return vec4f(fog(sailRad,p,v,d),alpha);
+ }else if(m==15.){
+  let glowL=vec3f(2.6,1.52,.52)*mix(1.,1.45,U.grade.y+U.grade.x*.4);
+  return vec4f(fog(glowL,p,v,d),1.);
  }else{
   var q=p.xy;if(m==2.){q=vec2f(p.z,p.x+p.y);}else if(abs(n.y)<.5){q=vec2f(p.y,p.x+p.z);}
   let grain=map(q*vec2f(.18,1.41)+map(q*.39).r*.16+.38*floor(p.x/.34)*select(0.,1.,m==2.));
@@ -550,6 +620,28 @@ struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
  let rwW=cos(rW*1.45-t*4.1+a.r*2.4)*wAmpW;
  let rwE=cos(rE*1.45-t*3.9+flowEdge.g*2.4)*wAmpE;
  w+=(dWv/rW)*rwW*.19+(dEv/rE)*rwE*.19;
+ // Real-time Kelvin V-wake & bow wave from hero skiff
+ let relB=p.xz-U.boatPos.xz;
+ let bFwd=U.boatDir.xy;
+ let bSide=vec2f(bFwd.y,-bFwd.x);
+ let along=dot(relB,bFwd);
+ let across=dot(relB,bSide);
+ let behind=max(0.,3.1-along);
+ var wakeFoam=0.;
+ if(along<4.2&&behind<46.){
+  let armHalf=.68+behind*.36;
+  let armDist=abs(abs(across)-armHalf);
+  let wakeEnv=exp(-behind*.055)*smoothstep(0.,1.6,behind);
+  let wakeArm=exp(-armDist*armDist/(.32+behind*.082))*wakeEnv;
+  let wakePhase=behind*2.15-t*5.4-abs(across)*1.35+a.r*2.2;
+  let wakeCrest=sin(wakePhase)*.5+.5;
+  let wakeDir=normalize(bSide*sign(across+1e-4)-bFwd*.36);
+  w+=wakeDir*cos(wakePhase)*wakeArm*.22;
+  let stern=exp(-across*across/(.42+behind*.038))*exp(-behind*.085)*smoothstep(2.0,4.2,behind);
+  let bowD=vec2f((along-2.8)*1.15,across*1.55);
+  let bow=exp(-dot(bowD,bowD));
+  wakeFoam=wakeArm*(.45+.55*wakeCrest)*.62+stern*.48+bow*.72;
+ }
  let n=normalize(vec3f(w.x,1.,w.y));
  let ndv=max(.001,abs(dot(n,v)));
  let rough=clamp(.12+.24*gust+.22*smoothstep(24.,155.,d)+.42*poolProx+.18*rain+.14*U.wx.y,0.,.90);
@@ -582,7 +674,8 @@ struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
  let rippleArc=smoothstep(.54,.94,sin(pool*1.45-t*4.1+edgeWarp*1.32+4.*flowEdge.r)*.5+.5)*(1.-smoothstep(7.,28.,pool))*arcBreak*.13;
  let edge=textureSampleLevel(shore,samp,(p.xz+vec2f(168,300))/vec2f(336,480),0.).r;
  let shoreFoam=smoothstep(.92,.995,edge)*smoothstep(.72,.97,a.r+.24*sprayNoise)*.08*poolProx;
- let foamMask=clamp((boil+foamRing+outStreak*.55+rippleArc+shoreFoam)*(1.-smoothstep(190.,380.,d)),0.,1.);
+ let wakeLace=wakeFoam*smoothstep(.16,.76,sprayNoise*.52+fineFoam*.48+.26);
+ let foamMask=clamp((boil+foamRing+outStreak*.55+rippleArc+shoreFoam+wakeLace)*(1.-smoothstep(190.,380.,d)),0.,1.);
  let deepCol=vec3f(.004,.022,.044);
  let midCol=vec3f(.010,.066,.082);
  let shoalCol=vec3f(.032,.148,.134)*(.80+.35*a.r);

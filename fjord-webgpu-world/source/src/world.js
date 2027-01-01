@@ -329,15 +329,130 @@ function scatter(D){
  if(j<2){m=new Mesh(7);m.icosphere(j?1:LV===0?2:1);rocks.push(upload(m))}
  }
 }
+const BIRD_COUNT=28
+function skiff(){
+ // Double-ended Nordic faering skiff (~7.2 m long, +Z bow, +Y up)
+ // Materials: 13 = weathered cedar hull/thwarts/mast, 14 = linen sail, 15 = brass bow lantern
+ const m=new Mesh(13,4096)
+ const segs=18,prof=7
+ const hullPt=(u,v,side)=>{
+  // u in [-1, 1] stern->bow, v in [0, 1] keel->gunwale
+  let z=u*3.6
+  let pinch=Math.pow(max(0,1-u*u),.62)
+  let sheer=.42*u*u+.14*max(0,u)**3
+  let beam=1.12*pinch*Math.pow(v,.52)
+  let y=-.28*(1-.55*u*u)+v*(.78+sheer)+.05*sin(v*PI)
+  return [side*beam,y,z]
+ }
+ for(let side of [-1,1]){
+  let base=m.n
+  for(let i=0;i<=segs;i++){
+   let u=i/segs*2-1
+   for(let j=0;j<=prof;j++){
+    let v=j/prof
+    let [x,y,z]=hullPt(u,v,side)
+    let nx=side*(.35+.65*v),ny=-.45*(1-v)+.15*v,nz=u*.28
+    m.add(x,y,z,nx,ny,nz,13)
+    if(i&&j){
+     let k=base+i*(prof+1)+j
+     if(side>0)m.quad(k-prof-2,k-prof-1,k,k-1)
+     else m.quad(k-prof-2,k-1,k,k-prof-1)
+    }
+   }
+  }
+  // Inner hull shell so open boat looks solid from high angles
+  let ibase=m.n
+  for(let i=0;i<=segs;i++){
+   let u=i/segs*2-1
+   for(let j=0;j<=prof;j++){
+    let v=j/prof
+    let [x,y,z]=hullPt(u,v,side)
+    m.add(x*.90,y+.03*(1-v),z*.96,-side*(.35+.65*v),.55,-u*.2,13)
+    if(i&&j){
+     let k=ibase+i*(prof+1)+j
+     if(side>0)m.quad(k-prof-2,k-1,k,k-prof-1)
+     else m.quad(k-prof-2,k-prof-1,k,k-1)
+    }
+   }
+  }
+  // Gunwale rail
+  for(let i=0;i<segs;i++){
+   let p0=hullPt(i/segs*2-1,1,side),p1=hullPt((i+1)/segs*2-1,1,side)
+   m.tube(p0,p1,.048,13,6)
+  }
+ }
+ // Keel spine, stem & stern posts
+ for(let i=0;i<segs;i++){
+  let p0=hullPt(i/segs*2-1,0,1),p1=hullPt((i+1)/segs*2-1,0,1)
+  m.tube([0,p0[1]-.04,p0[2]],[0,p1[1]-.04,p1[2]],.06,13,6)
+ }
+ m.tube([0,.56,3.42],[0,1.22,3.78],.055,13,6,.032)
+ m.tube([0,.48,-3.42],[0,1.02,-3.72],.055,13,6,.032)
+ // Thwarts (wooden cross-benches) and floor ribs
+ for(let u of [-.48,0,.44]){
+  let w=1.02*Math.pow(max(0,1-u*u),.62),z=u*3.6,y=.36+.12*u*u
+  m.sweep([-w,y,z],[w,y,z],.30,.055,13)
+ }
+ // Mast and yardarm
+ m.tube([0,.10,.35],[0,5.25,.28],.068,13,8,.032)
+ m.tube([-1.32,4.55,.40],[1.32,4.55,.40],.036,13,6,.024)
+ // Billowing cream linen square sail (material 14)
+ let sCols=12,sRows=10,sBase=m.n
+ for(let r=0;r<=sRows;r++){
+  let tv=r/sRows,y=mix(4.52,1.18,tv)
+  let halfW=mix(1.26,1.58,tv)
+  let belly=sin(tv*PI)*.68+.14*tv
+  for(let c=0;c<=sCols;c++){
+   let tu=c/sCols*2-1,x=tu*halfW
+   let z=.40+belly*(1-.26*tu*tu)
+   let nx=tu*.24,ny=.12-.24*tv,nz=1
+   m.add(x,y,z,nx,ny,nz,14)
+   if(r&&c){let k=sBase+r*(sCols+1)+c;m.quad(k-sCols-2,k-sCols-1,k,k-1)}
+  }
+ }
+ // Warm brass bow lantern (material 15)
+ m.lathe([0,1.14,3.70],[[0,.04],[.06,.095],[.18,.095],[.24,.04],[.27,0]],15)
+ return m
+}
+function seabirds(){
+ // Articulated gull: tapered body, 2-segment swept wings (hinged in shader by abs(x)), forked tail
+ const m=new Mesh(9,128)
+ // Fuselage (beak at +Z, tail at -Z)
+ m.tube([0,0,-.34],[0,.02,.42],.055,9,6,.018)
+ // Forked tail
+ let tk=m.n
+ m.add(0,.01,-.28,0,1,0);m.add(-.18,.03,-.62,0,1,0);m.add(0,.02,-.50,0,1,0);m.add(.18,.03,-.62,0,1,0)
+ m.tri(tk,tk+1,tk+2);m.tri(tk,tk+2,tk+3)
+ // 2-segment swept wings (inner wing 0..0.52, outer primary wingtip 0.52..1.05)
+ for(let d of [-1,1]){
+  let k=m.n
+  m.add(0,.03,.16,0,1,0)
+  m.add(0,.01,-.16,0,1,0)
+  m.add(.52*d,.11,.08,0,1,0)
+  m.add(.52*d,.09,-.12,0,1,0)
+  m.add(1.06*d,.04,-.06,0,1,0)
+  m.add(1.02*d,.03,-.18,0,1,0)
+  if(d>0){m.quad(k,k+2,k+3,k+1);m.quad(k+2,k+4,k+5,k+3)}
+  else{m.quad(k,k+1,k+3,k+2);m.quad(k+2,k+3,k+5,k+4)}
+ }
+ return m
+}
 function makeWorld(D){
  clean(D)
  ;[ambient,coast]=visibility(D)
  scatter(D)
  terrain=upload(surfaceNets(D));hills=upload(mountains());span=upload(bridge())
+ boat=upload(skiff())
  let [core,m,s]=falls();cascadeCore=upload(core);cascade=upload(m);sprays=buffer(new Float32Array(s),GPUBufferUsage.VERTEX);drops=s.length/4
- rseed(143);m=new Mesh(9)
- for(let d of [-1,1]){let k=m.n;m.add(0,0,.26,0,1,0);m.add(.95*d,.2,0,0,1,0);m.add(0,0,-.24,0,1,0);m.tri(k,k+1,k+2)}
- birds=upload(m);let list=[]
- for(let j=0;j<11;j++)list.push(28*rand()-14,34+rand()*8,-84+rand()*17,.39+rand()* .26)
+ rseed(143)
+ birds=upload(seabirds());let list=[]
+ for(let j=0;j<BIRD_COUNT;j++){
+  let hi=j>=14
+  let cx=hi?(rand()*36-18):(rand()*26-13)
+  let cy=hi?(38+rand()*24):(18+rand()*16)
+  let cz=hi?(-118+rand()*66):(-42+rand()*74)
+  let sc=(.46+rand()*.32)*(hi?1.15:1)
+  list.push(cx,cy,cz,sc)
+ }
  flock=buffer(new Float32Array(list),GPUBufferUsage.VERTEX)
 }
