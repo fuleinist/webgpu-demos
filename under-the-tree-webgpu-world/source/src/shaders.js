@@ -855,6 +855,12 @@ fn surface(i:Out)->vec4f{
    let moon=c*vec3f(.95,1.,1.46)+vec3f(.034,.038,.066)*(.5+.65*g.b);
    c=mix(moon,c,smoothstep(46.,96.,r));
   }
+  if(id==10u||id==23u){
+   let rim=pow(clamp(1.-abs(dot(v,n)),0.,1.),2.4);
+   let moonLit=max(0.,dot(n,U.sun.xyz));
+   c=mix(c,c*vec3f(.58,.95,1.08)+vec3f(.009,.026,.024),.55);
+   c+=vec3f(.024,.050,.046)*rim*moonLit*.62;
+  }
   if(id==20u||id==22u||id==18u){
    c+=col*(vec3f(.24,.29,.44)*(.66+.33*n.y)+vec3f(.72,.24,.07)*max(0.,-n.x*sign(p.x)));
   }
@@ -963,7 +969,7 @@ struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) u
  return vec4f(i.color.rgb,i.color.a*fade*fade);
 }`
 const motes=common+/*wgsl*/`
-struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) life:f32,@location(2) @interpolate(flat) kind:u32};
+struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) life:f32,@location(2) @interpolate(flat) kind:u32,@location(3) seed:f32};
 @vertex fn vs(@builtin(vertex_index) v:u32,@builtin(instance_index) j:u32)->Spark{
  let st=array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));
  let uv=st[v];
@@ -989,7 +995,7 @@ struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) li
   let size=select(emberSz,19.+t*34.+phase*14.,smoke);
   let sp=vec3f(bx+drift+cos(phase*41.+f32(idx))*select(6.+e2*18.,10.,smoke),by+h,bz+drift*.45+sin(phase*29.+f32(idx))*select(6.+e3*14.,10.,smoke));
   let p=sp+(uv.x*U.r.xyz+uv.y*U.u.xyz*select(.9+.55*e3,1.35,smoke))*size-U.cam.xyz;
-  return Spark(vec4f(dot(p,U.r.xyz)/U.r.w,dot(p,U.u.xyz)/U.u.w,.1,dot(p,U.f.xyz)),uv,t,select(4u+u32(e3*3.),3u,smoke));
+  return Spark(vec4f(dot(p,U.r.xyz)/U.r.w,dot(p,U.u.xyz)/U.u.w,.1,dot(p,U.f.xyz)),uv,t,select(4u+u32(e3*3.),3u,smoke),e3);
  }
  let k=j%11u;
  let kind=select(select(0u,1u,j>700u),2u,j>1360u);
@@ -1001,9 +1007,12 @@ struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) li
  let spread=select(2.44-1.44*t,3.6,kind==1u)+.36*sin(phase*39.+t*13.);
  let size=select(select((1.28+.48*sin(t*22.+a))*(1.-t*.8),1.8+t*4.,kind==1u),.065,kind==2u);
  let drift=sin(phase*31.+t*11.)*t*(1.+phase*4.);
- let center=vec3f(sin(angle)*18.+cos(a)*spread+h*.16+drift,21.4+h,cos(angle)*18.+sin(a)*spread+drift);
+ let depth=select(10.,16.,kind==1u)*(phase-.5);
+ let base=21.4+select(1.9,2.8,kind==1u)*(fract(phase*5.7)-.5);
+ let rad=18.+depth;
+ let center=vec3f(sin(angle)*rad+cos(a)*spread+h*.16+drift,base+h,cos(angle)*rad+sin(a)*spread+drift);
  let p=center+(uv.x*U.r.xyz+uv.y*U.u.xyz*1.43)*size-U.cam.xyz;
- return Spark(vec4f(dot(p,U.r.xyz)/U.r.w,dot(p,U.u.xyz)/U.u.w,.1,dot(p,U.f.xyz)),uv,t,kind);
+ return Spark(vec4f(dot(p,U.r.xyz)/U.r.w,dot(p,U.u.xyz)/U.u.w,.1,dot(p,U.f.xyz)),uv,t,kind,phase);
 }
 @fragment fn fs(i:Spark)->@location(0) vec4f{
  let q=i.uv;
@@ -1011,14 +1020,14 @@ struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) li
  let wave=select(sin(q.y*6.+i.life*15.)*.18+sin(q.y*12.-i.life*21.)*.14+.06*cos(q.y*34.+i.life*49.),0.,isEmber);
  let edge=vec2f((q.x+wave)*select(1.25+q.y*.54,1.35,isEmber),q.y*select(1.,1.15,isEmber));
  let a=max(0.,1.-dot(edge,edge))*(1.-i.life);
- if(i.kind==1u){return vec4f(mix(vec3f(.62,.20,.06),vec3f(.050,.042,.058),smoothstep(.0,.34,i.life)),a*.135);}
+ if(i.kind==1u){return vec4f(mix(vec3f(.62,.20,.06),vec3f(.050,.042,.058),smoothstep(.0,.34,i.life)),a*.135*(.58+.78*i.seed));}
  if(i.kind==3u){return vec4f(mix(vec3f(.56,.17,.05),vec3f(.036,.034,.048),smoothstep(.0,.30,i.life)),a*.27);}
  if(isEmber){
   let b=select(select(.36,.76,i.kind==5u),1.45,i.kind==6u);
   let tint=select(select(vec3f(4.2,.46,.05),vec3f(5.2,1.25,.10),i.kind==5u),vec3f(6.8,2.55,.42),i.kind==6u);
   return vec4f(tint*b,a*a*select(.38,.72,i.kind>=5u));
  }
- return vec4f(vec3f(6.,1.17-1.05*i.life,.046)*select(1.,.51,i.kind==0u),a*.55);
+ return vec4f(vec3f(6.,(1.17-1.05*i.life)*(.86+.30*i.seed),.046)*select(1.,.51,i.kind==0u),a*.55*(.55+.72*i.seed));
 }`
 const rays=common+light.replace('texture_2d<f32>','texture_3d<f32>').split('fn map')[0]+/*wgsl*/`
 @group(0) @binding(5) var depth:DEPTH;

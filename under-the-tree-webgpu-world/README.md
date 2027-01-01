@@ -28,6 +28,7 @@ In Extra 1 and Extra 2, one gravel drive crosses the grassy hill. Both scenes om
 Select **Vintage Cars** or **Smoke Towers** to see the drive.
 **Night Siege** and **Air Raid** show the aircraft and falling bombs in the sky. The upper right corner has no inset.
 The black wings have no markings. The bomb tails retain their glow.
+The night fire line varies in depth. Moonlit foothill crowns carry a cool tint.
 Extra 3 uses one grey stone and moss palette across the city and plain.
 Cracked slabs follow the same 247.62 m drive as the gravel in Extras 1 and 2.
 The 5 to 7 m drive crosses the city edge at XZ `(−35.63, −186.32)`.

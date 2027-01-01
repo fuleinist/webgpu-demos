@@ -228,6 +228,7 @@ The vertex shader adjusts the trunk and branch normals for the height and width 
 For bark detail, metal and foliage on the foothills, the shader blends three projections in world coordinates.
 The fourth power of each normal component sets its relative weight. This limits stretch on slopes and on vehicle roofs.
 The foliage uses 0.24, 0.52 and 1.35 repeats per metre. Fine detail fades between 6 and 32 m.
+In `extra2`, the fire sprites vary in depth, base height, colour and alpha. Moonlit crowns carry a cool tint and a rim light.
 
 In `extra1`, the hedge follows a 12.6 m radius. Each section has a variable core and 36 folded leaves.
 In `extra3`, three vines per pier carry alternating leaves. The generator varies the spacing and length of each strand.
