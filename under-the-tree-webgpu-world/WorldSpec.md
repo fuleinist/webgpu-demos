@@ -213,6 +213,8 @@ Horizontal caps use both horizontal coordinates. Tilted stone in the ruins uses 
 The shader blends three projections for grain on the broken slabs in the last two chapters.
 
 In `extra2` and `extra3`, each leaning tower has a grid on each side.
+Intact town walls use the same fitted bay grid, so no window column is cut at a building corner.
+Each bridge ramp ends flush with the bank coping at Y = -0.09 m.
 The builder rounds the width × 0.56 and the length × 0.42 to whole columns and rows.
 The negative vertex tag stores the column and the dominant axis with its sign.
 Two bytes retain the other normal components. The third byte stores the row.

@@ -53,7 +53,7 @@ function measure(D,names){
   let end=0
   trost=(...args)=>{const m=plan(...args);end=m.n;return m}
   Mesh.prototype.sweep=function(p,q,w,h,id){
-   if(w>4&&h>4&&q[1]-p[1]>5&&[undefined,15,16,24].includes(id)){
+   if(w>4&&h>4&&q[1]-p[1]>5&&[undefined,13,15,16,24].includes(id)){
     if(!foundations.has(this))foundations.set(this,new Map())
     // Spires stand on existing foundations.
     const key=p[0]+','+p[2],list=foundations.get(this)

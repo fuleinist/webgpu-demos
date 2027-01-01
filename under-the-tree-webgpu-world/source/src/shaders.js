@@ -208,13 +208,13 @@ fn world(i:VIn)->Out{
  }
  var norm=i.n.xyz;
  var bay=vec2f(-1.);
- if(tag<0.){
+  if(tag<0.){
   // towerBody stores the dominant axis and its sign in the low two bits.
   let code=u32(-1.-tag);
   let major=sqrt(max(0.,1.-dot(norm.xy,norm.xy)))*select(1.,-1.,(code&1u)!=0u);
   bay=vec2f(f32(code>>2u),round(norm.z*127.));
   norm=select(vec3f(major,norm.y,norm.x),vec3f(norm.xy,major),(code&2u)!=0u);
-  id=16u;
+  id=select(select(13u,15u,U.wx.y==2.),16u,U.wx.y>=3.);
  }
  var tint=0.;
  if(id>=3u&&id<=7u){

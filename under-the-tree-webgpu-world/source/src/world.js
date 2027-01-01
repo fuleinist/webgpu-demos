@@ -752,16 +752,17 @@ function spire(m,x,y,z,h,r,k,tip){
   m.quad(n,n+2,n+3,n+1)
  }
 }
-// Fit complete window bays to the four sides of a leaning tower.
+// Fit complete window bays to the four sides of each wall prism.
 function towerBody(m,p,q,d,w,id=16){
  let start=m.n
  m.sweep(p,q,d,w,id)
- if(id!==16)return
- let rows=Math.round(hypot(...sub(q,p))*.42)
+ let ruins=id===16
+ let fx=ruins?.56:(id===15?.58:.72),fy=ruins?.42:(id===15?.38:.48)
+ let rows=Math.round(hypot(...sub(q,p))*fy)
  for(let i=start+8;i<m.n;i+=4){
   let j=i*16+12,axis=abs(m.b[j])>abs(m.b[j+2])?0:2
   let face=axis+(m.b[j+axis]<0?1:0)
-  let cols=Math.round((i<start+16?d:w)*.56)
+  let cols=Math.round((i<start+16?d:w)*fx)
   // The two small normal components and the face determine the third.
   // Negative tags encode the column and face. The remaining byte holds the row.
   let across=i===start+8||i===start+20
@@ -776,7 +777,7 @@ function townLot(m,ch,roofs,i,j,x,y,z,w,d,outer){
  const detailRoll=outer?rand():1
  if(ch===1){
   const h=y+max(3.2,3.2+hash(i,j,25)*11.2+4*sin(i*.7+j*.15)+2*cos(j*.7))
-  m.sweep([x,y-6,z],[x,h,z],d,w)
+  towerBody(m,[x,y-6,z],[x,h,z],d,w,13)
   roof(m,x,h,z,w*.53,d*.53,(outer?2.2:1.8)+hash(i,j,26)*2.4)
   if(outer){
    m.sweep([x+2,h,z-1],[x+2,h+4,z-1],.8,.8,12)
@@ -791,7 +792,7 @@ function townLot(m,ch,roofs,i,j,x,y,z,w,d,outer){
   // Extra 1: intact 5-7 storey European stone town with turrets and varied parapets.
   let h2=y+13.5+hash(i,j,1)*8.5
   let nearEdge=z>-470
-  m.sweep([x,y-6,z],[x,h2,z],d,w,15)
+  towerBody(m,[x,y-6,z],[x,h2,z],d,w,15)
   if(!outer){
    m.sweep([x,h2,z],[x,h2+.6,z],d+.4,w+.4,13)
   }else{
@@ -1055,7 +1056,7 @@ function canal(m){
   const z=townZ+station
   m.sweep([x-18,3.6,z],[x+18,3.6,z],8,.8,11)
   for(const side of [-1,1]){
-   m.sweep([x+18*side,3.6,z],[x+31*side,-.46,z],8,.8,12)
+   m.sweep([x+18*side,3.6,z],[x+31*side,-.49,z],8,.8,12)
    m.sweep([x-18,4.46,z+side*3.8],[x+18,4.46,z+side*3.8],.5,1,12)
   }
   for(let j=-15;j<=15;j+=10){
@@ -1138,7 +1139,7 @@ function trost(ch,roofs){
     const w=pitch*(.82+.115*hash(i,j,1)),d=(outer?10:15)*(.8+.14*hash(i,j,2))
     if(ch){townLot(block,ch,roofs,i,j,x,y,z,w,d,outer);continue}
     const h=y+(outer?7:11)+hash(i,j,9)*(outer?5:13)
-    block.sweep([x,y-9,z],[x,h,z],d,w)
+    towerBody(block,[x,y-9,z],[x,h,z],d,w,13)
     roof(block,x,h,z,w*.53,d*.53,2.4+hash(i,j,3)*1.8)
     if(outer&&hash(i,j,4)<.38)block.sweep([x+2,h,z+1],[x+2,h+4.6,z+1],.85,.85,12)
    }
