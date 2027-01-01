@@ -17,7 +17,7 @@ for(let f of ['index','dev','readable']){
 // Evaluate the same normalized tree and chapter scale used by the vertex shader.
 const {m,giant,heights,VIEWS,townRows,air,birds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
 const townRows=[]
-const layout={outerR,ringR,districtR,removed:{wall:0,gate:0,canal:0},clearance:Infinity,bridges:0}
+const layout={townR,townZ,roseR,sinaR,mariaR,districtR,portals:[],wallTops:new Map(),removed:{wall:0,gate:0,canal:0},clearance:Infinity,bridges:0}
 const reserve=reservedLot
 reservedLot=(...args)=>{
  const reason=reserve(...args)
@@ -39,9 +39,26 @@ for(let ch=0;ch<5;ch++){
   layout.clearance=min(layout.clearance,abs(t)-8)
  }
  Mesh.prototype.sweep=origSweep
- townRows.push({ch,count:cnt,cx:sx/cnt,cz:sz/cnt,dist:hypot(sx/cnt,sz/cnt-townZ)})
+ townRows.push({ch,vertices:blocks.n,triangles:blocks.k/3,count:cnt,cx:sx/cnt,cz:sz/cnt,dist:hypot(sx/cnt,sz/cnt-townZ)})
 }
 const upload=m=>m,buffer=a=>a,B={VERTEX:1}
+// Measure the lintels and the inner width of each opening on the generated wall.
+Mesh.prototype.sweep=function(p,q,w,h,id){
+ const radius=hypot(p[0],p[2]-townZ)
+ // Full panels start below grade. Exclude the short district arc.
+ if((id===11||id===undefined)&&w===5&&h>=50&&p[1]-h/2<0&&abs(radius-hypot(q[0],q[2]-townZ))<.001){
+  layout.wallTops.set(Math.round(radius*10)/10,p[1]+h/2)
+ }
+ if(abs(radius-mariaR)<.01&&id===12&&w===6.2&&h===1.2){
+  const x=(p[0]+q[0])/2,z=(p[2]+q[2])/2-townZ
+  const angle=Math.atan2(x,z)*180/PI
+  const width=hypot(p[0]-q[0],p[2]-q[2])*(radius-2.5)/radius
+  layout.portals.push({angle,width,height:p[1]-h/2})
+ }
+ origSweep.call(this,p,q,w,h,id)
+}
+wall()
+Mesh.prototype.sweep=origSweep
 const channel=new Mesh(13)
 channel.sweep=function(p,q,w,h,id){
  if(id===11&&canalOffset(p[0],p[2])<-8&&canalOffset(q[0],q[2])>8)layout.bridges++
@@ -54,7 +71,7 @@ for(let i=0;i<channel.n;i++){
  const x=channel.v[i*4],y=channel.v[i*4+1],z=channel.v[i*4+2]
  const s=Math.round(x*canalX+(z-townZ)*canalZ),t=abs(canalOffset(x,z)),id=channel.b[16*i+15]
  if(id===26){first=min(first,s);last=max(last,s)}
- if(![120,600,700].includes(s))continue
+ if(![-800,-786,-520,120,520,600,880,2186,2200].includes(s))continue
  const sample=samples[s]??={}
  if(id===26){sample.width=2*t;sample.water=y}
  if((id===12||id===25)&&y>0)sample.bank=y
@@ -63,24 +80,37 @@ layout.length=last-first
 const props=new Mesh(13)
 hamletAndMills(props)
 let edge=0
-for(let i=0;i<props.n;i++)edge=max(edge,hypot(props.v[i*4]-outerR*sin(aGate),props.v[i*4+2]-townZ-outerR*cos(aGate)))
+for(let i=0;i<props.n;i++)edge=max(edge,hypot(props.v[i*4]-roseR*sin(aGate),props.v[i*4+2]-townZ-roseR*cos(aGate)))
 layout.propRadius=edge
 const margin=min(...tours[4].map(([x,y,z])=>hypot(x,z)-giantRadius(y)))
 ;({m:tree(),giant:redwood(),heights,VIEWS,townRows,air:flight([[200,50,-400]]),birds:flight(null),margin,tours,layout})`)
-const {outerR:R,districtR:r,ringR,removed,clearance,bridges,samples}=layout
-// Area of the district circle outside Maria, including the two curved ends.
+const {roseR:R,districtR:r,sinaR,mariaR,removed,clearance,bridges,samples}=layout
+assert.deepEqual([layout.townR,sinaR,R,mariaR,r],[470,161.2,520,880,65])
+assert.deepEqual([...layout.wallTops.keys()].sort((a,b)=>a-b),[161.2,520,880])
+assert.equal(layout.wallTops.get(mariaR),50)
+const tree=Math.abs(layout.townZ)
+assert.deepEqual([tree-R,mariaR-tree],[180,180])
+console.log('Tree to Rose',tree-R,'to Maria',mariaR-tree)
+assert.equal(layout.portals.length,4)
+for(const [i,{angle,width,height}] of layout.portals.entries()){
+ const expected=[-9.375,3.75,123.75,-116.25][i]
+ assert(Math.abs(angle-expected)<.001&&Math.abs(width-(i?9:24))<.001&&height===(i?15:9))
+ console.log('Maria',i?'gate':'arch',angle.toFixed(3),width.toFixed(2),height)
+}
+// Area of the district circle outside Rose, including the two curved ends.
 const area=r*r*Math.acos(-r/(2*R))-R*R*Math.acos(1-r*r/(2*R*R))+.5*r*Math.sqrt(4*R*R-r*r)
 const fraction=area/(Math.PI*R*R)
-assert(fraction<=.02&&layout.propRadius<r-2.5)
-assert(ringR.length===2&&removed.wall>0&&removed.gate>0)
-assert(layout.length>=1600&&clearance>=3.5&&bridges>=3)
-assert.equal(Object.keys(samples).length,3)
+assert(Math.abs(fraction-.008)<.0001&&fraction<=.02&&layout.propRadius<r-2.5)
+assert(removed.wall>0&&removed.gate>0&&removed.canal>0)
+assert(layout.length===3000&&clearance>=3.5&&bridges===11)
+assert.equal(Object.keys(samples).length,9)
 for(const [s,{water,bank,width}] of Object.entries(samples)){
- assert(bank-water>=.4&&bank-water<=.8&&Math.abs(width-(s==='700'?28:16))<.001)
+ const expected=+s===-800||+s===2200?0:+s===-786||+s===2186?28:Math.abs(s)===520?30:16
+ assert(water===-.5&&Math.abs(bank-.1)<.001&&Math.abs(width-expected)<.001)
  console.log('Canal at',s,'width',width.toFixed(2),'water',water,'bank',bank.toFixed(2))
 }
 console.log('Canal length',layout.length,'minimum roof setback',clearance.toFixed(3),'bridges',bridges)
-console.log('Radii',R,ringR,r,'district',area.toFixed(2),(100*fraction).toFixed(3)+'%','props',layout.propRadius.toFixed(2),'removed',removed)
+console.log('Radii Sina Rose Maria district',sinaR,R,mariaR,r,'district',area.toFixed(2),(100*fraction).toFixed(3)+'%','props',layout.propRadius.toFixed(2),'removed',removed)
 let top=0
 for(let i=0;i<m.n;i++)top=Math.max(top,m.v[4*i+1]-22)
 assert(Math.abs(top-20)<.001)
@@ -126,7 +156,7 @@ for(let ch=0;ch<5;ch++){
  const r=townRows[ch]
  assert(r.count>=2000,'Too few town buildings in chapter '+ch+': '+r.count)
  assert(r.dist<=20,'Town centroid too far in chapter '+ch+': '+r.dist)
- console.log('town',ch,'count',r.count,'centroid',r.cx.toFixed(2),r.cz.toFixed(2),'dist',r.dist.toFixed(2))
+ console.log('town',ch,'count',r.count,'centroid',r.cx.toFixed(2),r.cz.toFixed(2),'dist',r.dist.toFixed(2),'vertices',r.vertices,'triangles',r.triangles)
 }
 assert.equal(allLabels.size,30,'Expected 30 unique view labels')
 function timings(report){

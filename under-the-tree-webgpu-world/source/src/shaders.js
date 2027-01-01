@@ -51,8 +51,8 @@ fn ign(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711056,.00583715))
 fn ray(uv:vec2f)->vec3f{return U.f.xyz+(2.*uv.x-1.)*U.r.xyz*U.r.w+(1.-2.*uv.y)*U.u.xyz*U.u.w;}
 fn lightuv(p:vec3f)->vec3f{
  let a=p-vec3f(0,40,-610);let r=normalize(cross(vec3f(0,1,0),U.sun.xyz));
- let span=1440.;
- return vec3f(.5+dot(a,r)/span,.5-dot(a,cross(U.sun.xyz,r))/span,.5-dot(a,U.sun.xyz)/1440.);
+ let span=select(1440.,2240.,U.wx.y==0.);
+ return vec3f(.5+dot(a,r)/span,.5-dot(a,cross(U.sun.xyz,r))/span,.5-dot(a,U.sun.xyz)/span);
 }
 fn fieldLightUV(p:vec3f)->vec3f{
  let giant=U.wx.y==4.;
@@ -181,20 +181,33 @@ fn drive(p:vec2f)->f32{
  return min(min(-p.y-6.,232.+p.y),width-abs(p.x));
 }
 // Signed centreline distance, lateral offset and half width in metres.
+fn canalEnd(s:f32)->f32{return max(s-2200.,-800.-s);}
 fn canalAt(p:vec2f)->vec3f{
  let rel=p-vec2f(0.,-700.);
  let s=dot(rel,vec2f(-.16289547,.98664333));
  let t=dot(rel,vec2f(.98664333,.16289547));
- let hw=15.-7.*smoothstep(0.,42.,abs(abs(s)-520.))+6.*smoothstep(0.,40.,max(s-660.,-s-860.));
+ let end=-canalEnd(s);
+ var hw=15.-7.*smoothstep(0.,42.,abs(abs(s)-520.))+6.*smoothstep(0.,40.,54.-end);
+ // Match the two-metre chords of the semicircular bank.
+ if(end<14.){
+  let stepIndex=clamp(end*.5,0.,7.);
+  let a=14.-2.*floor(stepIndex);
+  hw=mix(sqrt(196.-a*a),sqrt(196.-(a-2.)*(a-2.)),fract(stepIndex));
+ }
  return vec3f(s,t,hw);
 }
 fn bed(c:vec3f)->bool{
- return c.x>=-900.&&c.x<=700.&&abs(c.y)<c.z;
+ return canalEnd(c.x)<=0.&&abs(c.y)<c.z;
 }
 struct Out{@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) @interpolate(flat) id:u32,@location(3) tint:f32};
 fn world(i:VIn)->Out{
  var id=u32(round(i.n.w*127.));
  var p=i.p;
+ // Collapse the marked groves in ch1, including their shadow geometry.
+ if(id>=64u){
+  id-=64u;
+  if(U.wx.y==0.){p=vec3f(0.);}
+ }
  var norm=i.n.xyz;
  var tint=0.;
  if(id>=3u&&id<=7u){
@@ -232,10 +245,10 @@ fn world(i:VIn)->Out{
  }
  if(U.wx.y==0.&&id==2u){
   let c=canalAt(p.xz);
-  let edge=max(abs(c.y)-c.z,max(c.x-700.,-900.-c.x));
+  let edge=max(abs(c.y)-c.z,canalEnd(c.x));
   // Lower coarse foothill and ridge vertices. Clip the large plain in the fragment pass.
   if(edge<40.){
-   let bank=1.-smoothstep(4.,select(19.,52.,(c.y>0.&&c.x>520.)||c.x< -700.),edge);
+   let bank=1.-smoothstep(4.,select(19.,52.,c.y>0.&&c.x>520.),edge);
    let y=mix(-1.5,-.06,smoothstep(-4.,1.,edge));
    p.y=mix(p.y,y,bank);
    norm=normalize(mix(norm,vec3f(0.,1.,0.),bank));
@@ -291,10 +304,6 @@ fn surface(i:Out)->vec4f{
  if(ch==0.){
   let cnD=canalAt(p.xz);
   if((i.id==2u||id==24u)&&bed(cnD)){discard;}
-  if((id==17u||id==23u)&&p.y<21.){
-   if(cnD.x>520.&&cnD.x<706.&&abs(cnD.y)<cnD.z+6.){discard;}
-   if((distance(p.xz,vec2f(34.,-181.))<72.&&p.z> -177.)||(p.z> -132.&&p.z< -70.&&abs(p.x-38.)<13.)){discard;}
-  }
  }
  if(id<=3u){
   let mottle=map(p.xz*.008);
@@ -306,14 +315,9 @@ fn surface(i:Out)->vec4f{
     if(ch<2.){
      let warp=map(p.xz*.0017);
      col*=.76+.42*map(p.xz*.0051+warp.rg*.38).g;
-     if(ch==0.&&p.z> -230.&&p.z<0.){
-      let t=max(0.,p.z+110.);
-      let road=abs(p.x-34.-.06554*(p.z+181.)-.014*t*t)/length(vec2f(1.,.028*t));
-      col=mix(col,vec3f(.52,.45,.31)*value,(1.-smoothstep(2.3,4.1,road+a.g))*smoothstep(-230.,-200.,p.z)*(1.-smoothstep(-72.,-22.,p.z)));
-     }
      if(ch==0.){
       let cn=canalAt(p.xz);
-      if(cn.x>=-900.&&cn.x<=700.&&abs(cn.y)<cn.z+5.){
+      if(canalEnd(cn.x)<=0.&&abs(cn.y)<cn.z+5.){
        let wet=1.-smoothstep(-.55,.75,p.y);
        let grassEdge=(1.-smoothstep(cn.z,cn.z+4.5,abs(cn.y)))*(1.-wet*.6);
        col=mix(col,vec3f(.085,.13,.048)*(.75+.4*gDetail),grassEdge*.35);
@@ -331,6 +335,11 @@ fn surface(i:Out)->vec4f{
     col*=.74+.47*grain.b;
    }
    ao*=textureSampleLevel(ambient,samp,clamp((p+vec3f(80,4,80))/vec3f(160,32,160),vec3f(.01),vec3f(.99)),0.).r;
+  }
+  if(ch==0.&&(id==1u||id==2u)&&p.z> -230.&&p.z<0.){
+   let t=max(0.,p.z+110.);
+   let road=abs(p.x-34.-.06554*(p.z+181.)-.014*t*t)/length(vec2f(1.,.028*t));
+   col=mix(col,vec3f(.52,.45,.31)*value,(1.-smoothstep(2.3,4.1,road+a.g))*smoothstep(-230.,-200.,p.z)*(1.-smoothstep(-72.,-22.,p.z)));
   }
   if((ch==2.||ch==3.)&&id!=3u){
    let road=vec2f(p.x-avenue(p.z),p.z);
@@ -541,7 +550,7 @@ fn surface(i:Out)->vec4f{
   waterCol+=vec3f(.54,.72,.86)*paleBand*.58;
   waterCol+=vec3f(.74,.84,.92)*foam*.26;
   waterCol+=U.sunCol.rgb*specSun+vec3f(.62,.80,.96)*specSky*edgeFade;
-  let archShade=mix(.36,1.,smoothstep(2.,10.,abs(abs(cn.x)-520.)));
+  let archShade=mix(.36,1.,smoothstep(2.,10.,min(abs(abs(cn.x)-520.),abs(cn.x-880.))));
   let hazeW=1.-exp(-mix(1.,.13,smoothstep(130.,700.,U.cam.y))*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
   return vec4f(mix(waterCol*archShade,U.fogCol.rgb,hazeW),1.);
  }else if(id==27u){
@@ -643,8 +652,11 @@ fn surface(i:Out)->vec4f{
   let fRim=pow(clamp(1.-abs(dot(v,n)),0.,1.),2.2)*smoothstep(-.3,.5,dot(n,vec3f(0.,-.2,-1.)));
   c+=col*vec3f(2.1,.42,.075)*fDist*(fNorm+.45*fRim)*(1.+.12*sin(U.cam.w*8.));
  }
- let haze=1.-exp(-select(1.,mix(1.,.23,smoothstep(130.,700.,U.cam.y)),ch==0.)*select(1.,mix(.155,1.,smoothstep(260.,460.,r)),ch==4.)*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
- let fogMix=select(U.fogCol.rgb,mix(vec3f(.48,.43,.28),U.fogCol.rgb,smoothstep(34.,110.,p.y)),ch==1.);
+ var haze=1.-exp(-select(1.,mix(1.,.23,smoothstep(130.,700.,U.cam.y)),ch==0.)*select(1.,mix(.155,1.,smoothstep(260.,460.,r)),ch==4.)*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
+ // Keep the mountain backdrop hazy from the aerial view as well.
+ if(id==2u){haze=max(haze,.82*smoothstep(1750.,2200.,length(p.xz-vec2f(0.,-700.))));}
+ var fogMix=select(U.fogCol.rgb,mix(vec3f(.48,.43,.28),U.fogCol.rgb,smoothstep(34.,110.,p.y)),ch==1.);
+ if(id==2u&&ch==0.){fogMix=mix(fogMix,U.skyHor.rgb,.68*smoothstep(2.,170.,p.y)*(.75+.25*n.y));}
  return vec4f(mix(c+glow,fogMix,haze),1.);
 }
 @fragment fn fs(i:Out)->@location(0) vec4f{return surface(i);}

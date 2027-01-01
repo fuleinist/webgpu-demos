@@ -1,146 +1,178 @@
-# Under the Tree verification for v8
+# Under the Tree verification for v9
 
 ## Results
 
-The production page contains 102,291 bytes. Gzip at level 9 gives 43,307 bytes.
-Two builds produced identical HTML for all three pages.
-All ten final capture reports show zero page errors, WGSL errors and WebGPU validation errors.
-The [production test](verify_out/test.log) recorded zero external requests. The app works offline from `file://`.
+**One residual remains.** The desktop repeat peaked at 17.242 ms, 0.542 ms above the 16.7 ms limit.
+The [full audit](verify_out/audit.log) returned 1 on both runs. All three averages passed.
+The audit without profile arguments returned 0. The [desktop log](verify_out/desktop-gpu/desktop-gpu.log) contains both measurements.
+
+The production page contains 102,238 bytes. Node reports 43,319 bytes with gzip at level 9.
+Two builds produced identical bytes for all three HTML files.
+All nine final capture reports show zero page, WGSL and WebGPU validation errors.
+The [production test](verify_out/test.log) recorded zero external requests from `file://`.
 
 The scene retains 30 unique labels, five 60-second tours and the `?chapter=` override.
-The changes add no arrays, closures or objects to `frame()` or `render()`.
-The chapter selector controls the wall mesh, the canal and the shader cut.
-The scene contains no human figures.
+The patch leaves `render()` and `frame()` unchanged. It adds no allocations to either function.
+Extra 2 retains the aircraft and bombs without an inset. The scene contains no human figures.
 
-## Canal across the city
+## Trost and the three walls
 
-The water mesh follows azimuth `−5 × 2π / 192`. Its centre line passes through XZ (0, −700).
-The mesh spans 1,600 m from −900 m to +700 m. The positive direction points toward the meadow.
-Wall Maria encloses 1,040 m of that length. The town occupies 920 m.
-The water widens from 16 m to 30 m at each wall crossing and to 28 m at each end.
-Each crossing has two 13.5 m arches, a 3 m pier and a 7.8 m crown.
-The open barrels replace the dark panels behind the arches.
+The red circle on `ref15` places Eren's tree outside Trost.
+The tree stands at XZ (0, 0), 700 m from the town centre at (0, −700).
+It stands **180 m outside Rose** and **180 m inside Maria**.
+Only `ch1` draws the rings, gate district and canal.
 
-| Sample | Distance along canal | Width | Water Y | Both bank crests Y | Drop |
-|---|---|---|---|---|---|
-| Town | +120 m | 16 m | −0.50 m | +0.10 m | 0.60 m |
-| Outside Wall Maria | +600 m | 16 m | −0.50 m | +0.10 m | 0.60 m |
-| Mountain foot | +700 m | 28 m | −0.50 m | +0.10 m | 0.60 m |
+| Structure | Radius | Nominal height | Road openings | Water openings |
+|---|---:|---:|---|---|
+| Wall Sina | 161.2 m | 50 m | Three gates | Two arches |
+| Wall Rose | 520 m | 50 m | Main gate with oak doors | Two pairs of arches |
+| Wall Maria | 880 m | 50 m | Three gates | One arch |
+| Gate district | 65 m | 30 m | One 8 m by 12 m gate | None |
 
-The [audit](verify_out/audit.log) reads water and bank vertices. It measures the shortest lateral distance from a roof vertex to the 16 m channel.
-The minimum clearance is 9.328 m from the water, or 17.328 m from the centre line.
-Each masonry bank carries a 3.5 m towpath. Eleven stone bridges span the canal.
-The outer banks slope into the water. The shader lowers the foothills and clips the plain at the waterline.
+Trost includes the 470 m town and its gate district.
+Wall Rose retains the guardhouse, oak doors and iron portcullis.
+The arc joins Rose at both circle intersections.
+The gate district occupies 6,812.73 m² outside Rose. This equals **0.802%** of the 849,486.65 m² inside Rose.
+The 12 houses and two windmills reach a maximum radius of 60.25 m from the gate centre.
 
-## Shiganshina and the walls
+### Wall Maria openings
 
-| Structure | Radius | Nominal height | Road gates | Water openings |
-|---|---|---|---|---|
-| Wall Maria | 520 m | 50 m | Original 8.2 m doors | Two pairs of arches |
-| Wall Rose | 322.4 m | 50 m | 3 gates, each 9 m by 15 m | Two low arches |
-| Wall Sina | 161.2 m | 50 m | 3 gates, each 9 m by 15 m | Two low arches |
-| Shiganshina | 65 m | 30 m | 1 gate, 8 m by 12 m | None |
+Angles start at +Z and increase toward +X. The coordinates give the centre of each opening.
 
-The arc joins Wall Maria at both circle intersections. The district extends 6,812.73 m² beyond Wall Maria.
-The area inside Maria is 849,486.65 m². The ratio is **0.802%** against a limit of 2%.
-The 12 houses and two windmills reach a maximum radius of 60.25 m inside the district.
-The road runs between the two gates. The mills and one house moved inward to clear the arc.
-One original eave reaches 2.19 m beyond the centre line of Maria, within its nominal 2.5 m half width.
-Each ring has three gate approaches at intervals of 120°. Each approach extends 23 m on either side.
-The generator excludes 316 buildings under the rings, 24 on the approaches and 199 along the canal.
-It retains 2,543 of the original 3,082 buildings. Each exclusion counts once.
+| Opening | Angle | XZ in metres | Width | Height |
+|---|---:|---|---:|---:|
+| Gate 1 | 3.75° | (57.55, 178.12) | 9 m | 15 m |
+| Gate 2 | 123.75° | (731.69, -1188.90) | 9 m | 15 m |
+| Gate 3 | -116.25° | (-789.25, -1089.21) | 9 m | 15 m |
+| Canal | -9.375° | (-143.35, 168.25) | 24 m | 9 m |
+
+### Town measurements
+
+The generator reserves 98 lots at Sina, 9 at gate approaches and 203 along the canal.
+It retains 2,878 of 3,188 eligible buildings. Each exclusion counts once.
 
 | Chapter | Town buildings | Centroid XZ | Distance from (0, −700) | Town vertices | Town triangles |
 |---|---|---|---|---|---|
-| ch1 | 2543 | (−0.47, −699.03) | 1.08 m | 122483 | 65302 |
+| ch1 | 2878 | (0.70, −700.75) | 1.03 m | 135501 | 71896 |
 | ch139 | 3656 | (−1.57, −700.55) | 1.66 m | 174649 | 90756 |
 | extra1 | 3757 | (0.62, −683.87) | 16.14 m | 217717 | 118408 |
 | extra2 | 3198 | (0.58, −700.91) | 1.08 m | 104793 | 59364 |
 | extra3 | 3136 | (1.42, −700.10) | 1.42 m | 163137 | 88536 |
 
-### Camera checks
+The full scatter starts with 102000 grass samples, 26000 flower samples and 1020 stones.
+Reject flowers beyond 45 m. Keep about one flower in eight for the late sun.
 
-Wall Meadow retains the original tree and flower framing. The district wall screens the lower houses from that angle.
-Outer Gate looks over the new wall toward the main gate, houses and windmills.
-Wall Walk shows the district and its connection to Maria. Valley Aerial frames all three rings and both canal ends.
-The camera rises to 900 m for this view. The field of view increases with altitude and the distant haze decreases.
-The tour uses monotone interpolation in `ch1` to avoid overshoot. The other four tours retain their original positions.
+## Canal
 
-| Key | Label | Eye XYZ | Target XYZ |
-|---|---|---|---|
-| 1 | Wall Meadow | 17.5, 29.5, 27 | 2, 25, -180 |
-| 2 | Flower Slope | 18, 26.5, 24 | -1, 26.5, -2 |
-| 3 | Outer Gate | 37, 90, -81 | 34, 8, -161 |
-| 4 | Wall Walk | 166, 134, -111 | 27, 11, -158 |
-| 5 | Valley Aerial | -640, 900, -760 | -120, 0, -734 |
-| 6 | Canal Arches | -110, 54, -62 | -84.7, 5, -187 |
+The canal runs **3,000 m** along azimuth −9.375°. Positive distances point toward the meadow.
+It crosses 940 m of town and 1,040 m inside Rose.
+The 11 stone bridges connect two 3.5 m towpaths. The closest roof edge clears the water by 9.319 m.
+Each end widens into a semicircular basin. The tips have zero width.
+Each Rose crossing has two 13.5 m arches, a 3 m pier and a 7.8 m crown.
+The keystones extend down to Y = 7.605 m. The open vaults show the water through the wall.
 
-## War at night
+| Location | Distance | Width | Water Y | Bank crest Y |
+|---|---:|---:|---:|---:|
+| Basin tip | −800 m | 0 m | −0.50 m | +0.10 m |
+| Basin inside Maria | −786 m | 28 m | −0.50 m | +0.10 m |
+| Rose | −520 m | 30 m | −0.50 m | +0.10 m |
+| Town | +120 m | 16 m | −0.50 m | +0.10 m |
+| Rose | +520 m | 30 m | −0.50 m | +0.10 m |
+| Fields | +600 m | 16 m | −0.50 m | +0.10 m |
+| Maria | +880 m | 16 m | −0.50 m | +0.10 m |
+| Outer basin | +2,186 m | 28 m | −0.50 m | +0.10 m |
+| Mountain foot | +2,200 m | 0 m | −0.50 m | +0.10 m |
 
-Night Siege and Air Raid have no inset, box or magnified aircraft and bomb in the upper right.
-The renderer omits the panel quad, dummy instance, camera check and both inset draws.
-The shader omits the orthographic projection and marker branch. The flight pipeline still uses the shared scene uniforms.
-The mesh has 48 aircraft instances across six lanes. Each instance has 156 aircraft triangles and three bombs of 180 triangles each.
-The aircraft retain the N3, NANY and 505 markings. The bombs retain their original release times and trajectories.
-The bombs occupy few pixels at this scale and can blend into embers.
+## Terrain and cameras
 
-A separate offline test held the clock fixed in the production page.
-It compared normal frames with frames that omitted bomb geometry, then with frames that also omitted the aircraft.
-It counted pixels in the upper 55% with a change above three units in any RGB channel.
-The test changed only the draws in the test browser. The [flight log](verify_out/flight.log) records the results.
+The plain extends 3,200 m from the town centre along each axis.
+The mountain mesh starts at radius 2,200 m. The ridges have no gates or props.
+The shader applies at least 82% haze at that radius. It lightens the peaks in `ch1`.
+The [terrain check](verify_out/terrain.log) recorded the same three meshes for all five chapters.
 
-| View | Time | Bomb pixels | Aircraft pixels |
-|---|---|---|---|
-| Night Siege | 3.5 s | 123 | 7,086 |
-| Air Raid | 7.6 s | 30 | 7,341 |
-
-## Terrain and GPU profiles
-
-The [terrain check](verify_out/terrain.log) shows that all five chapters draw the same terrain, valley and mountain meshes. Each signature matches the approved terrain signature.
+| Quality | First peak | Second peak | Third peak |
+|---|---:|---:|---:|
+| High and Medium | 292.04 m | 298.94 m | 311.43 m |
+| Low | 274.32 m | 298.94 m | 310.59 m |
 
 ```text
-terrain ch1     0729f6a4c1589a61ed010095a671e395ed78b163d2eded5280e5e41d071d400d draws=terrain,valley,farHills PASS
-terrain ch139   0729f6a4c1589a61ed010095a671e395ed78b163d2eded5280e5e41d071d400d draws=terrain,valley,farHills PASS
-terrain extra1  0729f6a4c1589a61ed010095a671e395ed78b163d2eded5280e5e41d071d400d draws=terrain,valley,farHills PASS
-terrain extra2  0729f6a4c1589a61ed010095a671e395ed78b163d2eded5280e5e41d071d400d draws=terrain,valley,farHills PASS
-terrain extra3  0729f6a4c1589a61ed010095a671e395ed78b163d2eded5280e5e41d071d400d draws=terrain,valley,farHills PASS
-terrain meshes built=3 terrain=77a5a6bc99ff valley=88b9590c755e farHills=291cf855ba17
+Mountain radius 2200.00 peak 311.43
+terrain ch1     092bfd41d1b28f28a400dd384815baed025db1a2080854f52812509b9e4c3628 draws=terrain,valley,farHills PASS
+terrain ch139   092bfd41d1b28f28a400dd384815baed025db1a2080854f52812509b9e4c3628 draws=terrain,valley,farHills PASS
+terrain extra1  092bfd41d1b28f28a400dd384815baed025db1a2080854f52812509b9e4c3628 draws=terrain,valley,farHills PASS
+terrain extra2  092bfd41d1b28f28a400dd384815baed025db1a2080854f52812509b9e4c3628 draws=terrain,valley,farHills PASS
+terrain extra3  092bfd41d1b28f28a400dd384815baed025db1a2080854f52812509b9e4c3628 draws=terrain,valley,farHills PASS
+terrain meshes built=3 terrain=77a5a6bc99ff valley=40305713f1ce farHills=4bd044fd0e98
 ```
 
+Only **Valley Aerial** changed. The old frame cut off Maria and the distant canal end.
+The new eye sits at (−890, 2000, −350) and faces (−370, 0, −100).
+The `ch1` altitude limit now permits 2,000 m. Its wide shadow map spans 2,240 m to include Maria.
+The other four chapters retain their camera settings, fog and exposure.
+An early version removed trees from all chapters. This raised the largest Extra 1 difference to 14.05 units.
+The shared mesh now marks those trees. Only `ch1` hides them to clear the canal and gate district.
+
+## GPU profiles
+
 Chromium used ANGLE D3D11 on an NVIDIA GeForce RTX 3090. Laptop and mobile simulate their target resolutions on the same GPU.
-The benchmark follows the default chapter. Mobile samples a shorter interval. All means and peaks meet their limits.
+The benchmark follows the default chapter. Mobile samples a shorter interval.
+The [desktop log](verify_out/desktop-gpu/desktop-gpu.log) records the first peak miss and the repeat.
+The first run averaged 4.931 ms. Its 19.172 ms peak exceeded 16.7 ms. The table uses the repeat.
 
 | Profile | Viewport | Seconds | Samples | Mean ms | Limit ms | p99 ms | Peak ms | Peak limit ms | RAF fps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| desktop-gpu | 2560x1440 | 60.0 | 3607 | 4.431 | 11 | 8.927 | 10.061 | 16.7 | 60.0 |
-| laptop | 1920x1080 | 60.0 | 3602 | 3.386 | 16.7 | 8.461 | 11.367 | 22 | 60.0 |
-| mobile | 844x390 | 39.5 | 2372 | 2.263 | 33.3 | 5.663 | 9.599 | 50 | 60.0 |
+| desktop-gpu | 2560x1440 | 60.0 | 3605 | 4.775 | 11 | 9.499 | 17.242 | 16.7 | 60.0 |
+| laptop | 1920x1080 | 60.0 | 3611 | 3.310 | 16.7 | 6.717 | 10.754 | 22 | 60.0 |
+| mobile | 844x390 | 39.4 | 2364 | 3.132 | 33.3 | 8.929 | 15.895 | 50 | 60.0 |
 
 ## Colour and snapshot checks
 
-Each RGB triple gives the mean for one horizontal quarter of the PNG.
-The last columns give the largest absolute channel difference against the approved WorldSpec table. The limit is 10 units.
+Pillow measured mean RGB bytes in four equal horizontal bands.
+The last columns give the largest absolute difference from the 12 target values in each WorldSpec row.
+The limit is 10 units. The targets did not change.
 
 | Chapter | Top | Upper middle | Lower middle | Bottom | PNG max | JPEG max |
 | --- | --- | --- | --- | --- | --- | --- |
-| ch1 | 75.52/122.47/148.12 | 41.59/68.15/85.44 | 36.28/58.77/62.87 | 30.07/52.59/35.46 | 6.12 | 6.07 |
-| ch139 | 104.05/106.45/79.85 | 86.23/86.91/64.17 | 77.07/79.89/45.29 | 62.06/76.68/22.33 | 0.30 | 0.00 |
-| extra1 | 166.67/179.88/161.69 | 172.12/175.49/169.26 | 155.70/158.09/143.76 | 156.50/159.96/127.96 | 8.57 | 8.46 |
-| extra2 | 38.45/32.95/42.48 | 48.41/30.90/31.80 | 72.02/41.68/32.09 | 34.03/31.03/41.44 | 5.43 | 5.52 |
-| extra3 | 222.84/225.40/223.67 | 216.24/218.98/216.61 | 203.51/207.69/202.64 | 90.37/104.05/81.28 | 4.60 | 4.23 |
+| ch1 | 75.53/122.49/148.15 | 45.67/73.25/91.04 | 36.96/59.64/63.50 | 30.78/53.01/36.15 | 6.14 | 6.09 |
+| ch139 | 104.09/106.49/79.89 | 87.92/88.72/67.12 | 77.07/79.90/45.29 | 62.06/76.68/22.34 | 2.93 | 2.95 |
+| extra1 | 166.65/179.86/161.70 | 173.10/176.44/170.80 | 155.69/158.08/143.76 | 156.50/159.96/127.96 | 8.57 | 8.52 |
+| extra2 | 38.74/33.20/42.87 | 49.35/31.17/31.78 | 73.34/42.25/31.98 | 34.49/31.13/41.42 | 5.25 | 5.22 |
+| extra3 | 222.85/225.41/223.68 | 216.00/218.77/216.38 | 204.36/208.05/204.31 | 90.46/103.61/82.59 | 5.45 | 5.76 |
 
-The original runtime used 0.40 for gameplay bloom in every chapter.
-A control capture of the unmodified snapshot also exceeded the approved sky target.
-The shader now uses the five existing bloom gains from WorldSpec. The palette targets and protected JPEGs remain unchanged.
+Each delta gives the absolute difference between whole-frame channel means.
+The reference for each row is `.tmp/snapshot_v9/screenshots/chapter-<chapter>.jpg`.
 
-The table compares the whole PNG with the corresponding JPEG in `.tmp/snapshot_v8/screenshots/`.
-Each value is the absolute difference between channel means. The limit is 2 units per channel.
+| Chapter | PNG mean RGB | PNG delta RGB | JPEG delta RGB |
+|---|---|---|---|
+| ch1 | 47.234/77.096/84.708 | 1.339/1.639/1.677 | 1.367/1.608/1.731 |
+| ch139 | 82.786/87.948/53.657 | 0.502/0.502/0.742 | 0.503/0.509/0.791 |
+| extra1 | 162.986/168.584/151.055 | 0.448/0.498/0.588 | 0.556/0.497/0.722 |
+| extra2 | 48.979/34.438/37.011 | 0.793/0.279/0.130 | 0.749/0.294/0.048 |
+| extra3 | 183.421/188.959/181.740 | 0.974/0.579/1.486 | 1.219/0.737/1.704 |
 
-| Chapter | Mean RGB difference | Maximum |
-| --- | --- | --- |
-| ch139 | 0.068/0.038/0.003 | 0.068 |
-| extra1 | 0.208/0.268/0.202 | 0.268 |
-| extra3 | 0.795/0.652/0.793 | 0.795 |
+## Changes to the checks
+
+The [audit](verify_out/audit.log) measures the generated geometry. The following rows list each new or revised assertion.
+
+| Check | Previous condition | Current condition |
+|---|---|---|
+| Layout | Two subsidiary rings | Town 470 m, district 65 m, Sina 161.2 m, Rose 520 m, Maria 880 m |
+| Wall panels | No radius check on the mesh | Exactly three radii for full panels, no 322.4 m ring, Maria top at 50 m |
+| Tree | No clearance check against both walls | 180 m to each wall in XZ |
+| Maria | No separate check | Four lintels at the angles above, with the specified widths and heights |
+| Gate district | At most 2% of the walled area | Keep the cap and require less than 0.01 percentage point from 0.8% |
+| Lots | Wall and gate exclusions | Require canal exclusions too |
+| Canal length | At least 1,600 m | Exactly 3,000 m |
+| Bridges | At least three | Exactly 11 |
+| Samples | Three positions | Nine positions, including both Rose crossings, Maria and both ends |
+| Water and banks | Drop of 0.4 to 0.8 m | Water at −0.50 m and crests at +0.10 m |
+| Width | 28 m at +700 m, otherwise 16 m | 0 m at tips, 28 m in basins, 30 m at Rose and 16 m elsewhere |
+| Terrain | Three identical draws across chapters | Also check radius ≥ 2,200 m and maximum height of 220 to 320 m |
+| Walls by chapter | No draw count | One combined draw in `ch1` and none elsewhere |
+
+The minimum roof clearance remains 3.5 m. The district props must stay inside the wall with a 2.5 m margin.
+The audit also retains the profile limits and the checks for 30 distinct labels.
+An independent ray check sampled the centres, sides and crowns of Maria's four openings and Rose's four water arches.
 
 ## Evidence
 
@@ -160,12 +192,6 @@ Each value is the absolute difference between channel means. The limit is 2 unit
 | ch1 | Wall Walk | [`verify_out/views/ch1/pose_4.png`](verify_out/views/ch1/pose_4.png) | [`screenshots/pose_4.jpg`](screenshots/pose_4.jpg) |
 | ch1 | Valley Aerial | [`verify_out/views/ch1/pose_5.png`](verify_out/views/ch1/pose_5.png) | [`screenshots/pose_5.jpg`](screenshots/pose_5.jpg) |
 | ch1 | Canal Arches | [`verify_out/views/ch1/pose_6.png`](verify_out/views/ch1/pose_6.png) | [`screenshots/pose_6.jpg`](screenshots/pose_6.jpg) |
-| extra2 | Night Siege | [`verify_out/views/extra2/pose_1.png`](verify_out/views/extra2/pose_1.png) | — |
-| extra2 | Launchers | [`verify_out/views/extra2/pose_2.png`](verify_out/views/extra2/pose_2.png) | — |
-| extra2 | Air Raid | [`verify_out/views/extra2/pose_3.png`](verify_out/views/extra2/pose_3.png) | — |
-| extra2 | Burning City | [`verify_out/views/extra2/pose_4.png`](verify_out/views/extra2/pose_4.png) | — |
-| extra2 | Fire Aerial | [`verify_out/views/extra2/pose_5.png`](verify_out/views/extra2/pose_5.png) | — |
-| extra2 | Smoke Towers | [`verify_out/views/extra2/pose_6.png`](verify_out/views/extra2/pose_6.png) | — |
 
 The [tour strip](screenshots/flythrough-strip.jpg) contains six 800 × 450 frames from the desktop tour.
 The source frames are `verify_out/desktop-gpu/fly_1.png` through `fly_6.png`.
@@ -173,22 +199,15 @@ Each desktop PNG measures 2,560 × 1,440 pixels. Each gallery frame measures 1,6
 
 ## Commands and exit codes
 
-Bash used `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world`.
-
-Each run used these settings.
-
-```bash
-export HOME="$PWD" MSYS_NO_PATHCONV=1
-export TMPDIR="$PWD/.tmp" TEMP="$PWD/.tmp" TMP="$PWD/.tmp"
-export npm_config_cache="$PWD/.npm" npm_config_userconfig="$PWD/.npmrc"
-export PLAYWRIGHT_BROWSERS_PATH='C:/Users/Nasal/AppData/Local/ms-playwright'
-mkdir -p .tmp verify_out/desktop-gpu verify_out/laptop verify_out/mobile verify_out/chapters verify_out/views
-```
+PowerShell ran the checks from `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world`.
+The shell set HOME to the demo directory. It set TMPDIR, TEMP and TMP to the local `.tmp` directory.
+It used `MSYS_NO_PATHCONV=1`, the local `.npm` cache, the local `.npmrc` and `C:/Users/Nasal/AppData/Local/ms-playwright`.
+The table uses shell notation for the environment variables.
 
 | Command | Exit | Log or result |
 |---|---:|---|
-| `cd source && npm run build:dev && npm run build && cd ..` twice | 0 each | index 102,291 B, dev 132,244 B, readable 131,159 B |
-| `sha256sum index.html dev.html readable.html` and `sha256sum -c` | 0 each | Three matches |
+| `npm run build:dev` and `npm run build` in `source`, twice | 0 each | 102,238 B production, 132,330 B development, 131,245 B readable |
+| `Get-FileHash -Algorithm SHA256` and byte comparison | 0 | Three matches |
 | `NODE_OPTIONS='--import=./source/angle.mjs' node skill/scripts/verify_world.mjs --html dev.html --out verify_out/desktop-gpu --profile desktop-gpu` | 0 | [Log](verify_out/desktop-gpu/desktop-gpu.log) |
 | `NODE_OPTIONS='--import=./source/angle.mjs' node skill/scripts/verify_world.mjs --html dev.html --out verify_out/laptop --profile laptop` | 0 | [Log](verify_out/laptop/laptop.log) |
 | `NODE_OPTIONS='--import=./source/angle.mjs' node skill/scripts/verify_world.mjs --html dev.html --out verify_out/mobile --profile mobile` | 0 | [Log](verify_out/mobile/mobile.log) |
@@ -198,21 +217,23 @@ mkdir -p .tmp verify_out/desktop-gpu verify_out/laptop verify_out/mobile verify_
 | `NODE_OPTIONS='--import=./source/angle.mjs' node skill/scripts/verify_world.mjs --html dev.html --out verify_out/chapters/extra2 --profile desktop-gpu --poses 1 --skip-bench --query "chapter=extra2"` | 0 | [Log](verify_out/chapters/extra2.log) |
 | `NODE_OPTIONS='--import=./source/angle.mjs' node skill/scripts/verify_world.mjs --html dev.html --out verify_out/chapters/extra3 --profile desktop-gpu --poses 1 --skip-bench --query "chapter=extra3"` | 0 | [Log](verify_out/chapters/extra3.log) |
 | `NODE_OPTIONS='--import=./source/angle.mjs' node skill/scripts/verify_world.mjs --html dev.html --out verify_out/views/ch1 --profile desktop-gpu --poses 6 --skip-bench --query "chapter=ch1"` | 0 | [Log](verify_out/views/ch1.log) |
-| `NODE_OPTIONS='--import=./source/angle.mjs' node skill/scripts/verify_world.mjs --html dev.html --out verify_out/views/extra2 --profile desktop-gpu --poses 6 --skip-bench --query "chapter=extra2"` | 0 | [Log](verify_out/views/extra2.log) |
+| Repeat the desktop command above | 0 | [Both runs](verify_out/desktop-gpu/desktop-gpu.log) |
 | `NODE_OPTIONS='--import=./source/angle.mjs' node source/test.mjs index.html` | 0 | Offline production checks |
 | `NODE_OPTIONS='--import=./source/angle.mjs' node source/controls.mjs` | 0 | Controls and chapter selection |
 | `NODE_OPTIONS='--import=./source/angle.mjs' node source/hours.mjs` | 0 | Five chapter checks |
 | `node source/terrain.mjs` | 0 | Five identical signatures |
-| `node source/audit.mjs verify_out/desktop-gpu verify_out/laptop verify_out/mobile` | 0 | Geometry, size, chapters, labels, colour and timings |
-| PowerShell with System.Drawing | 0 | Nine JPEG exports at quality 94 |
-| `node --input-type=module` | 0 | Mesh dimensions, camera checks and flight comparison |
-| `python -` with Pillow and hashlib | 0 | Palette, snapshot and SHA checks |
+| `node source/audit.mjs` | 0 | Geometry, size, chapters and labels |
+| `node source/audit.mjs verify_out/desktop-gpu verify_out/laptop verify_out/mobile` | 1 twice | [Desktop peak above 16.7 ms](verify_out/audit.log) |
+| `node --input-type=module` | 0 | Ridge heights and opening checks |
+| `ffmpeg` with Lanczos scaling | 0 | Preview frames for comparison |
+| PowerShell with System.Drawing at quality 94 | 0 | Five chapters, six views and the tour strip |
+| `python` with Pillow and hashlib | 0 | Palette, snapshot and SHA checks |
 | `git diff --check` | 0 | No whitespace errors |
 
-An early capture exited 1 because a WGSL condition mixed logical operators without parentheses.
-The final shader passed all final captures.
-The first aerial review showed two corners beyond the valley. The final framing excludes both corners.
-Early STE checks of this report returned 1 for inconsistent wording. The final check passed.
+The six initial preview runs exited 1 because the shader assigned a value to an immutable variable.
+The revised shader uses a mutable haze value. All repeat captures passed.
+An early audit counted the side blocks of the Rose arches as ring panels. The check now requires equal radii at both ends.
+The first ray check used the Rose crown height at the keystone. The repeat check used the lower edge of the keystone.
 
 Both STE scripts returned 0 for each document. The checks found zero hard violations.
 
@@ -226,15 +247,15 @@ done
 
 ## Assumptions and limits
 
-- The existing radii take precedence over the approximate 470 m town radius. The actual town radius is 460 m.
-- Two 700 m reaches give only 1,400 m. The far reach extends another 200 m into the mountain belt.
-- The 11 cross streets serve the avenue grid. The approaches shift near the wall foundations.
-- The bank readings use the constructed crests on the mesh. The surrounding terrain varies with the slope.
-- The wall heights use the local street plateau. The foundations extend farther down beside the canal.
-- The gate widths use the inner wall face. The opening heights use the nominal street level at the centre.
-- The district fraction uses the area outside Maria divided by the area inside Maria. It includes the curved ends.
-- The gallery uses `ch1` for the six poses and the tour strip. The protected chapter comparison uses mean RGB as in v7.
-- The frame times apply to this host. The builders sample tour clearance at 0.1 s intervals.
+- The brief sets the town radius to 470 m. This replaces the 460 m cutoff in the approved scene.
+- The tree distances use the ring centre lines. The area ratio divides the gate district outside Rose by the area inside Rose.
+- The wall heights use local street levels. Gate widths use the inner face. The existing road angles also set the gates on Maria.
+- A straight canal between two mountain slopes would cross Maria twice. The −800 m end stays 80 m inside Maria for a single crossing.
+- The positive arm follows the original meadow direction. The water stays level. The survey uses bank vertices and the nominal mountain radius.
+- The distant ridges serve as a backdrop. Heavy haze obscures the mountain contours in Valley Aerial. Flower Slope shows the skyline.
+- The chapter comparisons use the first view. The gallery uses the six `ch1` views and the desktop tour.
+- The close views retain the cropped crown and dark branches. Grass reaches a lower window beside the gate in Outer Gate.
+- The profile times apply to this GPU. The builder samples each tour at 0.1 s intervals.
 
 ## Absolute paths for changed deliverables
 
@@ -247,8 +268,12 @@ done
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/main.js`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/shaders.js`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/world.js`
+- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/terrain.mjs`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-ch1.jpg`
+- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-ch139.jpg`
+- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra1.jpg`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra2.jpg`
+- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra3.jpg`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/flythrough-strip.jpg`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_1.jpg`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_2.jpg`
@@ -262,12 +287,6 @@ done
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_4.png`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_5.png`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_6.png`
-- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_1.png`
-- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_2.png`
-- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_3.png`
-- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_4.png`
-- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_5.png`
-- `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_6.png`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/ch1/pose_1.png`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/ch139/pose_1.png`
 - `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra1/pose_1.png`
@@ -277,59 +296,53 @@ done
 
 ## SHA-256
 
-The 51 rows cover the HTML, guides, verifier, source, gallery and 17 evidence frames.
+The 45 rows cover three HTML files, two guides, the verifier, the source files, 12 gallery images and 11 evidence frames.
 The list excludes this report and the runtime logs.
 
 | Absolute path | SHA-256 |
-| --- | --- |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/index.html` | `b634406f0d75c0dd316f098d544519761cbf76118bf41d71ff37bbc155bd2830` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/dev.html` | `df9a957afba2fe1a34e8bb2486813ece9c297d1bab2e2e4320201ffaf118bc48` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/readable.html` | `9a68f0607db1abd8c64ebc97c0f09855c8d15451e3930cccbb8eab166e3fded0` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/README.md` | `060822612cfa8adf22bda59853a38f8ee6196c954a70c407ede32c0661fee4d2` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/WorldSpec.md` | `729c752975ec362fd49482d6291109beec62d7738096faa12228bcf5dbc6fa4b` |
+|---|---|
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/index.html` | `7c55b8325ff2d7d0f20cd122395cd9641c083c16b1f1d70b56169eecdf05e4a8` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/dev.html` | `5431545f4e1b810e28ec5f22730d709936c031e9f823444ad96caefb7e591652` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/readable.html` | `598a605651e73b79d89fc9713239c4faf7e68deea1597097f65ee421d828dcba` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/README.md` | `1459d4287b7eea58f68c747da46f08c9fb1e1efc90fe1540d203e8ffcaa618a9` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/WorldSpec.md` | `fe62bde849f73ecb76a68eeac66a4545d12a4f69982cfc0fd150425b5ba1c892` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/skill/scripts/verify_world.mjs` | `97e98897a64abae6fd2a44138d7c02a842005e95c84da2c9b990fba2f2516126` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/angle.mjs` | `9a100136f0a79f913a1f498a6fcaab163b4bb2ed16c425d33c467a205fab6813` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/audit.mjs` | `a9d239692b6287d48758505468ffcc6d9d3cae5ca6a8f93c9484665307f7178a` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/audit.mjs` | `44d1156ccbf9073fb1a1a4a8c4145a343d449d89eb1e211de009db8e074bfc47` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/build.mjs` | `d917e92b33cbcdc0ce913c9e955b6d675273f3ec1a1729e90283751f1ece1db8` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/controls.mjs` | `58f7664dd7ae77202d11dd3cad6850527815416fce2c5be258f0a4c248fdbd58` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/hours.mjs` | `c870be07363f788b76e40091f31009d099db4947eb472325b025b73fff9d8ff9` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/package.json` | `3b91f4911b259e87cd360a99c6e3f8517a864a0f49a6b1668a8d65b87fc1f9b7` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/audio.js` | `af8dfbc8e444569b210c75fc6e247d116dd7694b2897da2b94f9fa249be917a9` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/dev.js` | `876e3076a5ee68b8b03d1a50a33d4937a92ee3f71fdcd836202697906de9de0d` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/main.js` | `27601b73817baa3a34436ed8343efbee012201644d4dc6e5138779d5c8dffb60` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/main.js` | `a5dd5d9701c91e279a23b5088c7bda92e2eaecdfd811705576538043dd9f7893` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/math.js` | `a7d13588707e77f3c326fe2a9c8018e98b4f4ab2ad766defc61493a91cd3c21e` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/quality.js` | `589dfe8a7e10f6e02d4496182b54264b10f998d9c005541773e43b5c51b28e56` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/shaders.js` | `9c6a77ad74000b4509b3c48adf9a36e3afa24d54cb690338341cb60aba576dd6` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/world.js` | `0846386a60bff80b9511b4203c7b75b910ec37f5e222f2b0eb6a7ac20798252c` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/shaders.js` | `c28a137b4db098d1ebc4ae0ef8293aa98e95b74e52d2d5f0ab21ebb28147e1cf` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/src/world.js` | `0e1c1ce1c0af907444c1656d8716c1fd8e89a8a30f668d81d7a712490da17c26` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/template.html` | `6fc66d8aba26fbc1302b0b729fac68a2fa8d963b9b22ddc50009d359fec5dd8a` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/terrain.mjs` | `27126fd209f6bd79345b425896a31b6fcdaeabdfb1eeb6b0fcfde1ef67e9733e` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/terrain.mjs` | `b80c89eb5ec557a635734cba21977979a8b76243435cd72416a9d71f2c6111f6` |
 | `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/source/test.mjs` | `ba84a29076127fe3360eef60f54a6768094a57048d1e10dfc3e3fba4a66e484c` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-ch1.jpg` | `835a93bfac9e298ca9cb9fb6a404487ee2d0fe1c08b0e4707adf733f9c027928` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-ch139.jpg` | `d2a67176d2e8c92f8ffbd24d0e531052d5117cfbe25609f65f2fe83d602b6a07` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra1.jpg` | `2319e977214dd589273e188be412f5076b55ee625e42a6a6bc4d9909a00189dd` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra2.jpg` | `cb711bb355c4ca87626d9a8e998dce4351a350b290064dd7bb286d5c03910478` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra3.jpg` | `65e4387e2544418f2924f7b9c2e057044f58d69d072759ebd7a56a602d497b98` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/flythrough-strip.jpg` | `a798fbfb28ce663415ab37d77cbb4ef22542e52bd7e571df87c070754bad36df` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_1.jpg` | `9b47be67a4c4b4fc222c59728801b6122194d88d0532363bed7115ef060885cc` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_2.jpg` | `1d0c3bb199cf46c4bd59be7d40fa6572b111583829a1aaf11e1d01a79d89b0cb` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_3.jpg` | `90d139c4704985fec933b18d1415c57d71413ee6108e9aa39f11a7b4352ae1a6` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_4.jpg` | `939a0fd03db643486c4a2dc68175110c3f208ff0c554d6520d6b8f10c90c52cb` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_5.jpg` | `5b27a58448d2926b59fd63896c9c8ad70675afd3eac3aabe5d41247fcfdd77ea` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_6.jpg` | `8a14ca8d4494ea122af047e7984c863e19a46be8f15b8afc684004f36fd063aa` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_1.png` | `c3078aa90fbebc10d64c0f8e74afd36976fb77c7ceac4b554ca3cc0a41345281` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_2.png` | `6fa746f3ddc6e00ed916adc3649bb65aa26c16e8da27db83001afaedb681215f` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_3.png` | `59177dcce2b13179c9c56d7e7423359438db050b296946c0279731214766e97b` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_4.png` | `26453e3771b94626af5a42b837b153fd8fbfdbc29f6ce88968c1d9ee24e8c47b` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_5.png` | `b6bb35b5c50c2a5cd59a1c7ae9066410e8e5999d475811d6af7453863a44bade` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_6.png` | `2d3da8c5573cbd6e91f54a09da6df545f0b7ff4919fcd10249ec10c60c5fbf8f` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_1.png` | `9514aa97162dcccd3fa00923c345b7559e35fa225ac922bfa2578e60988f4cfd` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_2.png` | `6db10865e09a120ba9eb7eb08b53f11a1b59ed6bbf22b1bd102a0b3298d1c52b` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_3.png` | `5660e992ebc24a5bfb8a2447c81f4d79faccfc27afcda2159c1abc0fa5d5068c` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_4.png` | `df4b5311e2b7ec70f790ef8e23ff84daa8c53a60aa3ca4dfdecccadc8704124a` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_5.png` | `d9d58252bac6c66a8d7e37b2c7fb76b04e85d7d37f5fa6d896986dc0a2c6b8ba` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/extra2/pose_6.png` | `b12d7f5dec6e47074b7301414a6d2ed46e5325080b93f44861b376f778ea2d1e` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/ch1/pose_1.png` | `ae3300f6342786a0378d19215915dd84f3aab039076c07a6f2355f3464765956` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/ch139/pose_1.png` | `886dcefd243209e5c825fd678417382f0be5e5e4d3f6db293c2df16bc95146e4` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra1/pose_1.png` | `8aae017b253eade83e4a3b7a23799f26d1b5617ec87961e9e8fae335425b4b1d` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra2/pose_1.png` | `25e076813ec49b8b867b434ae2fcd992c2c83b06d087532d9717d60c4aa75d92` |
-| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra3/pose_1.png` | `8ec5f8d7fe3314410a4234f697347ffe7ebc62cc7b906e4062d377c22c201486` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-ch1.jpg` | `07354fe679ccdac49d83fd8e0a68da235315aaf01e3e32e485f1a55ce198775c` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-ch139.jpg` | `7557c33722a8654c3701eff3e0766436dc5975d1e7c2e3bf210ec4eaf96a9e9d` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra1.jpg` | `1a49aa6c682c0e49606cfcf819ab1d86178c369ff214dde9322bcea5fb1daba8` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra2.jpg` | `f7332d9acb812a13b3e7a3ee93e636921429c49a599f5703123317d5fa8dfe11` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/chapter-extra3.jpg` | `6c8779ce01b8203ef4de397df7e92c81e61d54142c6aff07161765389b000a21` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/flythrough-strip.jpg` | `75e791b8b3509de24c96cc32e39c2c779aa9d2a6759a1fe2612021956529cbd3` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_1.jpg` | `e39854c38c94db3a52f52d151c6223f418fe3fdecf719744cc591f1cbc77ff48` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_2.jpg` | `6afa3c023bc23a8a57b604269b5daefd2beca15f48cffd649e3905abc1640254` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_3.jpg` | `69bf2a946bab19df7e818029d9fe6d59ce6a39c192eeb46f3ca7eb89fc1da95d` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_4.jpg` | `e8608c19873ea358e5dbd767ec0a3f094c951f9a668557f4db60c911e1c8cdc8` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_5.jpg` | `44e29cb6148a379f206695189cd00856836fc730980c076ebc4e67db52b5b44e` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/screenshots/pose_6.jpg` | `57f568bc575709f98038edd2f31b496f46c124ff4fe63b44182fde302713d247` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_1.png` | `0d4d37dd511f0671907cb9adefdae2b21ef39cd4d2d20fc4e1caa0fb79211e44` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_2.png` | `61779448af4af5c9ed8af4d11f0aba7af642e1f8f3a14fea2db6b42182995685` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_3.png` | `bde478729b0c5c1cac18465866f1af45504638f801df947e462aa5a9858745ff` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_4.png` | `55bb7887375191e1064f3170bd71309d4cb97365e7839079dfae7f287fd2263c` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_5.png` | `c3e6c73e5b91ec8f3941157995d6f6fa9e4bbe33c3cfcab2bc2f2a2669257cb2` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/views/ch1/pose_6.png` | `27f5c37df3011e2ada77c388fa1eaec6f00f9a0c3ff0153cd9bd343c149b07d4` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/ch1/pose_1.png` | `4955482cd1a28d721c77c3227ed2b93684c1b2e2c8eb2bbb4abb8f361417ff4f` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/ch139/pose_1.png` | `f6650d74ea6b9c053df8e56aabfab7692c7fef3d418efd50085fd9cfb9d621f1` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra1/pose_1.png` | `05dfb9b9e588a6fe3dfb695384597036f48ea38b35939188b97cebfb3e765c92` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra2/pose_1.png` | `aac7d4e2f65fb186ffdad3ac92fcb38d6834fb35f4717a1a62aa823d520b4fc3` |
+| `G:/dev/projects/webgpu-demos-under-the-tree-v8/under-the-tree-webgpu-world/verify_out/chapters/extra3/pose_1.png` | `072d88f7c6e18d03bb23f72a11ce50b29d16e86ab7827e37157b6216726c16a6` |

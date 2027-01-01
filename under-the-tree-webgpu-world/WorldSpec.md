@@ -15,11 +15,11 @@ Pillow measured four horizontal bands of equal height in each source. Each cell 
 | extra2 | 457 × 409 | 206 | 166 | 154 | 188 |
 | extra3 | 453 × 1069 | 235 | 251 | 203 | 189 |
 
-The map places the hill outside the central district. The seventh image sets the framing for ch1.
+The red circle in `ref15` places Eren's tree outside Trost, between Wall Rose and Wall Maria. The seventh image sets the framing for ch1.
 View 1 frames each chapter against its reference image: `ref1` for `ch1`, `ref2` for `ch139`, `ref3` for `extra1`, `ref4` for `extra2` and `ref5` for `extra3`.
 Use `ref8` for the carriers and `ref9` for the arch and flock.
 Use `ref10` for the X-47B silhouette and `ref11` for the memorial fence and cars. Omit all figures.
-Use `ref12` for the main gate and `ref13` for the canal. Use `ref14` for the district and the three walls.
+Use `ref12` for the main gate and `ref13` for the canal. Use `ref14` for the gate district and `ref15` for the wall order.
 The landscape field of view starts at 40.61° vertically. The sources give no lens data.
 In `ch1`, increase it gradually to 49.88° between heights of 240 m and 840 m.
 
@@ -42,7 +42,7 @@ Compare each channel with the approved render at a tolerance of 10 units. Retain
 1. Sample vertical distance on a 320 × 64 × 320 grid with 0.5 m spacing. Place the plateau at 22 m.
 2. Ease the slope into a plain by radius 70 m. Use Surface Nets and retain signed distances in 4³ bricks.
 3. Use the far valley ring and foothills for all five chapters so the town never hits the inner ridge.
-4. Draw the wall only in `ch1`. Keep the summit at `(0, 22, 0)`.
+4. Draw the walls only in `ch1`. Keep the summit at `(0, 22, 0)`.
 5. Sort grass, flowers and stones in 16 × 16 cells. Reserve all 30 camera positions and all 3,000 tour samples.
 6. Remove the old near-hill building ring for `extra1` to `extra3`. Keep the chapter props at the hill.
 7. Keep the iron fence at radius 14 m in `extra1`. Keep its finials, low hedges, benches and three vintage cars.
@@ -55,58 +55,67 @@ Compare each channel with the approved render at a tolerance of 10 units. Retain
 | Feature | ch1 | ch139 | extra1 | extra2 | extra3 |
 |---|---|---|---|---|---|
 | Town centre XZ | (0, −700) | (0, −700) | (0, −700) | (0, −700) | (0, −700) |
-| Town radius | 460 | 470 | 470 | 470 | 470 |
-| Wall radius / height / segments | 520 / 50 / 192 | None | None | None | None |
-| Tree to near wall arc in XZ | 180 | — | — | — | — |
-| Start of mountains from town centre | 700 | 700 | 700 | 700 | 700 |
-| Half-width of valley | 1400 | 1400 | 1400 | 1400 | 1400 |
+| Town radius | 470 | 470 | 470 | 470 | 470 |
+| Wall Rose radius / height / segments | 520 / 50 / 192 | None | None | None | None |
+| Wall Sina / Wall Maria radii | 161.2 / 880 | None | None | None | None |
+| Tree to Rose / Maria in XZ | 180 / 180 | — | — | — | — |
+| Start of mountains from town centre | 2200 | 2200 | 2200 | 2200 | 2200 |
+| Half-width of valley | 3200 | 3200 | 3200 | 3200 | 3200 |
 | Maximum street height | 44 | 34 | 34 | 34 | 34 |
 | Tree height | 18 | 20 | 20 | 26 | 168 |
 | Valley town look | Intact tile roofs | Intact tile roofs | 5–7 storey stone houses | Broken towers and fires | Collapsed mossy ruins |
 
 ### Construction
 
-The unified far valley mesh includes a plain and three ridges. Low rises and groves fill the foothills outside the hill mesh.
-In `ch1` the wall panels overlap at each buttress. The outer gate is an 8.2 m wide by 14.1 m tall stone frame below the continuous 50 m wall.
+
+The plain extends beneath three distant ridges. Low rises and groves fill the foothills near the summit. Only `ch1` hides trees along the canal and at the gate district.
+The ridges start at 2,200, 2,380 and 2,560 m from the town centre.
+Keep each ridge peak between 220 and 320 m. Omit props and gates on the mountains.
+The haze covers at least 82% of the terrain colour from radius 2,200 m.
+
+In `ch1` the wall panels overlap at each buttress. The main gate has an 8.2 m wide by 14.1 m tall stone frame below Wall Rose.
 A recessed stone frame, projecting lintel, central keystone, transom beam and forged iron portcullis frame the gate. Two wall pilasters rise beside it.
 Solid double-leaf dark oak doors (8.2 m wide by 9.6 m tall) with iron strap hinges and brass bosses fill the lower opening.
 Two low stone gatehouse wings with sloped terracotta roofs flank the gate bay.
 A stone guardhouse sits above the gate. It measures 7.2 m wide, 2.7 m tall and 3.15 m deep. Total top height is 18.17 m.
 It has corner pilasters, a shallow roof and three embrasures.
-### Shiganshina and the inner walls
+### Trost and the three walls
 
-Wall Maria has a radius of 520 m. Shiganshina extends beyond the main gate.
-A 30 m wall follows a 65 m arc radius from the gate centre. Both ends meet Wall Maria.
-The district covers 6,812.73 m², or 0.802% of the area inside Wall Maria.
+Wall Rose surrounds the town at a radius of 520 m. Trost includes the town and its gate district.
+Eren's tree stands at radius 700 m, outside Trost. The tree clears Rose by 180 m and Maria by 180 m.
+A 30 m wall follows a 65 m arc radius from the gate centre. Both ends meet Wall Rose.
+The district covers 6,812.73 m², or 0.802% of the area inside Wall Rose.
 The road passes through an 8 m by 12 m opening opposite the main gate.
 Six houses stand on each side. The houses measure 6.9 to 8.6 m in height and 9.2 to 12.6 m in depth.
 Each house has plaster walls, a terracotta roof and a stone chimney.
-Two Dutch windmills stand 40 m to either side along the arc and 32 m beyond Wall Maria.
+Two Dutch windmills stand 40 m to either side along the arc and 32 m beyond Wall Rose.
 Their nominal heights are 16.5 m and 17.2 m. Each has an octagonal tower, a timber gallery and four lattice sails.
 
-Wall Rose has a radius of 322.4 m. Wall Sina has a radius of 161.2 m.
+Wall Sina forms the inner ring at 161.2 m. Wall Maria forms the outer ring at 880 m.
 Both walls rise 50 m above the local street plateau. Their foundations extend below the lower streets near the water.
-Use the masonry, buttresses and parapets of Wall Maria.
-Give each ring three road gates at intervals of 120°. Each opening measures approximately 9 m by 15 m.
-Keep the gate approaches clear for 23 m on each side. Give each ring two low water arches with 9 m crowns.
+Use the masonry, buttresses and parapets of Wall Rose.
+Give Sina and Maria three road gates each at intervals of 120°. Each opening measures approximately 9 m by 15 m.
+Keep the gate approaches clear for 23 m on each side.
+Give Sina two water arches and Maria one. Each arch spans 24 m and has a 9 m crown.
 
 ### Canal and streets
 
 Measure distance along the canal from the town centre. Positive distances point toward the meadow at azimuth `−5 × 2π / 192`.
-The straight canal runs from −900 m to +700 m. It crosses 920 m of town and 1,040 m between the outer walls.
-Both ends widen from 16 m to 28 m near the mountains.
-The water widens to 30 m at both crossings of Wall Maria.
+The straight canal runs 3,000 m from −800 m to +2,200 m. It crosses 940 m of town and 1,040 m inside Rose.
+The canal starts inside Maria. It passes under Maria at +880 m and ends at the mountain foot.
+Both ends widen from 16 m to 28 m before a semicircular bank closes each basin.
+The water widens to 30 m at both crossings of Wall Rose.
 Each crossing has two 13.5 m elliptical arches with a 7.8 m crown and a 3 m pier.
 Pale limestone blocks, keystones and pilasters frame the arches.
-Inside Wall Maria, provide masonry banks, two 3.5 m towpaths and 11 stone bridges.
+Inside Wall Rose, provide masonry banks, two 3.5 m towpaths and 11 stone bridges.
 Outside the wall, slope the grassy banks into the water. Keep the bank crests at Y = 0.10 m.
 Keep the water at Y = −0.50 m. Retain the ripples, pale reflections and dark edges.
 Only the `ch1` shader cuts the bed through the plain and foothills. Keep the shared terrain meshes intact.
-The town omits 316 buildings at the rings, 24 at gate approaches and 199 along the canal.
-The closest roof edge clears the water by 9.33 m.
+The town omits 98 buildings at Sina, 9 at gate approaches and 203 along the canal.
+The closest roof edge clears the water by 9.32 m.
 
 Keep a narrow avenue behind the main gate. Keep spires clear of the view from Wall Meadow.
-The approach bends east outside the hill mesh.
+The approach bends east across the edge of the hill mesh.
 
 The city generator uses a 79 × 79 grid with 12 m spacing and seed `306`. Offset the rows and columns to bend the streets.
 Reserve every sixth column and every seventh row for avenues. Raise the streets toward the centre. Lower them near the canal in `ch1`.
@@ -117,7 +126,7 @@ In `extra3`, collapsed mossy blocks sit 0.8 to 16.3 m high with irregular spacin
 
 | Chapter | Town buildings | Centroid XZ | Distance from (0, −700) | Town vertices | Town triangles |
 |---|---|---|---|---|---|
-| ch1 | 2543 | (−0.47, −699.03) | 1.08 m | 122483 | 65302 |
+| ch1 | 2878 | (0.70, −700.75) | 1.03 m | 135501 | 71896 |
 | ch139 | 3656 | (−1.57, −700.55) | 1.66 m | 174649 | 90756 |
 | extra1 | 3757 | (0.62, −683.87) | 16.14 m | 217717 | 118408 |
 | extra2 | 3198 | (0.58, −700.91) | 1.08 m | 104793 | 59364 |
@@ -191,13 +200,13 @@ Lower fog density in `extra1`, `extra2` and `extra3` so the aligned valley town 
 Use a 1024 × 1024 detail map. The close shadow map covers 84 m around `(0, 29, 0)` in the first four chapters.
 In `extra3`, use a 192 m span and 260 m depth around `(0, 106, 0)`.
 Use 15.5% of the base fog density within 260 m of the trunk. Restore full density by 460 m.
-The wide shadow map covers 1440 m around `(0, 40, -610)` in all five chapters.
+The wide shadow map centres on `(0, 40, -610)`. It spans 2,240 m in `ch1` and 1,440 m in the other chapters.
 Cloud noise fills a 128³ volume. A 4096 × 1024 panorama stores the light through the clouds.
 Use the bloom gain from each chapter row during exploration. Render into RGBA16Float. Integrate shafts at half resolution. Use six levels of bloom, one ACES curve, gamma and triangular dither.
 
 ## Cameras
 
-Each chapter defines six unique named views (30 total). View 1 is the hero framing. Free movement clamps XZ inside `[-900, 900] × [-1250, 260]` and Y inside `[0.56, 400]`. In `ch1`, the upper limit is 900 m.
+Each chapter defines six unique named views (30 total). View 1 is the hero framing. Free movement clamps XZ inside `[-900, 900] × [-1250, 260]` and Y inside `[0.56, 400]`. In `ch1`, the upper limit is 2,000 m.
 
 ### ch1 — To You, 2,000 Years From Now
 
@@ -207,7 +216,7 @@ Each chapter defines six unique named views (30 total). View 1 is the hero frami
 | 2 | Flower Slope | 18, 26.5, 24 | -1, 26.5, -2 |
 | 3 | Outer Gate | 37, 90, -81 | 34, 8, -161 |
 | 4 | Wall Walk | 166, 134, -111 | 27, 11, -158 |
-| 5 | Valley Aerial | -640, 900, -760 | -120, 0, -734 |
+| 5 | Valley Aerial | -890, 2000, -350 | -370, 0, -100 |
 | 6 | Canal Arches | -110, 54, -62 | -84.7, 5, -187 |
 
 ### ch139 — Toward the Tree on That Hill

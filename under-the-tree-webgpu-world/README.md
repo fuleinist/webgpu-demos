@@ -17,7 +17,7 @@ When the camera sits at the active view position, a chapter switch moves it to t
 
 | Chapter | Scene | Hero view | Capture at view 1 |
 |---|---|---|---|
-| [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, Shiganshina, three walls and a canal across the town | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
+| [To You, 2,000 Years From Now](index.html?chapter=ch1) | Blue flowers, Trost district, three walls and a canal | Wall Meadow | [Day](screenshots/chapter-ch1.jpg) |
 | [Toward the Tree on That Hill](index.html?chapter=ch139) | Late sun over the valley town | Late Sun | [Afternoon](screenshots/chapter-ch139.jpg) |
 | [Extra 1 · The city remembers](index.html?chapter=extra1) | Iron fence, vintage cars and a gravel drive through grass | Memorial | [Memorial](screenshots/chapter-extra1.jpg) |
 | [Extra 2 · War at night](index.html?chapter=extra2) | X-47B aircraft drop 3D bombs beyond two eight-wheel launchers | Night Siege | [Night](screenshots/chapter-extra2.jpg) |
@@ -55,11 +55,23 @@ A manual quality change reloads the page. A failed load can reduce quality on th
 
 ## Views for ch1
 
-Select **Valley Aerial** to follow the 1,600 m canal across Wall Maria, Wall Rose and Wall Sina.
-Eleven stone bridges connect the two halves of the town.
-**Canal Arches** faces the two openings where the canal leaves the fields.
-**Outer Gate** looks into Shiganshina. Its short wall encloses 12 houses, two windmills and the road to the main gate.
-**Wall Walk** shows where the district joins Wall Maria.
+Eren's tree stands outside Trost, 180 m from Wall Rose and 180 m from Wall Maria.
+Trost includes the town and the gate district.
+
+| Wall | Radius | Location |
+|---|---:|---|
+| Wall Sina | 161.2 m | Inner ring |
+| Wall Rose | 520 m | Town wall |
+| Wall Maria | 880 m | Outer ring |
+
+Select **Valley Aerial** to see the three rings and the 3,000 m canal.
+Eleven stone bridges connect the two halves of Trost.
+The canal passes under Wall Maria and reaches the mountain foot at a radius of 2,200 m.
+All five chapters share the distant mountains. Only `ch1` shows the rings and canal.
+
+**Canal Arches** faces the twin openings in Wall Rose.
+**Outer Gate** looks into the gate district. Its short wall encloses 12 houses, two windmills and the road to the main gate.
+**Wall Walk** shows where the district joins Wall Rose.
 
 [Wall Meadow](screenshots/pose_1.jpg) · [Flower Slope](screenshots/pose_2.jpg) · [Outer Gate](screenshots/pose_3.jpg) · [Wall Walk](screenshots/pose_4.jpg) · [Valley Aerial](screenshots/pose_5.jpg) · [Canal Arches](screenshots/pose_6.jpg)
 
