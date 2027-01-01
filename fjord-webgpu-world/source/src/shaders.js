@@ -173,8 +173,8 @@ fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,s
  let denom=ndh*ndh*(a2-1.)+1.;
  let D=a2/(3.1415926*denom*denom+.0001);
  let k=(r+1.)*(r+1.)*.125;
- let G=(ndv/(ndv*(1.-k)+k))*(ndl/(ndl*(1.-k)+k));
- let spec=D*G*fres/(4.*ndv*ndl+.001);
+ let geoG=(ndv/(ndv*(1.-k)+k))*(ndl/(ndl*(1.-k)+k));
+ let spec=D*geoG*fres/(4.*ndv*ndl+.001);
  let kD=(1.-fres)*(1.-metal);
  let direct=(kD*albedo/3.1415926+spec)*U.sunCol.rgb*ndl*sunShad;
  let skyUp=clamp(.5+.5*n.y,0.,1.);
@@ -192,7 +192,7 @@ fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,s
  return direct+indirect;
 }
 `
-const scene=common+light+/*wgsl*/`
+const scene=common+light+groundsLib+/*wgsl*/`
 @group(0) @binding(5) var ao:texture_3d<f32>;
 @group(0) @binding(6) var pine:texture_2d<f32>;
 struct VIn{@location(0) p:vec3f,@location(1) n:vec4f,@location(2) obj:vec4f};
@@ -331,32 +331,56 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let mDeep=vec3f(.024,.048,.017);let mMid=vec3f(.056,.090,.027);let mTip=vec3f(.138,.124,.044);
  let mBlend=clamp(h.r*.52+b.r*.30+micro.g*.18,0.,1.);
  let mossCol=mix(mix(mDeep,mMid,smoothstep(.15,.55,mBlend)),mTip,smoothstep(.52,.92,mBlend))*(.72+.52*micro.r);
- diffuse*=mossRimAO;
- diffuse=mix(diffuse,mossCol,mossAmt);
- let mossN=normalize(nBase+vec3f((h.r-.5)*.58+(micro.r-.5)*.34,.18,(h.g-.5)*.58+(micro.g-.5)*.34));
- n=normalize(mix(n,mossN,mossAmt*.82));
+ let gUV=mix(vec2f(p.x+p.z,p.y),p.xz,smoothstep(.35,.75,abs(nBase.y)));
+ let g3=groundGrain3(gUV,d);
  let fissure=smoothstep(.16,.50,joints.g+.10*h.g);
  let nearFall=abs(p.z-select(-54.,-107.,p.x>0.));
  let inFall=smoothstep(22.,30.,abs(p.x))*(1.-smoothstep(78.,90.,abs(p.x)))*(1.-smoothstep(77.,86.,p.y));
  let wetCore=(1.-smoothstep(3.5,9.5,nearFall+2.*b.r))*inFall;
  let wetFlank=(1.-smoothstep(7.,16.5,nearFall+2.5*b.r))*inFall;
  let wet=max(max(wetCore,wetFlank*.55),wetness*smoothstep(.08,.65,nBase.y+.35));
- let splash=1.-smoothstep(.4,4.2,p.y);
- diffuse*=mix(.48,1.,fissure)*(.80+.34*score.r)*mix(1.,.24,wetCore)*mix(1.,.58,wetFlank*(1.-wetCore));
- diffuse*=mix(1.,.56,wetness*(1.-wetCore)*.75);
+ let splash=1.-smoothstep(.4,4.2,p.y+1.1*(h.r-.5));
+ diffuse*=mossRimAO*mix(.48,1.,fissure)*(.80+.34*score.r)*mix(1.,.32,wetCore)*mix(1.,.68,wetFlank*(1.-wetCore));
+ let rockDepth=-(1.-crackMacro)*.032-(1.-crackMid)*.020-(1.-fissure)*.018+(g3.r-.5)*.014;
+ let rockSurf=GroundSurface(diffuse*(.86+.28*g3.r),(g3.gb-.5)*.30,.84,0.,1.,1.,rockDepth,.58);
+ let mossSurf=GroundSurface(mossCol*(.88+.24*g3.r),(g3.gb-.5)*.22,.94,0.,1.,1.,.012+(h.r-.5)*.016,.84);
+ var gs=groundReveal(rockSurf,mossSurf,mossAmt,.30);
+ let mossN=normalize(nBase+vec3f((h.r-.5)*.58+(micro.r-.5)*.34,.18,(h.g-.5)*.58+(micro.g-.5)*.34));
+ n=normalize(mix(n,mossN,mossAmt*.82));
  let snowLine=mix(89.,3.,freshSnow);
  let snowHi=mix(157.,22.,freshSnow);
  let snowSlope=smoothstep(mix(.34,.18,freshSnow),mix(.84,.58,freshSnow),nBase.y+.88*(b.r-.5)+.36*(.5-score.r)+.68*(.29-joints.a)+freshSnow*.28);
  let snow=smoothstep(snowLine,snowHi,p.y+88.*(a.r-.5)+50.*(warp.g-.58))*snowSlope;
- let snowCol=vec3f(.88,.94,1.)*(.78+.32*b.r);
- diffuse=mix(diffuse,snowCol,snow);
- diffuse*=.28+.72*smoothstep(.4,2.8,p.y+1.4*(h.r-.5));
- roughMat=mix(.84,.94,mossAmt);
- roughMat=mix(roughMat,.22,clamp(max(wet,splash*.48),0.,1.));
- roughMat=mix(roughMat,.46,snow);
+ let snowCol=vec3f(.88,.94,1.)*(.78+.32*b.r)*(.90+.20*g3.r);
+ let snowSurf=GroundSurface(snowCol,(g3.gb-.5)*.16,.46,0.,1.,1.,.018+(g3.r-.5)*.014,.32);
+ gs=groundReveal(gs,snowSurf,snow,.28);
+ var tr=vec4f(0.);
+ if(m==1.&&d<26.&&nBase.y>.42){
+  tr=groundTrackAt(p.xz);
+  let trS=groundTrackSlope(p.xz,d);
+  if(snow>.12){
+   let sTr=tr.r*snow;
+   gs.colour=mix(gs.colour,gs.colour*vec3f(.78,.86,.98),sTr*.48);
+   gs.colour=mix(gs.colour,min(vec3f(1.),gs.colour*1.08),tr.g*snow*.38);
+   gs.slope+=trS*snow*.75;
+   gs.rough=mix(gs.rough,.34,sTr*.45);
+   gs.depth-=sTr*.055;
+   gs.ao*=1.-sTr*.22;
+  }else{
+   gs.colour*=1.-tr.b*.18;
+   gs.slope+=trS*.35;
+   gs.depth-=tr.r*.024;
+  }
+ }
+ gs.colour*=.38+.62*smoothstep(.4,2.8,p.y+1.4*(h.r-.5));
+ let gSlopeStr=mix(.30,.06,smoothstep(24.,120.,d));
+ n=normalize(n+vec3f(gs.slope.x,0.,gs.slope.y)*gSlopeStr);
+ groundCavities(&gs,l,n);
+ let localWet=clamp(max(wet,splash*.65)+tr.a*.45,0.,1.)*(1.-snow*.78);
+ groundWetness(&gs,localWet);
  if(m!=8.){occ=textureSampleLevel(ao,samp,clamp((p+nBase*2.+vec3f(168,6,300))/vec3f(336,168,480),vec3f(.01),vec3f(.99)),0.).r;}
- var radiance=pbrLight(diffuse,n,v,l,roughMat,0.,occ,sun);
- let glint=smoothstep(.68,.92,micro.b)*(1.-mossAmt)*pow(max(.0001,dot(reflect(v,n),l)),mix(28.,64.,snow))*mix(.12,.45,snow)*sun;
+ var radiance=pbrLight(gs.colour,n,v,l,gs.rough,0.,occ*gs.ao,sun*gs.lit);
+ let glint=smoothstep(.68,.92,micro.b*.7+g3.r*.3)*(1.-mossAmt)*(1.-tr.r*.45)*pow(max(.0001,dot(reflect(v,n),l)),mix(28.,64.,snow))*mix(.12,.45,snow)*sun*gs.lit;
  radiance+=U.sunCol.rgb*glint*.45;
  if(snow>.02){
   let sss=pow(max(.0001,dot(v,l)),3.)*.22*sun+(.12*(1.-sun))*U.skyZen.rgb;
@@ -473,11 +497,40 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
    diffuse*=.59+.41*smoothstep(.04,.55,1.61-abs(p.z));
   }
   let puddle=smoothstep(.42,.74,patina.g)*wetness*smoothstep(.5,.9,n.y);
-  diffuse*=mix(1.,.55,wetness*.8);
   let bridgeSnow=freshSnow*smoothstep(.45,.88,n.y)*smoothstep(.25,.72,patina.r+.35)*.82;
-  diffuse=mix(diffuse,vec3f(.84,.90,.96),bridgeSnow);
-  roughMat=mix(.74,.14,max(puddle,wetness*.65));
-  roughMat=mix(roughMat,.48,bridgeSnow);
+  if(m==2.){
+   let gB=groundGrain3(p.xz,d);
+   let gapB=1.-smoothstep(.004,.032,min(fract(p.x/.34),1.-fract(p.x/.34))*.34);
+   let woodSurf=GroundSurface(diffuse*(.90+.20*gB.r),(gB.gb-.5)*.22,.74,0.,1.,1.,-gapB*.028+(gB.r-.5)*.008,.66);
+   let bSnowSurf=GroundSurface(vec3f(.84,.90,.96)*(.90+.20*gB.r),(gB.gb-.5)*.14,.48,0.,1.,1.,.014+(gB.r-.5)*.010,.30);
+   var bgs=groundReveal(woodSurf,bSnowSurf,bridgeSnow,.28);
+   var trB=vec4f(0.);
+   if(d<26.&&n.y>.5){
+    trB=groundTrackAt(p.xz);
+    let trSB=groundTrackSlope(p.xz,d);
+    if(bridgeSnow>.12){
+     let sTr=trB.r*bridgeSnow;
+     bgs.colour=mix(bgs.colour,bgs.colour*vec3f(.78,.86,.98),sTr*.48);
+     bgs.colour=mix(bgs.colour,min(vec3f(1.),bgs.colour*1.08),trB.g*bridgeSnow*.35);
+     bgs.slope+=trSB*bridgeSnow*.70;
+     bgs.rough=mix(bgs.rough,.36,sTr*.42);
+     bgs.depth-=sTr*.045;
+     bgs.ao*=1.-sTr*.20;
+    }else{
+     bgs.colour*=1.-trB.b*.14;
+     bgs.slope+=trSB*.22;
+    }
+   }
+   n=normalize(n+vec3f(bgs.slope.x,0.,bgs.slope.y)*.24);
+   groundCavities(&bgs,l,n);
+   groundWetness(&bgs,clamp(max(wetness*.85,puddle)+trB.a*.5,0.,1.)*(1.-bridgeSnow*.75));
+   diffuse=bgs.colour;roughMat=bgs.rough;occ*=bgs.ao;sun*=bgs.lit;
+  }else{
+   diffuse*=mix(1.,.55,wetness*.8);
+   diffuse=mix(diffuse,vec3f(.84,.90,.96),bridgeSnow);
+   roughMat=mix(.74,.14,max(puddle,wetness*.65));
+   roughMat=mix(roughMat,.48,bridgeSnow);
+  }
  }
  if(m==2.||m==3.||m==4.||m==10.){
   let brace=2.*round(p.x*.5);let dz=abs(abs(p.z)-1.42);
