@@ -18,7 +18,7 @@ Open [index.html](index.html) in Chrome or Edge with WebGPU enabled. The file ma
 | `1` - `6` | Fixed viewpoints |
 | `T` | Cycle weather presets (Clear Alpine, Sunrise, Sunset, Fjord Mist, Rain, Blizzard) |
 | `[` / `]` | Scrub time of day (05:00 – 21:00) |
-| `G` | Toggle the live art-direction Tune drawer (releases pointer lock while open; click canvas to re-lock) |
+| `G` | Toggle the live art-direction Tune drawer (releases pointer lock while open; clicking the canvas closes the drawer and re-locks) |
 | `Esc` | Menu and quality switcher (Low / Medium / High) |
 | `M` | Mute audio |
 | `H` | Toggle HUD |

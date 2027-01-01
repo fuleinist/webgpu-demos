@@ -34,6 +34,11 @@ function applyTune(preset,label){
  Object.assign(art,preset);syncTuneUI()
  if(label)showToast(label)
 }
+function hideTune(){
+ let el=$('tune');if(!el||el.hidden)return
+ el.hidden=true
+ if($('tuneBtn'))$('tuneBtn').setAttribute('aria-expanded','false')
+}
 function toggleTune(){
  let el=$('tune');if(!el)return
  el.hidden=!el.hidden
@@ -374,6 +379,7 @@ function frame(now){
 }
 function pause(){
  paused=true;menu.hidden=false;canvas.classList.add('soft');$('enter').textContent='Resume'
+ hideTune()
  if(document.pointerLockElement)document.exitPointerLock()
  for(let k in keys)keys[k]=0
  F[11]=F[12]=0
@@ -419,7 +425,11 @@ function controls(){
  addEventListener('resize',()=>dirty=true)
  let left=-1,right=-1,lx,ly,rx,ry
  canvas.onpointerdown=e=>{
- if(!mob&&!paused&&!document.pointerLockElement&&($('tune')?.hidden??true)){canvas.requestPointerLock()?.catch(()=>{});return}
+ if(!mob&&!paused&&!document.pointerLockElement){
+  hideTune()
+  canvas.requestPointerLock()?.catch(()=>{})
+  return
+ }
  canvas.setPointerCapture(e.pointerId)
  if(e.clientX<innerWidth*.44&&mob){left=e.pointerId;lx=e.clientX;ly=e.clientY}
  else{right=e.pointerId;rx=e.clientX;ry=e.clientY}
