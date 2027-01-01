@@ -9,7 +9,7 @@ let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 let flightPipe,flightBG,burstPipe,burstBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
 // Directions, eight RGB triples, bloom, shafts, extinction, cloud gap and exposure.
-const lightSets=[[-93,25,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.258],
+const lightSets=[[-111,32,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.210],
 [22,19,2.45,2.02,1.22,0.06,0.105,0.135,0.34,0.44,0.48,0.15,0.19,0.23,0.34,0.40,0.36,0.26,0.33,0.30,0.125,0.23,0.078,1.00,1.01,0.92,0.056,2.2,0.00088,0.16,0.48],
 [65,44,1.98,1.82,1.52,0.48,0.58,0.72,0.95,0.97,1.00,1.12,1.15,1.18,0.72,0.75,0.78,0.62,0.65,0.69,0.17,0.25,0.12,0.99,1.00,1.00,0.036,0.35,0.00058,0.04,1.06],
 [-24,38,0.42,0.52,0.88,0.012,0.020,0.052,0.18,0.075,0.055,0.065,0.072,0.11,0.16,0.085,0.078,0.26,0.27,0.38,0.18,0.18,0.16,1.06,0.96,0.98,0.11,0.85,0.0014,0,0.38],
@@ -141,11 +141,23 @@ function drawCells(p,bake){
     if(c.b&&chapter!==2)mesh(p,rocks[d>300?1:0],c.b,c.start+c.t+c.s)
  }
 }
-function scenery(p){
+function scenery(p,bake=false){
  mesh(p,chapter===4?giantTree:works);mesh(p,terrain)
  mesh(p,valley)
  if(!chapter)mesh(p,rampart)
- mesh(p,cities[chapter])
+ const city=cities[chapter]
+ mesh(p,city)
+ if(city.blocks)for(let i=0;i<city.blocks.length;i++){
+  const block=city.blocks[i]
+  if(!bake){
+   const x=block.x-F[0],z=block.z-F[2],y=(block.outer?8:45)-F[1]
+   const depth=x*F[5]+y*F[6]+z*F[7],margin=block.outer?105:180
+   if(depth< -margin||abs(x*UB[4]+z*UB[6])>depth*UB[7]+margin||
+      abs(x*UB[8]+y*UB[9]+z*UB[10])>depth*UB[11]+margin)continue
+   if(!chapter&&block.outer&&F[1]<38&&F[2]>-170)continue
+  }
+  mesh(p,block.mesh)
+ }
 }
 function landscape(enc){
  let p=enc.beginRenderPass(mainPass)
@@ -160,13 +172,8 @@ function landscape(enc){
   else{
    p.setVertexBuffer(0,air.model.v);p.setIndexBuffer(air.model.i,'uint32')
    p.drawIndexed(air.solid,air.count)
-   const v=VIEWS[3][viewIdx]
-   if(!flying&&(viewIdx===0||viewIdx===2)&&F[0]===v[1]&&F[1]===v[2]&&F[2]===v[3]&&F[3]===Math.atan2(v[4]-v[1],v[3]-v[6])){
-    p.drawIndexed(6,1,air.panel,0,48)
-    p.drawIndexed(air.plane+(air.solid-air.plane)/3,1,0,0,48)
-   }
    p.setPipeline(burstPipe);p.setBindGroup(0,burstBG)
-   p.drawIndexed(air.panel-air.solid,air.count,air.solid)
+   p.drawIndexed(air.model.n-air.solid,air.count,air.solid)
   }
  }
  if(chapter===3){p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,3800)}
@@ -184,7 +191,7 @@ function timestampSlot(){
 function render(){
  if(dirty)resize()
  UB[0]=F[0];UB[1]=F[1];UB[2]=F[2];UB[3]=elapsed
- UB[4]=cos(F[3]);UB[5]=0;UB[6]=sin(F[3]);UB[7]=.37*max(1,W/H)
+ UB[4]=cos(F[3]);UB[5]=0;UB[6]=sin(F[3]);UB[7]=(.37+(chapter?0:.095*clamp((F[1]-240)/600)))*max(1,W/H)
  UB[8]=-sin(F[3])*sin(F[4]);UB[9]=cos(F[4]);UB[10]=cos(F[3])*sin(F[4]);UB[11]=UB[7]*H/W
  UB[12]=F[5];UB[13]=F[6];UB[14]=F[7];UB[15]=1
  UB[20]=W;UB[21]=H;UB[22]=det;UB[60]=paused?1:0
@@ -241,7 +248,7 @@ function bakeLight(){
   let p=enc.beginRenderPass(sp)
   p.setPipeline(pipe);p.setBindGroup(0,bg)
   p.setVertexBuffer(1,instances)
-  scenery(p)
+  scenery(p,true)
   if(!LV)drawCells(p,true)
   p.end()
  }
@@ -253,7 +260,7 @@ function aim(x,y,z,a,b,c){
 }
 function pose(n){viewIdx=n;$('views').value=n;flying=bench=false;aim(...VIEWS[chapter][n].slice(1))}
 function collide(){
-  let x=F[0]=clamp(F[0],-900,900),y=F[1]=clamp(F[1],.56,400),z=F[2]=clamp(F[2],-1250,260)
+  let x=F[0]=clamp(F[0],-900,900),y=F[1]=clamp(F[1],.56,chapter?450:2000),z=F[2]=clamp(F[2],-1250,260)
  for(let j=0;j<obstacles.length;j++){
   let a=obstacles[j],dx=x-a[0],dz=z-a[1],r=a[2]+.48
   if(chapter!==a[5]||y>a[3]+.55||y<a[4]||abs(dx)>r||abs(dz)>r)continue
@@ -277,7 +284,11 @@ function move(dt){
  if(flying&&!paused){
  flyTime+=dt
  let t=flyTime%60
- aim(spline(t,0),spline(t,1),spline(t,2),spline(t,3),spline(t,4),spline(t,5))
+ if(chapter)aim(spline(t,0),spline(t,1),spline(t,2),spline(t,3),spline(t,4),spline(t,5))
+ else{
+  for(let j=0;j<5;j++)F[j]=spline(t,j)
+  F[8]=F[9]=F[10]=0
+ }
  }else if(!paused){
     let v=keys.ShiftLeft?13:4.2,x=(keys.KeyD|0)-(keys.KeyA|0)+F[11],z=(keys.KeyW|0)-(keys.KeyS|0)+F[12],u=(keys.Space||keys.KeyE?1:0)-(keys.KeyQ|0)
  let a=1-exp(-13*dt)

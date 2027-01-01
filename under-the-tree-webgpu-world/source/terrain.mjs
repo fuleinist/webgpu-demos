@@ -15,7 +15,7 @@ function digestMesh(tag,m){
  return h.digest('hex')
 }
 
-function extractFunction(src,name){
+export function extractFunction(src,name){
  const re=new RegExp('function\\s+'+name+'\\s*\\(')
  const match=re.exec(src)
  if(!match)throw Error('Missing function '+name+' in main.js')
@@ -99,7 +99,7 @@ export function checkTerrainParity(rootDir=process.cwd()){
     clean(D)
     terrain=upload(surfaceNets(D));terrain._role='terrain'
     valley=foothills();valley._role='valley'
-    farHills=mountains(true);farHills._role='farHills'
+    farHills=mountains();farHills._role='farHills'
     works={_role:'works'};giantTree={_role:'giantTree'};rampart={_role:'rampart'}
     cities=chapters.map((_,k)=>({_role:'city_'+k}))
     return {terrain,valley,farHills}
@@ -113,6 +113,7 @@ export function checkTerrainParity(rootDir=process.cwd()){
     }
     const enc={beginRenderPass(){return pass}}
     landscape(enc)
+    if(draws.filter(h=>h===rampart).length!==(ch===0?1:0))throw Error('Unexpected wall draw in chapter '+ch)
     return draws.filter(h=>h&&['terrain','valley','farHills'].includes(h._role))
    }
    ;({spine:_spine,initTerrain,runChapter})`,
@@ -121,6 +122,14 @@ export function checkTerrainParity(rootDir=process.cwd()){
 
  const D=buildDensityField(sandbox.spine)
  const shared=sandbox.initTerrain(D)
+ const ridge=shared.farHills.mesh
+ let inner=Infinity,peak=0
+ for(let i=0;i<ridge.n;i++){
+  inner=Math.min(inner,Math.hypot(ridge.v[4*i],ridge.v[4*i+2]+700))
+  peak=Math.max(peak,ridge.v[4*i+1])
+ }
+ if(!(inner>=2200-.001&&peak>=220&&peak<=320))throw Error('Unexpected mountain extent')
+ console.log('Mountain radius',inner.toFixed(2),'peak',peak.toFixed(2))
  const buildCount=built.length
  if(buildCount!==3)throw Error('Expected exactly 3 terrain mesh uploads, got '+buildCount)
 
@@ -153,7 +162,7 @@ export function checkTerrainParity(rootDir=process.cwd()){
   process.exitCode=1
   throw Error('Terrain parity check failed')
  }
- return {rows,signature:baseSig,meshHashes,buildCount}
+ return {rows,signature:baseSig,meshHashes,buildCount,D}
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
