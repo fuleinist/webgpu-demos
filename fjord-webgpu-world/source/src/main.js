@@ -3,7 +3,7 @@ const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,scenePipe,reflectionPipe,skyPipe,reflectSky,shadowPipe,waterPipe,sprayPipe,weatherPipe,wavePipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
 let fallPipe,fallRef,fallBG,fallRefBG,shadowBG,weatherBG,shadowPassDesc
 let terrain,hills,span,cascadeCore,cascade,birds,sprays,flock,drops,cells,instances,ambient,coast
-let uni,refUni,tex,pine,shadow,samp,comp,border,water,sceneBG,refBG,skyBG,refSkyBG,sprayBG
+let uni,refUni,tex,pine,shadow,samp,comp,border,water,sceneBG,refBG,skyBG,refSkyBG,sprayBG,grounds,lastStepDt=.016
 let drawMain,drawReflect,backMain,backReflect,waterBG,wavePass,mainPass,refPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,activePose=0,flying=false,bench=false,flyTime=0,hook=null,show=false
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,prev=0,frameId=0,gpuTime=0
@@ -264,6 +264,22 @@ function render(){
   sp.setVertexBuffer(1,instances);mesh(sp,terrain);mesh(sp,span);drawCells(sp,true,false);sp.end()
   shadowDirty=false
  }
+ if(grounds){
+  const onBridge=abs(F[0])<52&&abs(F[2])<1.85&&abs(F[1]-deck(F[0])-1.71)<1.35
+  const nearGround=onBridge||dist(F[0],F[1]-1.75,F[2])<1.35
+  let surface
+  if(onBridge){
+   surface=curWx.snowCov>.35?{kind:'snow',wet:curWx.wet,hard:false,depth:.82,rim:.72,wear:.68}:{kind:'wood',wet:curWx.wet,hard:curWx.wet<.35,depth:curWx.wet*.12,rim:0,wear:curWx.wet*.35}
+  }else if(curWx.snowCov>.35||F[1]>72){
+   surface={kind:'snow',wet:curWx.wet,hard:false,depth:.92,rim:.88,wear:.78}
+  }else if(F[1]>3.2&&F[1]<48){
+   surface={kind:'moss',wet:curWx.wet,hard:false,depth:.38,rim:.24,wear:.46}
+  }else{
+   surface={kind:'rock',wet:curWx.wet,hard:true,depth:0,rim:0,wear:curWx.wet*.25}
+  }
+  grounds.update(enc,F[0],F[2],F[8],F[10],lastStepDt,{paused:paused||flying||!nearGround,flying:flying||!nearGround,wear:curWx.snowCov>.35?.75:.55,surface})
+  if(grounds.stepPulse&&!paused&&!flying&&nearGround)playStep(grounds.lastKind)
+ }
  blitPass(enc,wavePass)
  landscape(enc,true);landscape(enc,false)
  blitPass(enc,rayPass);blitPass(enc,blurPass)
@@ -305,10 +321,11 @@ async function bake(){
  p.setPipeline(shadowPipe);p.setBindGroup(0,shadowBG)
  p.setVertexBuffer(1,instances);mesh(p,terrain);mesh(p,span);drawCells(p,true,false);p.end()
  dev.queue.submit([enc.finish()]);shadowDirty=false
- fallBG=group(fallPipe,uni,samp,tex,shadow,comp,ambient,pine)
- fallRefBG=group(fallRef,refUni,samp,tex,shadow,comp,ambient,pine)
- sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,pine)
- refBG=group(reflectionPipe,refUni,samp,tex,shadow,comp,ambient,pine)
+ grounds=createGroundSystem(dev,LV)
+ fallBG=group(fallPipe,uni,samp,tex,shadow,comp,ambient,pine,null,null,null,grounds.grainView,grounds.bedView,grounds.uni)
+ fallRefBG=group(fallRef,refUni,samp,tex,shadow,comp,ambient,pine,null,null,null,grounds.grainView,grounds.bedView,grounds.uni)
+ sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,pine,null,null,null,grounds.grainView,grounds.bedView,grounds.uni)
+ refBG=group(reflectionPipe,refUni,samp,tex,shadow,comp,ambient,pine,null,null,null,grounds.grainView,grounds.bedView,grounds.uni)
  skyBG=group(skyPipe,uni,samp,tex);refSkyBG=group(reflectSky,refUni,samp,tex)
  sprayBG=group(sprayPipe,uni,samp,tex)
  weatherBG=group(weatherPipe,uni)
@@ -371,6 +388,7 @@ function frame(now){
  dtAvg+=.06*(dt*1000-dtAvg)
  if(!stamp){ms=dtAvg;if(hook)hook(dt*1000)}
  let step=min(dt,.1)
+ lastStepDt=step
  elapsed+=step
  updateAtmosphere(step)
  move(flying?dt:min(.06,dt));render()
