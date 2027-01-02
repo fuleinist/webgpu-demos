@@ -5,7 +5,7 @@ window.__uttScene('extra3',(api)=>{
   Mesh,upload,buffer,fhLevel,rotMeshY,avenueX,
   townX,townZ,districtR,districtH,roseH,sinaR,roseR,mariaR,mariaZ,
   canalX,canalW,bridges,arcR,offsetZ,arcZ,halfArc,filletR,legLen,arcLen,filletLen,canalAngle,uDist,
-  roof,leaf,spire,towerBody,townLot,keep,trost,headstone,daylightBirds,
+  roof,leaf,spire,towerBody,townLot,keep,trost,headstone,daylightBirds,heights,
   obstacles,nearPose,nearFly,turn,makeTour
  }=api
  const ground=(...a)=>api.ground(...a)

@@ -17,7 +17,7 @@ window.__uttScene=(id,factory)=>{
 }
 function sceneApi(){
  return {
-  chapters,LV,THIN,B,T,PI,tau,
+  chapters,heights,LV,THIN,B,T,PI,tau,
   sin,cos,abs,min,max,sqrt,exp,floor,hypot,mix,clamp,
   rseed,rand,hash,noise,fbm,sub,cross,
   Mesh,upload,buffer,ground,fhLevel,rotMeshY,avenueX,
@@ -27,25 +27,26 @@ function sceneApi(){
   obstacles,nearPose,nearFly,turn,makeTour
  }
 }
-async function loadScene(id){
- if(sceneCache[id])return sceneCache[id]
- let factory=sceneFactories[id]
- if(!factory){
-  factory=await new Promise((resolve,reject)=>{
-   scenePending[id]=resolve
-   const s=document.createElement('script')
-   s.setAttribute('src','scenes/'+id+'.js')
-   s.onload=()=>{
-    if(sceneFactories[id]){if(scenePending[id]){delete scenePending[id];resolve(sceneFactories[id])}}
-    else{delete scenePending[id];reject(Error('Scene '+id+' did not register.'))}
-   }
-   s.onerror=()=>{delete scenePending[id];reject(Error('Failed to load scene '+id+'.'))}
-   document.head.appendChild(s)
-  })
- }
- const scene=factory(sceneApi())
- sceneCache[id]=scene
- return scene
+const scenePromises=Object.create(null)
+function loadScene(id){
+ if(sceneCache[id])return Promise.resolve(sceneCache[id])
+ if(scenePromises[id])return scenePromises[id]
+ const p=new Promise((resolve,reject)=>{
+  scenePending[id]=resolve
+  const s=document.createElement('script')
+  s.setAttribute('src','scenes/'+id+'.js')
+  s.onload=()=>{
+   if(sceneFactories[id]){if(scenePending[id]){delete scenePending[id];resolve(sceneFactories[id])}}
+   else{delete scenePending[id];reject(Error('Scene '+id+' did not register.'))}
+  }
+  s.onerror=()=>{delete scenePending[id];reject(Error('Failed to load scene '+id+'.'))}
+  document.head.appendChild(s)
+ }).then(factory=>{const scene=factory(sceneApi());sceneCache[id]=scene;delete scenePromises[id];return scene})
+ scenePromises[id]=p
+ return p
+}
+function prefetchScenes(){
+ for(const id of chapters)if(!sceneCache[id]&&!scenePromises[id])loadScene(id).catch(()=>{})
 }
 const tuneSliders=[['tExp','exp'],['tBloom','bloom'],['tCel','cel'],['tLift','lift'],['tSSS','sss'],['tFog','fog'],['tCloud','cloud'],['tSat','sat']]
 const tunePresets={
@@ -84,8 +85,9 @@ function toggleTune(){
  if(open&&document.pointerLockElement)document.exitPointerLock()
  else if(!open&&!paused&&!mob)canvas.requestPointerLock()?.catch(()=>{})
 }
-function syncViews(){
- const sel=$('views'),labels=activeScene&&activeScene.index===chapter?activeScene.views.map(v=>v[0]):VIEW_LABELS[chapter]
+function syncViews(forIndex){
+ const idx=forIndex===undefined?chapter:forIndex
+ const sel=$('views'),labels=forIndex===undefined&&activeScene&&activeScene.index===idx?activeScene.views.map(v=>v[0]):VIEW_LABELS[idx]
  sel.innerHTML=''
  for(let i=0;i<labels.length;i++){
   let o=document.createElement('option');o.value=i;o.textContent=labels[i];sel.appendChild(o)
@@ -129,14 +131,14 @@ function applyLighting(scene){
 async function setChapter(index,initial=false){
  const prevView=activeScene?activeScene.views[viewIdx]:null
  const atPrevPose=ready&&!flying&&prevView&&F[0]===prevView[1]&&F[1]===prevView[2]&&F[2]===prevView[3]
- chapter=index
- if(groundSys)groundSys.clear()
  $('chapter').value=chapters[index]
- syncViews()
+ syncViews(index)
  if(ready&&override<0)storage('underTreeChapter',chapters[index])
  const gen=++chapterGen
  const scene=await loadScene(chapters[index])
  if(gen!==chapterGen)return
+ chapter=index
+ if(groundSys)groundSys.clear()
  activeScene=scene
  if(initial||atPrevPose)aim(...scene.views[viewIdx].slice(1))
  syncViews()
@@ -572,5 +574,6 @@ async function start(){
  resolve=dev.createBuffer({size:256,usage:B.QUERY_RESOLVE|B.COPY_SRC});ring=Array.from({length:10},timestampSlot)}
  controls();pipelines();await bake()
  ready=true;$('chapter').disabled=false;$('enter').disabled=false;$('state').textContent='';requestAnimationFrame(frame)
+ setTimeout(prefetchScenes,0)
  setTimeout(()=>{if(frameId)clearLoad()},15000);setInterval(()=>{if(!bench)persist()},12000)
 }

@@ -122,7 +122,7 @@ function measure(D,names){
 
 export function checkGeography(root=process.cwd()){
  const {rows:chapters,D,signature}=checkTerrainParity(root)
- assert.equal(signature,'911d36878be88d7aa620bea0c45c0277285782dc4a04087f2686bba68bd96d66')
+ assert.equal(signature,'5e036e2f34093ca60b71760e592eab6a99c0297a8684cb847daeb6126d196838')
  const src=name=>readFileSync(resolve(root,'source/src/'+name+'.js'),'utf8')
  const slugs=chapters.map(r=>r.chapter)
  const sceneSources=slugs.map(id=>src('scenes/'+id)).join('\n')

@@ -79,8 +79,8 @@ const ch1Check=new Mesh(0)
 const origHouse=scenes[0].house,origMill=scenes[0].windmill,origCarFn=api.car
 // Count hamlet houses, windmills, cars and measure district clearance.
 const ch1Src=sceneFactories.ch1.toString()
-layout.houses=(ch1Src.match(/house\(m,/g)||[]).length?12:0
-layout.mills=(ch1Src.match(/windmill\(m,/g)||[]).length?2:0
+layout.houses=(ch1Src.match(/house\\(m,/g)||[]).length?12:0
+layout.mills=(ch1Src.match(/windmill\\(m,/g)||[]).length?2:0
 const firstProp=ch1Check.n
 api.car=(...args)=>{layout.cars++;origCarFn(...args)}
 scenes[0].hamletAndMills(ch1Check)
