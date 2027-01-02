@@ -1,4 +1,4 @@
-const F=new Float64Array(32),UB=new Float32Array(68),keys=Object.create(null)
+const F=new Float64Array(32),UB=new Float32Array(72),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,closeSunPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
 let terrain,farHills,valley,works,giantTree,cells,instances,ambient,rampart,cities,vapourMap,groundSys
@@ -8,18 +8,30 @@ let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,ho
 let last=0,lastDt=.016,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const gSurf={kind:'grass',wet:.16,hard:false,depth:.38,rim:.24,wear:.52},gOpts={flying:false,paused:true,surface:gSurf}
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
-let flightPipe,flightBG,burstPipe,burstBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG,iblView,iblBakePipe,iblBakeBG,iblPrefPipe,iblPrefSteps,toneMap=params.get('tonemap')==='aces'?1:0
-// Per-chapter painterly style defaults: [celStrength, celSoftness, shadowLift, cloudCrisp]
-const styleSets=[[0.55,0.26,0.22,0.60],[0.55,0.28,0.20,0.58],[0.38,0.30,0.16,0.52],[0.15,0.34,0.05,0.25],[0.42,0.28,0.18,0.50]]
-const STYLE_GHIBLI=[0.75,0.20,0.30,0.85]
-const styleVal=[0.55,0.26,0.22,0.60]
-const STYLE_IDS=['tCel','tSoft','tLift','tCloud']
-function syncStyleUI(){
- for(let i=0;i<4;i++){
-  UB[64+i]=styleVal[i]
-  if($(STYLE_IDS[i]))$(STYLE_IDS[i]).value=String(styleVal[i])
-  if($(STYLE_IDS[i]+'Val'))$(STYLE_IDS[i]+'Val').textContent=styleVal[i].toFixed(2)
- }
+let flightPipe,flightBG,burstPipe,burstBG,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG,iblView,iblBakePipe,iblBakeBG,iblPrefPipe,iblPrefSteps,toneMap=params.get('tonemap')==='aces'?1:0
+// Per-chapter defaults: [celRamp, shadowLift, cloudCrisp]
+const styleSets=[[.55,.22,.60],[.55,.20,.58],[.38,.16,.52],[.15,.05,.25],[.42,.18,.50]]
+const tuneSliders=[['tExp','exp'],['tBloom','bloom'],['tCel','cel'],['tLift','lift'],['tSSS','sss'],['tFog','fog'],['tCloud','cloud'],['tSat','sat']]
+const tunePresets={
+ ghi:{exp:1.06,bloom:.85,cel:.78,lift:.32,sss:1.45,fog:.95,cloud:.85,sat:1.18,tm:0},
+ gold:{exp:1.08,bloom:1.45,cel:.25,lift:.14,sss:1.30,fog:1.35,cloud:.50,sat:1.12,tm:0},
+ war:{exp:.86,bloom:1.35,cel:.15,lift:.04,sss:.65,fog:1.75,cloud:.80,sat:.88,tm:0}
+}
+const TUNE={exp:1,bloom:1,cel:.55,lift:.22,sss:1,fog:1,cloud:.60,sat:1}
+function syncTune(){
+ UB[63]=toneMap;UB[64]=TUNE.exp;UB[65]=TUNE.bloom;UB[66]=TUNE.sat;UB[67]=TUNE.sss
+ UB[68]=TUNE.cel;UB[69]=TUNE.lift;UB[70]=TUNE.cloud;UB[71]=TUNE.fog
+}
+function refreshTuneUI(active){
+ for(const [id,k] of tuneSliders){if($(id)){$(id).value=TUNE[k];$(id+'Val').textContent=TUNE[k].toFixed(2)}}
+ if($('tTM'))$('tTM').textContent=toneMap?'Tone: ACES':'Tone: AgX'
+ for(const [k,id] of [['def','pDef'],['ghi','pGhi'],['gold','pGold'],['war','pWar']])if($(id))$(id).classList.toggle('on',k===active)
+}
+function resetTune(keepTM){
+ const s=styleSets[chapter]
+ TUNE.exp=TUNE.bloom=TUNE.sss=TUNE.fog=TUNE.sat=1;TUNE.cel=s[0];TUNE.lift=s[1];TUNE.cloud=s[2]
+ if(!keepTM)toneMap=0
+ syncTune();refreshTuneUI('def')
 }
 function runIbl(enc){
  let cp=enc.beginComputePass()
@@ -27,15 +39,6 @@ function runIbl(enc){
  cp.setPipeline(iblPrefPipe)
  for(let i=0;i<iblPrefSteps.length;i++){let s=iblPrefSteps[i],wg=max(1,s.w>>3);cp.setBindGroup(0,s.bg);cp.dispatchWorkgroups(wg,wg,6)}
  cp.end()
-}
-function bakeClouds(){
- if(!ready||!cloudPass)return
- dev.queue.writeBuffer(uni,0,UB)
- let enc=dev.createCommandEncoder();blitPass(enc,cloudPass);runIbl(enc);dev.queue.submit([enc.finish()])
-}
-function applyStyle(arr){
- for(let i=0;i<4;i++)styleVal[i]=arr[i]
- syncStyleUI();bakeClouds()
 }
 function toggleTune(){
  let el=$('tune');if(!el)return
@@ -74,9 +77,7 @@ function setChapter(index){
  UB.set(c.slice(26,30),56)
  UB[61]=index
  UB[62]=heights[index]/20
- UB[63]=toneMap
- for(let i=0;i<4;i++)styleVal[i]=styleSets[index][i]
- syncStyleUI()
+ resetTune(true)
  if(ready)bakeLight()
 }
 function buffer(a,usage){
@@ -115,7 +116,7 @@ function pipeline(module,fs,format=hdr,vs='full',buffers=[],aa=1,testing=false,b
 }
 function pipelines(){
  const module=code=>dev.createShaderModule({code:'diagnostic(off, derivative_uniformity);\n'+code})
- let sc=module(scene.replaceAll('PCF',String(LV!==2))),bl=module(blit)
+ let sc=module(scene.replaceAll('PCF',String(LV!==2)).replaceAll('CLOUDN',String(CLOUDN))),bl=module(blit)
  let ra=module(rays.replace('DEPTH',AA>1?'texture_depth_multisampled_2d':'texture_depth_2d').replace('NSTEPS',RAYN).replace('STEPS',RAYN+'.'))
  solidPipe=pipeline(sc,'fs',hdr,'vs',layouts,AA,true)
  scenePipe=pipeline(sc,'foliageFS',hdr,'vs',layouts,AA,true)
@@ -279,14 +280,11 @@ async function bake(){
  let gas=dev.createTexture({size:[128,128,128],dimension:'3d',format:'rgba8unorm',usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
  vapourMap=gas.createView()
  compute(vapour,[vapourMap],32,32,32)
- let sky=image(4096,1024,hdr,1,true)
- let cloudPipe=pipeline(dev.createShaderModule({code:atmosphere}),'clouds')
- cloudPass=screen(sky,cloudPipe,group(cloudPipe,uni,samp,vapourMap))
  let iblTex=dev.createTexture({size:[IBL_SIZE,IBL_SIZE,6],format:hdr,mipLevelCount:5,usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
  iblView=iblTex.createView({dimension:'cube'})
  let iblMip0=iblTex.createView({dimension:'cube',baseMipLevel:0,mipLevelCount:1})
- iblBakePipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:iblSkyBake}),entryPoint:'cs'}})
- iblBakeBG=group(iblBakePipe,uni,samp,null,null,null,null,null,null,sky,iblTex.createView({dimension:'2d-array',baseMipLevel:0,mipLevelCount:1,baseArrayLayer:0,arrayLayerCount:6}))
+ iblBakePipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:iblSkyBake.replaceAll('CLOUDN','16')}),entryPoint:'cs'}})
+ iblBakeBG=group(iblBakePipe,uni,samp,null,null,null,null,null,null,vapourMap,iblTex.createView({dimension:'2d-array',baseMipLevel:0,mipLevelCount:1,baseArrayLayer:0,arrayLayerCount:6}))
  iblPrefPipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:iblPrefilter.replace('IBLSAMP',LV===2?'16u':'32u')}),entryPoint:'cs'}})
  iblPrefSteps=[]
  for(let m=1;m<5;m++){
@@ -300,14 +298,13 @@ async function bake(){
 
  solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
  sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
- skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
+ skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,vapourMap)
  flightBG=group(flightPipe,uni);burstBG=group(burstPipe,uni)
  seedBG=group(seedPipe,uni)
 }
 function bakeLight(){
  dev.queue.writeBuffer(uni,0,UB)
  let enc=dev.createCommandEncoder()
- blitPass(enc,cloudPass)
  runIbl(enc)
  for(let [sp,pipe,bg] of [[closeSunPass,closeSunPipe,closeSunBG],[sunPass,shadowPipe,sunBG]]){
   let p=enc.beginRenderPass(sp)
@@ -414,19 +411,17 @@ function controls(){
  const tourToggle=()=>{flying=!flying;flyTime=0;bench=false}
  $('tour').onclick=tourToggle
  if($('tuneBtn'))$('tuneBtn').onclick=toggleTune
- for(let i=0;i<4;i++){
-  const idx=i,id=STYLE_IDS[i]
-  if($(id))$(id).oninput=e=>{
-   styleVal[idx]=+e.target.value;UB[64+idx]=styleVal[idx]
-   if($(id+'Val'))$(id+'Val').textContent=styleVal[idx].toFixed(2)
-   if(idx===3)bakeClouds()
-  }
+ for(const [id,k] of tuneSliders){
+  if($(id))$(id).oninput=e=>{TUNE[k]=+e.target.value;$(id+'Val').textContent=TUNE[k].toFixed(2);syncTune();refreshTuneUI('')}
  }
- if($('tGhibli'))$('tGhibli').onclick=()=>applyStyle(STYLE_GHIBLI)
- if($('tReset'))$('tReset').onclick=()=>applyStyle(styleSets[chapter])
+ if($('pDef'))$('pDef').onclick=()=>resetTune(false)
+ for(const [k,id] of [['ghi','pGhi'],['gold','pGold'],['war','pWar']]){
+  if($(id))$(id).onclick=()=>{const p=tunePresets[k];for(const [,tk] of tuneSliders)TUNE[tk]=p[tk];toneMap=p.tm;syncTune();refreshTuneUI(k)}
+ }
+ if($('tTM'))$('tTM').onclick=()=>{toneMap=toneMap?0:1;syncTune();$('tTM').textContent=toneMap?'Tone: ACES':'Tone: AgX'}
  if($('tCopy'))$('tCopy').onclick=()=>{
   let btn=$('tCopy')
-  let json=JSON.stringify({chapter:chapters[chapter],celStrength:styleVal[0],celSoftness:styleVal[1],shadowLift:styleVal[2],cloudCrisp:styleVal[3]},null,2)
+  let json=JSON.stringify({chapter:chapters[chapter],...TUNE,tonemap:toneMap?'aces':'agx'},null,2)
   const flash=msg=>{btn.textContent=msg;clearTimeout(copyTimer);copyTimer=setTimeout(()=>btn.textContent='Copy JSON',1600)}
   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(json).then(()=>flash('Copied'),()=>flash('Copy failed'))
   else flash('Copy failed')
