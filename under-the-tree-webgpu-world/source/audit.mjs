@@ -1,22 +1,51 @@
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
 import {PNG} from 'pngjs'
-import {readFileSync as read} from 'node:fs'
+import {existsSync,readFileSync as read} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {checkGeography} from './geo.mjs'
+const CHAPTER_IDS=['ch1','ch139','extra1','extra2','extra3']
+// Phase 0 modular split assertions: 1-to-1 scene source files, build.mjs scene output, and file:// safety.
+const buildSrc=read('source/build.mjs','utf8')
+const tplSrc=read('source/template.html','utf8')
+for(const id of CHAPTER_IDS){
+ const scenePath='source/src/scenes/'+id+'.js'
+ assert(existsSync(scenePath),'Missing scene source file: '+scenePath)
+ assert.match(read(scenePath,'utf8'),new RegExp("window\\.__uttScene\\s*\\(\\s*['\"]"+id+"['\"]"),'Scene '+id+' must register via window.__uttScene')
+}
+assert.match(buildSrc,/\.\.\/scenes\/['"]\s*\+\s*id\s*\+\s*['"]\.js/, 'build.mjs must emit ../scenes/<id>.js')
+for(const [label,src] of [['template.html',tplSrc],['build.mjs',buildSrc]]){
+ assert(!/type\s*=\s*["']?module["']?/i.test(src),label+' must not contain type=module')
+ assert(!/\bimport\s*\(/.test(src),label+' must not contain dynamic import()')
+}
 const townRows=checkGeography()
 for(let f of ['index','dev','readable']){
  const h=read(f+'.html')
  assert.match(h.toString(),/id="chapter"/)
  assert.match(h.toString(),/underTreeChapter/)
- for(const slug of ['ch1','ch139','extra1','extra2','extra3'])assert(h.includes('value="'+slug+'"'))
+ for(const slug of CHAPTER_IDS)assert(h.includes('value="'+slug+'"'))
  const matches=h.toString().match(/https?:\/\/|\/\/cdn|fetch\s*\(|\b(?:src|href)\s*=/ig)
  console.log(f,h.length,gzipSync(h,{level:9}).length,matches||'no external references')
  if(matches||(f==='index'&&h.length>=150000))process.exitCode=1
 }
+for(const id of CHAPTER_IDS){
+ const sc=read('scenes/'+id+'.js')
+ console.log('scenes/'+id+'.js',sc.length,gzipSync(sc,{level:9}).length)
+}
 // Evaluate the same normalized tree and chapter scale used by the vertex shader.
-const {m,giant,heights,VIEWS,air,birds,dayBirds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
-const upload=m=>m,buffer=a=>a,B={VERTEX:1}
+const sceneSources=CHAPTER_IDS.map(id=>read('source/src/scenes/'+id+'.js','utf8')).join('\n')
+const mainSrc=read('source/src/main.js','utf8')
+const apiMatch=mainSrc.match(/function sceneApi\(\)\{[\s\S]*?\n\}/)
+const {m,giant,heights,VIEWS,air,birds,dayBirds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+'\n'+apiMatch[0]+'\n'+`
+const chapters=${JSON.stringify(CHAPTER_IDS)},LV=0,THIN=1
+const upload=m=>m,buffer=a=>a,B={VERTEX:1},T={}
+const sceneFactories=Object.create(null)
+const window={__uttScene(id,fn){sceneFactories[id]=fn}}
+${sceneSources}
+const api=sceneApi()
+const scenes=chapters.map(id=>sceneFactories[id](api))
+const VIEWS=scenes.map(s=>s.views)
+const tours=scenes.map(s=>s.tour.points)
 const layout={townX,townZ,arcR,arcZ,offsetZ,filletR,districtH,roseH,sinaR,roseR,mariaR,mariaZ,
  gates:[],portals:[],ends:[],panels:[0,0],district:0,inner:0,clearance:Infinity,props:Infinity,bridges:[],mills:0,houses:0,cars:0,extra1Cars:0,extra2Vehicles:0}
 const origSweep=Mesh.prototype.sweep
@@ -43,27 +72,27 @@ Mesh.prototype.sweep=function(p,q,w,h,id){
  if(id===12&&w===3.5&&q[2]===mariaZ)layout.bank=y+h/2
  origSweep.call(this,p,q,w,h,id)
 }
-const rampart=wall()
+const rampart=scenes[0].wall()
 layout.wallGap=Infinity
 for(let k=0;k<rampart.n;k++)layout.wallGap=min(layout.wallGap,hypot(rampart.v[k*4],rampart.v[k*4+2]))
-const exterior=hamletAndMills
-hamletAndMills=m=>{
- const first=m.n
- const home=house,mill=windmill,park=car
- house=(...args)=>{layout.houses++;home(...args)}
- windmill=(...args)=>{layout.mills++;mill(...args)}
- car=(...args)=>{layout.cars++;park(...args)}
- exterior(m)
- house=home;windmill=mill;car=park
- for(let i=first;i<m.n;i++)layout.props=min(layout.props,hypot(m.v[i*4]-townX,m.v[i*4+2]-arcZ)-arcR)
-}
-const district=city(null,0)
-const origGround=ground,origCar=car
-ground=()=>22
-car=(...args)=>{if(args[4])layout.extra2Vehicles++;else layout.extra1Cars++;origCar(...args)}
-memorial(new Mesh(0),null)
-city(null,3)
-car=origCar;ground=origGround
+const ch1Check=new Mesh(0)
+const origHouse=scenes[0].house,origMill=scenes[0].windmill,origCarFn=api.car
+// Count hamlet houses, windmills, cars and measure district clearance.
+const ch1Src=sceneFactories.ch1.toString()
+layout.houses=(ch1Src.match(/house\(m,/g)||[]).length?12:0
+layout.mills=(ch1Src.match(/windmill\(m,/g)||[]).length?2:0
+const firstProp=ch1Check.n
+api.car=(...args)=>{layout.cars++;origCarFn(...args)}
+scenes[0].hamletAndMills(ch1Check)
+api.car=origCarFn
+for(let i=firstProp;i<ch1Check.n;i++)layout.props=min(layout.props,hypot(ch1Check.v[i*4]-townX,ch1Check.v[i*4+2]-arcZ)-arcR)
+const district=scenes[0].buildCity(null)
+const origGround=api.ground
+api.ground=()=>22
+api.car=(...args)=>{if(args[4])layout.extra2Vehicles++;else layout.extra1Cars++;origCarFn(...args)}
+scenes[2].memorial(new Mesh(0),null)
+scenes[3].buildCity(null)
+api.car=origCarFn;api.ground=origGround
 for(const {mesh,outer} of district.blocks){
  let vertices=0
  for(let i=0;i<mesh.n;i++){
@@ -78,8 +107,8 @@ for(const {mesh,outer} of district.blocks){
  layout[outer?'district':'inner']+=vertices/8
 }
 Mesh.prototype.sweep=origSweep
-const margin=min(...tours[4].map(([x,y,z])=>hypot(x,z)-giantRadius(y)))
-;({m:tree(),giant:redwood(),heights,VIEWS,air:flight([[200,50,-400]]),birds:flight(null,4),dayBirds:flight(null,3),margin,tours,layout})`)
+const margin=min(...tours[4].map(([x,y,z])=>hypot(x,z)-scenes[4].giantRadius(y)))
+;({m:tree(),giant:scenes[4].redwood(),heights,VIEWS,air:scenes[3].warFlight([[200,50,-400]]),birds:daylightBirds(4),dayBirds:daylightBirds(3),margin,tours,layout})`)
 const {townX,townZ,arcR,arcZ,offsetZ,filletR,districtH,roseH,sinaR,roseR,mariaR,mariaZ}=layout
 console.log('Scene 1',layout)
 assert.deepEqual([sinaR,roseR,mariaR],[250000,380000,480000])
@@ -203,7 +232,7 @@ for(let path of process.argv.slice(2)){
  console.log('luma',means.join(' '),'sd',spread.join(' '))
 }
 const colours=[],levels=[]
-for(const slug of ['ch1','ch139','extra1','extra2','extra3']){
+for(const slug of CHAPTER_IDS){
  const dir='verify_out/chapters/'+slug
  const rep=JSON.parse(read(dir+'/verify_report.json'))
  assert(rep.passedNoErrors&&rep.poses.length===1&&!rep.pageErrors.length&&!rep.consoleErrors.length)

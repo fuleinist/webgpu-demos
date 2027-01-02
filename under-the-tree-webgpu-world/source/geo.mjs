@@ -28,7 +28,7 @@ function measure(D,names){
   if(id===51&&w===8)counts[3]++
   sweep.call(this,p,q,w,h,id)
  }
- rampart=wall()
+ rampart=scenes[0].wall()
  // The summit is a plateau. Locate the centre of the level inner disc along both axes.
  const height=ground(D,0,0)
  function axis(dx,dz){
@@ -49,7 +49,7 @@ function measure(D,names){
  const plan=trost
  for(chapter=0;chapter<names.length;chapter++){
   const foundations=new Map()
-  const path=tours[chapter].filter(p=>p[2]<-170)
+  const path=scenes[chapter].tour.points.filter(p=>p[2]<-170)
   let end=0
   trost=(...args)=>{const m=plan(...args);end=m.n;return m}
   Mesh.prototype.sweep=function(p,q,w,h,id){
@@ -61,7 +61,8 @@ function measure(D,names){
    }
    sweep.call(this,p,q,w,h,id)
   }
-  const cityMesh=cities[chapter]=city(D,chapter),pass=[]
+  const sc=scenes[chapter]=sceneFactories[names[chapter]](sceneApi())
+  const cityMesh=cities[chapter]=sc.buildCity(D),pass=[]
   assert(foundations.get(cityMesh)?.has('66,-376'),names[chapter]+' keep')
   scenery(pass,true)
   assert(pass.includes(cityMesh)&&pass.includes(chapter===4?giantTree:works))
@@ -123,11 +124,18 @@ export function checkGeography(root=process.cwd()){
  const {rows:chapters,D,signature}=checkTerrainParity(root)
  assert.equal(signature,'911d36878be88d7aa620bea0c45c0277285782dc4a04087f2686bba68bd96d66')
  const src=name=>readFileSync(resolve(root,'source/src/'+name+'.js'),'utf8')
+ const slugs=chapters.map(r=>r.chapter)
+ const sceneSources=slugs.map(id=>src('scenes/'+id)).join('\n')
  const rows=runInNewContext([src('math'),src('world'),extractFunction(src('main'),'scenery'),
-  'const upload=m=>m,buffer=a=>a,B={VERTEX:1},mesh=(pass,m)=>pass.push(m)',
-  'const terrain={},valley={},cities=[],works=tree(),giantTree=redwood(D)',
+  'const chapters='+JSON.stringify(slugs),
+  'const upload=m=>m,buffer=a=>a,B={VERTEX:1},T={},mesh=(pass,m)=>pass.push(m)',
+  'const sceneFactories=Object.create(null);const window={__uttScene(id,fn){sceneFactories[id]=fn}}',
+  sceneSources,
+  extractFunction(src('main'),'sceneApi'),
+  'const scenes=chapters.map(id=>sceneFactories[id](sceneApi()))',
+  'const terrain={},valley={},cities=[],works=tree(),giantTree=scenes[4].redwood(D)',
   'let chapter,rampart',measure.toString(),'measure(D,names)'
- ].join('\n'),{D,console,names:chapters.map(r=>r.chapter),assert,LV:0,THIN:1})
+ ].join('\n'),{D,console,names:slugs,assert,LV:0,THIN:1})
  const ref=rows[0],fmt=a=>a.map(v=>Number(v.toFixed(2))).join(',')
  console.log('Chapter | Hill X,Z,Y | Tree X,Z (extra3 giant) | Lots | Centroid X,Z | Foundation bounds | Mesh minX,maxX,minZ,maxZ | Box m² | Gap m | Props radius | Rose,district,gates,band | Offset X,Z | Signature')
  for(const r of rows){
