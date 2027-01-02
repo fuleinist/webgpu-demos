@@ -462,18 +462,16 @@ fn world(i:VIn)->Out{
  let id=u32(round(i.n.w*127.));
  var p=i.p;
  if(id==19u){
-  // Smooth wind wave on Dragon Slayer leather tails; livelier gusts on weathered cloth ribbons (info.y > 1).
+  // Smooth low-frequency wind wave along the leather band tails. info.x holds sway weight, info.y tail phase.
   let w=clamp(i.info.x,0.,1.);
   let k=w*w;
   let t=U.cam.w;
-  let isCloth=i.info.y>1.;
-  let ph=w*select(2.2,3.4,isCloth)+i.info.y*3.14+dot(p.xz,vec2f(.18,.13))*select(0.,1.,isCloth);
-  let gust=1.+select(0.,.38*sin(t*.72+p.x*.12)+.45*U.wx.z,isCloth);
-  let s=sin(t*select(2.1,2.9,isCloth)-ph)*.62+sin(t*select(1.15,5.3,isCloth)-ph*.68+1.1)*.38;
+  let ph=w*2.2+i.info.y*3.14;
+  let s=sin(t*2.1-ph)*.65+sin(t*1.15-ph*.55+1.1)*.35;
   let wd=vec3f(.82,.05,.57);
-  p+=wd*(k*select(.24,.34,isCloth)*gust*(.60+.40*s));
-  p+=vec3f(-wd.z,0.,wd.x)*(k*select(.07,.12,isCloth)*gust*sin(t*select(1.65,3.2,isCloth)-ph*.85+1.8));
-  p.y+=k*(select(.07,.11,isCloth)*gust*sin(t*select(1.85,2.7,isCloth)-ph*.75)-select(.02,.03,isCloth));
+  p+=wd*(k*.24*(.60+.40*s));
+  p+=vec3f(-wd.z,0.,wd.x)*(k*.07*sin(t*1.65-ph*.85+1.8));
+  p.y+=k*(.07*sin(t*1.85-ph*.75)-.02);
  }
  let q=p-U.cam.xyz;
  return WOut(vec4f(dot(q,U.r.xyz)/U.r.w,dot(q,U.u.xyz)/U.u.w,.1,dot(q,U.f.xyz)),p,i.n.xyz,i.tan.xyz,i.uv,i.info,clamp(i.tan.w,0.,1.),id);
@@ -622,7 +620,6 @@ fn heightFog(p:vec3f,d:f32,v:vec3f,col:vec3f)->vec3f{
  let B=cross(geoN,T);
  let isLeather=id==8u||id==11u||id==18u||id==19u;
  let isPale=id==18u||id==19u;
- let isCloth=id==19u&&seed>1.;
  let isCollar=id==20u;
  let isWood=id==17u;
  let isDS=id==15u||id==16u;
@@ -670,13 +667,6 @@ fn heightFog(p:vec3f,d:f32,v:vec3f,col:vec3f)->vec3f{
  // Tokuyoshi-Kaplanyan geometric specular AA (evaluated outside divergent branches for uniform control flow).
  let dndu=dpdx(N);let dndv=dpdy(N);
  let specVar=min(.25*(dot(dndu,dndu)+dot(dndv,dndv)),.10);
- if(isCloth){
-  let f1=map(i.uv*vec2f(14.,38.)+vec2f(seed*3.1,seed*1.7)).r;
-  let f2=map(i.uv*vec2f(31.,82.)+vec2f(seed*5.3,1.9)).g;
-  let fbm=f1*.64+f2*.36;
-  let fray=max(smoothstep(.018,.048,abs(i.uv.y))*.85,smoothstep(.58,1.,clamp(groundH,0.,1.))*.95);
-  if(fbm<fray*.78){discard;}
- }
  // GroundsJS 3-scale grain & reactive bed for physically grounded soil/snow blade collars.
  let g3W=groundGrain3(p.xz,d);
  let trW=groundTrackAt(p.xz);
@@ -720,10 +710,8 @@ fn heightFog(p:vec3f,d:f32,v:vec3f,col:vec3f)->vec3f{
   metal=select(.88,.93,brass);
   rough=clamp(.22+fm.b*.46,.20,.68);
  }else if(isLeather){
-  let hSel=fract(seed*3.7);
-  let clothHue=select(select(vec3f(.46,.16,.15),vec3f(.56,.46,.33),hSel>.33),vec3f(.24,.30,.39),hSel>.66);
-  let wrapCol=select(select(select(vec3f(.18,.11,.085),vec3f(.24,.15,.105),id==11u),select(vec3f(.62,.54,.42),vec3f(.72,.63,.49),id==19u),isPale),clothHue,isCloth);
-  baseCol=wrapCol*select(.56+.68*fm.a,.82+.28*fm.a,id==19u);
+  let wrapCol=select(select(vec3f(.18,.11,.085),vec3f(.24,.15,.105),id==11u),select(vec3f(.62,.54,.42),vec3f(.72,.63,.49),id==19u),isPale);
+  baseCol=wrapCol*select(.56+.68*fm.a,.84+.24*fm.a,id==19u);
   metal=0.;
   rough=clamp(fm.b*.94+.06,.48,.95);
  }else if(isCollar){
@@ -829,8 +817,7 @@ fn heightFog(p:vec3f,d:f32,v:vec3f,col:vec3f)->vec3f{
  let topCatch=pow(max(0.,N.y),3.0)*select(.18,.58,isGuard||id==16u);
  let rimVis=.22+.78*vis;
  let rim=key*rimVis*(.34+.66*opening)*((fresRim*rimMask+sideCatch)*(.55+1.15*backAlign)+topCatch)*mix(vec3f(.42),baseCol*1.6,metal);
- let clothRim=pow(1.-ndv,2.2)*(.35+.85*backAlign);
- let leatherTrans=select(vec3f(0.),key*baseCol*select(.09+.22*backAlign,.22+.62*backAlign+.34*clothRim,isCloth)*(.45+.55*vis),id==19u);
+ let leatherTrans=select(vec3f(0.),key*baseCol*(.09+.22*backAlign)*(.45+.55*vis),id==19u);
  let celW=mix(ndl,smoothstep(.16,.40,ndl)*.76+.24*smoothstep(.56,.82,ndl),U.tune1.x);
  let wSh=1.-celW*directVis;
  let wLift=max(0.,U.tune1.y)*wSh*(amb*.52+vec3f(.014,.024,.044))*baseCol*(1.-metal*.5);

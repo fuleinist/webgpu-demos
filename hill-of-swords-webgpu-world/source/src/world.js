@@ -118,7 +118,7 @@ function moundCollar(cm,D,x,z,rX,rZ,yaw,h){
   }
 }
 // A sword has its own local frame, metric UVs, lengthwise blade tangents, and 2-tier LOD.
-function marker(m,x,y,z,h,tilt,yaw,type,lod=0,tieRibbon=false){
+function marker(m,x,y,z,h,tilt,yaw,type,lod=0){
   let s=h/2,base=m.n,w=.072+rand()*.05,brass=rand()<.42?10:6
   let broken=type===2,spear=type===1,hi=lod===0
   m.uvS=s*2;m.seed=hash(Math.round(x*100)+17,Math.round(z*100)+53,Math.round(h*100)+type*7)
@@ -180,12 +180,6 @@ function marker(m,x,y,z,h,tilt,yaw,type,lod=0,tieRibbon=false){
         m.pin([0,1.93,-.053],[0,1.93,.053],.107+.019*sin(x*24),6,24,.84)
         m.pin([0,1.93,-.059],[0,1.93,.059],.084+.013*sin(x*24),brass,24,.96)
         m.pin([0,1.93,-.064],[0,1.93,.064],.054,6,12,.72)
-      }
-      if(tieRibbon){
-        let sd=1.15+m.seed*.80,ph=m.seed*6.28
-        m.tube([0,1.415,0],[0,1.465,0],.062,19,10,.060,.86)
-        addRibbon(m,.04,1.44,.045,.42+m.seed*.18,.48+m.seed*.14,.16,ph,.34,.028,sd,18)
-        if(m.seed>.35)addRibbon(m,.03,1.43,.04,.26+m.seed*.12,.54,.12,ph+1.9,-.26,.024,sd+.13,16)
       }
     }else{
       m.tube([0,1.42,0],[0,1.89,0],.052,11,6,.046,.88)
@@ -393,16 +387,15 @@ function swordField(D){
   dragonSlayer(m,ground(D,-4.4,0))
   moundCollar(collars,D,-4.4,0,.44,.22,-.36,.085)
   rseed(934)
-  const plant=(X,Z,h,t,a,kind,lod=0,rib=false)=>{
-    marker(lod?far:m,X,ground(D,X,Z),Z,h,t,a,kind,lod,rib)
+  const plant=(X,Z,h,t,a,kind,lod=0)=>{
+    marker(lod?far:m,X,ground(D,X,Z),Z,h,t,a,kind,lod)
     if(!lod)moundCollar(collars,D,X,Z,.22+h*.03,.16+h*.02,a,.055)
   }
   const hero=[[-.38,26.8,2.19,.07,-.22,0],[-2.84,26.4,2.29,-.19,.34,0],[1.94,25.1,2.31,.23,1.08,0],
     [-3.62,23.9,2.68,.12,.35,3],[-3.96,20.4,2.52,-.08,1.23,0],[4.69,22.1,2.38,.08,-.8,3],
     [5.33,18.2,3.07,.05,.4,0],[-2.85,18.5,2.64,.077,-.33,3],[-7.28,17.1,2.98,.02,.25,0],
     [-.8,12,2.45,.052,.42,0],[2.66,13.43,2.68,-.04,.56,1],[-4.8,10,1.96,-.06,.15,3]]
-  const ribbonIdx=new Set([0,1,3,4,5,6,7,8])
-  for(let idx=0;idx<hero.length;idx++)plant(...hero[idx],0,ribbonIdx.has(idx))
+  for(let p of hero)plant(...p,0)
   for(let j=0;j<480;j++){
     let X=rand()*49-24.5,Z=rand()*44-14,Y=ground(D,X,Z),h=1.24+rand()*1.16
     if(hypot(X,Z-6)>25||Z>10&&abs(X)<.58*(32-Z)+.6)continue
@@ -410,7 +403,7 @@ function swordField(D){
     if(abs(X+4.4*(32-Z)/32)<1.64)continue
     if(obstacles.some(o=>hypot(X-o[0],Z-o[1])<2.15))continue
     let lod=hypot(X,Z-6)>18?1:0
-    plant(X,Z,h,(rand()-.5)*.39,rand()*PI,j%9===0?2:j%5===0?1:j%3?3:0,lod,false)
+    plant(X,Z,h,(rand()-.5)*.39,rand()*PI,j%9===0?2:j%5===0?1:j%3?3:0,lod)
   }
   const out=upload(m)
   out.far=upload(far)
