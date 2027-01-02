@@ -142,17 +142,6 @@ fn sky(v:vec3f)->vec3f{
  let disc=U.sunCol.rgb*12.*(1.-smoothstep(.0044,.0055,r));
  return (base+glare+disc)*trans+a.rgb*cover;
 }`
-const groundMip=/*wgsl*/`
-@group(0) @binding(0) var srcM:texture_2d<f32>;
-@group(0) @binding(1) var dstM:texture_storage_2d<rgba8unorm,write>;
-@compute @workgroup_size(8,8) fn cs(@builtin(global_invocation_id) id:vec3u){
- let d=textureDimensions(dstM);
- if(id.x>=d.x||id.y>=d.y){return;}
- let q=vec2i(id.xy)*2;
- let c=(textureLoad(srcM,q,0)+textureLoad(srcM,q+vec2i(1,0),0)+textureLoad(srcM,q+vec2i(0,1),0)+textureLoad(srcM,q+vec2i(1,1),0))*.25;
- textureStore(dstM,id.xy,c);
-}
-`
 const scene=common+light+dome+groundsLib+/*wgsl*/`
 @group(0) @binding(5) var ambient:texture_3d<f32>;
 struct VIn{@builtin(instance_index) k:u32,@location(0) p:vec3f,@location(1) n:vec4f,@location(2) obj:vec4f};
@@ -339,17 +328,18 @@ fn surface(i:Out)->vec4f{
    if(d<26.&&n.y>.5){
     trB=groundTrackAt(p.xz);
     let trSB=groundTrackSlope(p.xz,d);
+    let trFade=1.-smoothstep(18.,26.,d);
     if(snowB>.12){
      let sTr=trB.r*snowB;
      bgs.colour=mix(bgs.colour,mix(bgs.colour*vec3f(.78,.86,.98),woodSurf.colour,sTr*.35),sTr*.55);
      bgs.colour=mix(bgs.colour,min(vec3f(1.),bgs.colour*1.08),trB.g*snowB*.35);
-     bgs.slope+=trSB*snowB*.70;
+     bgs.slope+=trSB*snowB*.70*trFade;
      bgs.rough=mix(bgs.rough,.42,sTr*.42);
      bgs.depth-=sTr*.045;
      bgs.ao*=1.-sTr*.22;
     }else{
      bgs.colour*=1.-trB.b*.14;
-     bgs.slope+=trSB*.20;
+     bgs.slope+=trSB*.20*trFade;
     }
    }
    N=normalize(mix(N,normalize(vec3f(n.x*.43,1.,n.z*.43)),snowB*.72)+vec3f(bgs.slope.x,0.,bgs.slope.y)*.24);

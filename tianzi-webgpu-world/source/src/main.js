@@ -182,7 +182,7 @@ async function bake(){
  cloudPass=screen(sky,cloudPipe,group(cloudPipe,uni,samp,vapourMap))
  sunPass=pass(null,shadow);sunBG=group(shadowPipe,uni)
  bakeLight()
- grounds=createGroundSystem(dev,LV,groundMip)
+ grounds=createGroundSystem(dev,LV)
  solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,null,null,null,grounds.grainView,grounds.bedView,grounds.uni)
  sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,null,null,null,grounds.grainView,grounds.bedView,grounds.uni)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
