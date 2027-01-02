@@ -84,7 +84,7 @@ function foothills(){
   if(i>-96&&j>-96)m.quad(k,k-193,k-194,k-1)
  }
  rseed(983)
- crown.icosphere(1)
+ crown.icosphere(0)
  for(let i=0;i<170;i++){
   let a=rand()*tau,r=115+rand()*195
   for(let j=0;j<6;j++){
@@ -93,12 +93,21 @@ function foothills(){
    // Bit 6 marks entire trees that obstruct the canal or the gate district in ch1.
    const mask=abs(x-canalX)<24||hypot(x-townX,z-townZ)<districtR+14||abs(x-townX)<60&&z< -108?64:0
    m.sweep([x,y-1,z],[x,y+s,z],.36,.36,17+mask)
-   let k=m.n
-   for(let v=0;v<crown.n;v++){
-    let t=v*4,dx=crown.v[t],dy=crown.v[t+1],dz=crown.v[t+2]
-    m.add(x+s*dx,y+s*(1.18+1.6*dy),z+s*dz,dx,dy+.35,dz,23+mask)
+   let ta=rand()*tau,cy=y+s*1.15
+   const lobes=[[0,1.55,0,1.05,1.25,1.05]]
+   for(let l=0;l<3;l++){
+    let la=ta+l*tau/3+(rand()-.5)*.65,lr=.48+rand()*.24,ls=.72+rand()*.20
+    lobes.push([cos(la)*lr,1.06+rand()*.32,sin(la)*lr,ls,ls*(1.05+rand()*.22),ls])
    }
-   for(let t=0;t<crown.k;t+=3)m.tri(k+t,k+t+1,k+t+2)
+   for(const [ox,oy,oz,sx,sy,sz] of lobes){
+    let k=m.n
+    for(let v=0;v<crown.n;v++){
+     let t=v*4,dx=crown.v[t],dy=crown.v[t+1],dz=crown.v[t+2]
+     let px=x+s*(ox+sx*dx),py=y+s*(oy+sy*dy),pz=z+s*(oz+sz*dz)
+     m.add(px,py,pz,dx*.35+(px-x)/s*.65,dy*.35+(py-cy)/s*.65+.42,dz*.35+(pz-z)/s*.65,23+mask)
+    }
+    for(let t=0;t<crown.k;t+=3)m.tri(k+t,k+t+1,k+t+2)
+   }
   }
  }
  return upload(m)
