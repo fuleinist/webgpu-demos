@@ -306,17 +306,19 @@ fn world(i:VIn)->Out{
    tint=select(1.,0.,id==6u);
    id=30u+u32(seed*20.);
   }
-  if(id!=7u){p.x+=p.y*p.y*(.17*sin(dot(i.obj.xz,vec2f(.83,.41))-U.cam.w*2.)+.07*sin(a+U.cam.w*3.));}
+  if(id!=7u){let tw=U.cam.w;let sw=p.y*p.y;let w2=sin(a+tw*3.1+i.obj.x*.7);p.x+=sw*(.16*sin(dot(i.obj.xz,vec2f(.52,.31))-tw*1.85)+.065*w2+.028*sin(dot(i.obj.xz,vec2f(-1.3,1.7))+tw*5.4));p.z+=sw*(.085*cos(dot(i.obj.xz,vec2f(.44,-.37))-tw*1.6)+.032*w2);}
   let xz=rot*p.xz;
   p=i.obj.xyz+vec3f(xz.x,p.y*(.78+seed*.43),xz.y)*i.obj.w*(1.-smoothstep(38.*U.res.z,58.*U.res.z,distance(i.obj.xyz,U.cam.xyz)));
   let nn=rot*norm.xz;norm=vec3f(nn.x,norm.y,nn.y);
  }else if(id==8u||id==10u){
   let t=(p.y-22.)*.05;
   let giant=U.wx.y==4.;
+  let tw=U.cam.w;
   if(giant){
    if(id==10u){
+    let ph=dot(p,vec3f(.31,.19,.47));
     let ht=clamp((p.y-102.)/88.,0.,1.);
-    p.x+=.18*sin(p.z*.275+U.cam.w*1.6)+.08*sin(p.x*.8+U.cam.w*2.6);
+    p+=vec3f(.18*sin(p.z*.27+tw*1.55)+.09*sin(ph*1.4+tw*2.9),.06*sin(ph*2.1-tw*3.7),.11*cos(p.x*.33-tw*1.35)+.05*sin(p.y*.9+tw*4.3));
     tint=clamp(.32+.68*ht+.22*sin(atan2(p.z,p.x)*3.+(p.y-22.)*.125+11.),0.,1.);
    }
   }else{
@@ -324,7 +326,7 @@ fn world(i:VIn)->Out{
    p.x*=gw;p.z*=gw;
    p.y=22.+20.*U.wx.z*t;
    if(id==8u){norm.y*=gw/U.wx.z;}
-   if(id==10u){p.x+=.052*sin(p.z*1.3+U.cam.w*1.8)+.024*sin(p.x*4.+U.cam.w*3.);tint=t;}
+   if(id==10u){let ph=dot(p,vec3f(1.7,2.3,1.3));p+=vec3f(.054*sin(p.z*1.25+tw*1.75)+.028*sin(ph+tw*3.4),.020*sin(ph*1.8-tw*4.9),.036*cos(p.x*1.5-tw*1.45)+.018*sin(ph*1.3+tw*4.1));tint=t;}
   }
  }else if(id==52u){
   let tail=clamp(length(p.xz-vec2f(3.8,5.2))-.28,0.,1.55);
@@ -390,6 +392,7 @@ fn vis(p:vec3f,n:vec3f,fragXY:vec2f)->f32{
  if(edge>.498){return w;}
  return mix(sampleVogel(closeShadow,q,1.5,taps,phi,zC),w,smoothstep(.465,.498,edge));
 }
+fn h21(p:vec2f)->f32{return fract(sin(dot(p,vec2f(12.9898,78.233)))*43758.5453);}
 // Branchless 2-fetch rotated biplanar projection (dominant + median axes, n^4 blend).
 fn triMap(p:vec3f,n:vec3f)->vec4f{
  let an=abs(n);
@@ -658,13 +661,14 @@ fn surface(i:Out)->vec4f{
   let microFade=smoothstep(6.,32.,d);
   var microLeaf=mix(map((p.xz+p.y*vec2f(.72,1.15))*1.35).r,.5,microFade);
   var midLeaf=.46;
+  var leafFace=facing;
   if(id==23u){
    fleck=triMap(p*.24,n);
    microLeaf=mix(triMap(p*1.35,n).r,.5,microFade);
    midLeaf=mix(triMap(p*.52,n).g,.46,smoothstep(45.,260.,d));
-  }
-  var leafFace=facing;
-  if(id==10u){
+   let gN=normalize(mix(n,vec3f(n.x*.6,max(.35,n.y+.45),n.z*.6),.48));
+   leafFace=max(0.,dot(gN,U.sun.xyz));
+  }else{
    let crownC=vec3f(0.,select(22.+11.5*U.wx.z,148.,ch==4.),0.);
    let crownN=normalize(p-crownC+vec3f(0.,2.4,0.));
    let softN=normalize(mix(n,crownN,U.style.x*.75));
@@ -672,6 +676,7 @@ fn surface(i:Out)->vec4f{
   }
   let litEdge=smoothstep(.45,.95,i.tint+n.y*.22);
   col=mix(vec3f(.022,.095,.068),U.grass.rgb*1.29,smoothstep(.27,.72,fleck.r+.16*n.y+(microLeaf-.5)*.30+select(0.,(midLeaf-.46)*.52,id==23u)));
+  if(id==23u){col*=mix(vec3f(.86,.95,.82),vec3f(1.12,1.06,.86),map(p.xz*.015).r);}
   if(id==10u){col=mix(col,col*vec3f(1.08,1.18,.82),litEdge*(1.-microFade)*.28);}
   ao*=.63+.56*fleck.b+(.18*(microLeaf-.5)*(1.-microFade))+select(0.,(midLeaf-.46)*.34,id==23u);
   direct=.19+.76*leafFace+.24*max(0.,dot(-v,U.sun.xyz));
@@ -747,7 +752,7 @@ fn surface(i:Out)->vec4f{
   let dripFade=smoothstep(65.,220.,d);
   let fineC=mix(map(wallUV*vec2f(.55,.45)).b,.5,dripFade);
   let blockTone=select(1.03,.92,id==12u);
-  let panelId=fract(sin(dot(vec2f(floor(angW+bond),rowW),vec2f(12.9898,78.233)))*43758.5453);
+  let panelId=h21(vec2f(floor(angW+bond),rowW));
   col=vec3f(.33,.36,.38)*blockTone*(.93+.14*panelId)*(.15+.52*bw.r+.78*grime.g+.32*grime.b+(fineC-.5)*.16);
   if(n.y>.75){
    let wkUV=select(select(p.xz*.36,p.xz*.72,onBridge),vec2f(angW*2.,walkR*.45),ch==0.&&!onBridge);
@@ -804,10 +809,12 @@ fn surface(i:Out)->vec4f{
   let onGate=ch==0.&&abs(p.x-34.)<14.&&min(abs(p.z+176.),abs(p.z+536.))<10.;
   let lotCell=select(floor(vec2f((p.x-34.)/9.,(p.z+531.)/10.)),floor(vec2f((p.x-34.)/15.,(-544.5-p.z)/15.)),p.z<=-536.);
   let lotSeed=select(select(lotCell,vec2f(3.,17.),onGate),vec2f(66.,376.),onKeep);
-  let lotRaw=fract(sin(dot(lotSeed,vec2f(127.1,311.7)))*43758.5453);
+  let lotRaw=h21(lotSeed);
   let lotH=select(lotRaw,a.r,angFace||(ch==0.&&p.z>-170.));
+  let lotW=fract(lotH*17.31+.37);
   let bF=map(select(uvF,p.xz,n.y>.75&&id!=14u)*.13);
-  col=vec3f(.63,.55,.46)*(.54+.60*bF.g+.16*bF.b)*select(1.,.86+.26*lotH,ch==1.||ch==2.);
+  let pl=mix(vec3f(.68,.61,.50),vec3f(.56,.50,.43),lotW);
+  col=select(vec3f(.63,.55,.46),pl,id==13u&&ch<=1.)*(.54+.60*bF.g+.16*bF.b)*select(1.,.86+.26*lotH,ch==1.||ch==2.);
   if(id==14u||(ch<3.&&id==13u&&n.y>.75)){
    let tMix=clamp(lotH*.72+a.r*.28,0.,1.);
    let roofScale=select(1.65,1.15,ch==2.);
@@ -822,13 +829,16 @@ fn surface(i:Out)->vec4f{
    let slateCoord=uvH*.95;
    let slateRib=smoothstep(.42,.49,abs(fract(slateCoord)-.5))*diagFade/(1.+fwidth(slateCoord)*4.5);
    let tileFade=1.-cityFade*.92;
-   let roofVar=mix(1.,.90+.20*fract(sin(dot(floor(vec2f(colCoord,courseCoord)),vec2f(12.9898,78.233)))*43758.5453),tileFade*diagFade);
-   let tile=mix(vec3f(.21,.068,.034),vec3f(.68,.26,.105),tMix)*(.72+.36*bF.b)*roofVar*(1.-.28*tileSeam*tileFade);
-   let euroRoof=mix(vec3f(.19,.21,.25),vec3f(.47,.45,.43),tMix)*(.72+.34*bF.b)*(1.-(.22*slateRib+.16*smoothstep(.42,.49,rCourse)/(1.+fwR.y*4.5))*tileFade);
+   let roofVar=mix(1.,.90+.20*h21(floor(vec2f(colCoord,courseCoord))),tileFade*diagFade);
+   let rMoss=smoothstep(.58,.86,bF.g+.24*(lotW-.5)+.14*(1.-n.y))*(1.-cityFade*.6);
+   let terra=mix(mix(vec3f(.21,.068,.034),vec3f(.58,.20,.082),tMix),vec3f(.68,.33,.13),lotW*.55);
+   let tile=mix(terra*(.70+.38*bF.b)*roofVar*(1.-.28*tileSeam*tileFade-.14*bF.r),vec3f(.14,.19,.07),rMoss*.42);
+   let sB=mix(mix(vec3f(.17,.20,.26),vec3f(.34,.36,.39),tMix),vec3f(.47,.44,.40),lotW*.48);
+   let euroRoof=mix(sB*(.72+.34*bF.b)*(1.-(.22*slateRib+.16*smoothstep(.42,.49,rCourse)/(1.+fwR.y*4.5))*tileFade),vec3f(.16,.21,.12),rMoss*.28);
    col=select(tile,euroRoof,ch==2.);
-   bumpH=bF.b*.35-tileSeam*.65;
+   bumpH=bF.b*.35-tileSeam*.65+rMoss*.12;
    bumpStr=mix(.085,.015,cityFade);
-   rough=.72;
+   rough=mix(.66,.88,rMoss+.25*bF.r);
   }else if(id==50u){
    let course=smoothstep(.455,.5,abs(fract(p.y*1.15)-.5))*aaFade*(1.-cityFade)*select(.10,.14,ch==2.);
    col*=1.-course;
@@ -841,11 +851,20 @@ fn surface(i:Out)->vec4f{
     col*=.42+.52*bF.r;
     if(ch==4.){col*=.86+.26*gDetail;col*=1.-.16*(1.-smoothstep(.35,.65,bF.a));}
    }
+   let fc=fract(winCoord)-.5;
    let course=smoothstep(.455,.5,abs(fract(select(p.y,winCoord.y/.42,fitted)*1.15)-.5))*aaFade*(1.-cityFade)*select(.10,.14,ch==2.);
    col*=1.-course;
    col*=1.-mix(.36,.12,cityFade)*aaFade*smoothstep(.43,.48,q.y);
    let frame=(1.-smoothstep(w+.01,w+.06,q.x))*(1.-smoothstep(.305,.35,q.y));
-   col*=1.-mix(select(.38,.44,ch==2.),.12,cityFade)*aaFade*frame;
+   var tb=0.;
+   if(id==13u&&ch<=1.&&!onKeep){
+    let bm=max(smoothstep(.43,.475,q.y),smoothstep(.435,.48,q.x));
+    let br=(1.-smoothstep(.042,.072,abs(abs(fc.x)-abs(fc.y))))*(1.-frame)*step(.38,fract(lotH*9.3+floor(winCoord.x)*.37));
+    tb=clamp(bm+br*.82,0.,1.)*aaFade*(1.-cityFade*.85);
+    col=mix(col,vec3f(.15,.10,.065)*(.82+.36*bF.r),tb);
+   }
+   let rc=frame*(1.-glass)*(smoothstep(.16,.30,fc.y)*.42+.32);
+   col*=1.-mix(select(.38,.44,ch==2.),.12,cityFade)*aaFade*(frame*.65+rc*.55);
    if(ch==2.||ch==1.){
     let ledge=smoothstep(.42,.47,q.y);
     let sill=(1.-smoothstep(w+.02,w+.06,q.x))*smoothstep(.275,.315,q.y)*(1.-smoothstep(.315,.365,q.y));
@@ -855,11 +874,16 @@ fn surface(i:Out)->vec4f{
    let mullion=select(0.,(1.-smoothstep(.0,.022,q.x))+(1.-smoothstep(.0,.024,q.y)),ch==2.);
    let gMask=glass*select(.72,1.,ch>=2.)*aaFade*(1.-cityFade*.68);
    col*=1.-select(.14,.20,ch>=2.)*(1.-aaFade)*select(1.,.35,isKeep);
-   col=mix(col,vec3f(.036,.056,.080)*(.54+.76*bF.g)+.14*(trim+mullion*.35)*aaFade*(1.-cityFade),gMask);
-   bumpH=bF.g*.45-course*.5-frame*.32-gMask*.25;
+   let gFres=.06+.94*pow(clamp(1.-abs(dot(v,n)),0.,1.),4.);
+   let wRefl=textureSampleLevel(envCube,samp,reflect(-v,n),1.2).rgb*gFres;
+   col=mix(col,vec3f(.032,.050,.074)*(.54+.76*bF.g)+.14*(trim+mullion*.35)*aaFade*(1.-cityFade),gMask);
+   bumpH=bF.g*.45-course*.5-frame*.32-gMask*.25+tb*.26;
    bumpStr=mix(.075,.012,cityFade);
-   rough=mix(.84,.16,gMask);
+   rough=mix(mix(.84,.72,tb),.14,gMask);
    if(ch==0.){ao*=.64+.36*smoothstep(0.,1.8,p.y);}
+   let wLit=step(.68,h21(floor(winCoord)+lotSeed))*gMask*(1.-trim);
+   let wA=select(select(.12,.38,ch==1.),.28,ch==2.);
+   glow=(wRefl*.42*gMask+vec3f(.96,.60,.22)*wLit*wA)*select(1.,0.,ch>=3.);
    if(ch==3.){
     let fire=smoothstep(.68,.80,bF.r+.23*(bF.g-.5));
     glow=vec3f(3.,.53,.035)*fire*glass*aaFade*(1.-cityFade*.55);
@@ -898,54 +922,48 @@ fn surface(i:Out)->vec4f{
   if(ch>=2.&&r<30.){ao*=.72+.28*smoothstep(20.8,22.8,p.y);}
  }
  else if(id==26u){
-  let cn=canalAt(p.xz);
-  let tW=U.cam.w;
-  // Anisotropic domain-warped FBM wave height (organic horizontal/diagonal streaks, zero checkerboard).
+  let cn=canalAt(p.xz);let tW=U.cam.w;
   let wUV=vec2f(cn.y*.055,cn.x*.175);
-  let warp=map(wUV*.6+vec2f(.01*tW,-.035*tW)).rg-.42;
+  let wp=map(wUV*.6+vec2f(.01*tW,-.035*tW)).rg-.42;
+  let w1=wUV+wp*.28+vec2f(0.,-.048*tW);let w2=wUV*2.3+wp*.18+vec2f(-.022*tW,-.09*tW);
   let eps=.045;
-  let h0=map(wUV+warp*.28+vec2f(0.,-.048*tW)).r*0.62+map(wUV*2.3+warp*.18+vec2f(-.022*tW,-.09*tW)).g*0.38;
-  let hx=map(wUV+vec2f(eps,0.)+warp*.28+vec2f(0.,-.048*tW)).r*0.62+map((wUV+vec2f(eps,0.))*2.3+warp*.18+vec2f(-.022*tW,-.09*tW)).g*0.38;
-  let hz=map(wUV+vec2f(0.,eps)+warp*.28+vec2f(0.,-.048*tW)).r*0.62+map((wUV+vec2f(0.,eps))*2.3+warp*.18+vec2f(-.022*tW,-.09*tW)).g*0.38;
-  let fine=(map(vec2f(cn.y*.22,cn.x*.65)+vec2f(.03*tW,-.11*tW)).b-.42);
-  let wn=normalize(vec3f((h0-hx)*2.4+fine*.10,1.,(h0-hz)*3.4+fine*.14));
-  let fres=clamp(.20+.42*pow(clamp(1.-max(0.,dot(wn,v)),0.,1.),2.4),0.,.62);
-  let deep=vec3f(.036,.090,.172);
-  let skyBand=clamp(v.y*1.35+.18*wn.x+.22*wn.z,0.,1.);
-  let rW=reflect(-v,wn);
-  let iblRefl=textureSampleLevel(envCube,samp,vec3f(rW.x,max(.02,rW.y),rW.z),.5).rgb;
-  let refl=mix(mix(vec3f(.48,.70,.90),vec3f(.16,.38,.66),skyBand),iblRefl,.62);
-  let edgeFade=1.-smoothstep(cn.z-2.6,cn.z+.4,abs(cn.y));
-  let rippleCrest=smoothstep(.42,.66,h0+fine*.22);
-  let paleShift=smoothstep(-.85,.65,-cn.y/max(1.,cn.z)+(h0-.42)*.65);
-  let paleBand=(.34+.60*paleShift)*edgeFade*(.32+.68*rippleCrest);
-  let edgeDark=1.-.42*smoothstep(cn.z-2.9,cn.z+.8,abs(cn.y));
-  let foam=smoothstep(cn.z-1.15,cn.z+.25,abs(cn.y))*(1.-smoothstep(cn.z+.25,cn.z+.95,abs(cn.y)))*(.35+.65*rippleCrest);
-  let sheenDir=normalize(vec3f(-.42,.68,.60));
-  let specSun=pow(max(0.,dot(reflect(-U.sun.xyz,wn),v)),28.)*.48;
-  let specSky=pow(max(0.,dot(reflect(-sheenDir,wn),v)),14.)*.34+pow(max(0.,dot(wn,normalize(vec3f(-.28,.92,.26)))),5.)*.18;
-  var waterCol=mix(deep,refl,fres)*edgeDark;
-  waterCol+=vec3f(.54,.72,.86)*paleBand*.58;
-  waterCol+=vec3f(.74,.84,.92)*foam*.26;
-  waterCol+=U.sunCol.rgb*specSun+vec3f(.62,.80,.96)*specSky*edgeFade;
-  let archShade=mix(.36,1.,smoothstep(2.,10.,min(abs(cn.x),abs(cn.x-321.74))));
-  let hazeW=1.-exp(-mix(1.,.18,smoothstep(100.,470.,U.cam.y))*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
-  let rVW=length(p.xz-vec2f(0.,-700.));
-  let fogW=mix(U.fogCol.rgb,U.skyHor.rgb,.70*smoothstep(2100.,6600.,rVW));
-  return vec4f(mix(waterCol*archShade,fogW,max(hazeW,smoothstep(1400.,3700.,abs(p.z)))),1.);
+  let h0=map(w1).r*.62+map(w2).g*.38;
+  let hx=map(w1+vec2f(eps,0.)).r*.62+map(w2+vec2f(eps*2.3,0.)).g*.38;
+  let hz=map(w1+vec2f(0.,eps)).r*.62+map(w2+vec2f(0.,eps*2.3)).g*.38;
+  let fine=map(vec2f(cn.y*.22,cn.x*.65)+vec2f(.03*tW,-.11*tW)).b-.42;
+  let wn=normalize(vec3f((h0-hx)*2.5+fine*.12,1.,(h0-hz)*3.5+fine*.16));
+  let bD=max(0.,cn.z-abs(cn.y));let dp=mix(.18,3.6,smoothstep(0.,6.5,bD));let ab=exp(-dp*vec3f(.82,.34,.18));
+  let aD=min(abs(cn.x),abs(cn.x-321.74));let aS=mix(.34,1.,smoothstep(2.,10.,aD));
+  let cU=p.xz*.28+wn.xz*dp*.45;let c1=map(cU+vec2f(.03*tW,-.045*tW));let c2=map(cU*1.45+vec2f(-.028*tW,-.065*tW));
+  let cs=pow(clamp(1.-abs(c1.r-c2.g)*2.6,0.,1.),4.)*(1.-smoothstep(40.,165.,d))*aS;
+  let bd=vec3f(.24,.21,.16)*(.74+.36*c1.b)+U.sunCol.rgb*cs*.45;
+  let body=mix(vec3f(.018,.066,.116)*(U.skyHor.rgb*.58+U.sunCol.rgb*.22*aS),bd*(.44+.56*aS),ab);
+  let fr=clamp(.02+.98*pow(clamp(1.-max(.001,dot(wn,v)),0.,1.),5.),.02,.90);
+  let rW=reflect(-v,wn);let iblR=textureSampleLevel(envCube,samp,vec3f(rW.x,max(.02,rW.y),rW.z),.6).rgb;
+  let rf=mix(mix(vec3f(.48,.70,.90),vec3f(.16,.38,.66),clamp(v.y*1.35+.2*wn.z,0.,1.)),iblR,.74)*mix(.46,1.,smoothstep(0.,4.5,bD))*aS;
+  let dB=min(min(abs(cn.x-54.),abs(cn.x-126.)),min(abs(cn.x-196.),abs(cn.x-266.)));
+  let pB=max(dB-4.1,min(abs(abs(cn.y)-5.),abs(abs(cn.y)-15.))-.85);
+  let fT=smoothstep(.28,.74,h0+fine*.42);
+  let fm=clamp(((1.-smoothstep(0.,1.35,bD))*.62+(1.-smoothstep(-.1,1.45,pB))*.95+(1.-smoothstep(2.5,6.2,aD))*smoothstep(.4,1.,abs(cn.y)/cn.z)*.58)*fT*(1.-smoothstep(140.,320.,d)),0.,1.);
+  let hS=normalize(U.sun.xyz+v);let gl=(pow(max(0.,dot(wn,hS)),220.)*1.45+pow(max(0.,dot(wn,hS)),34.)*.28)*aS*(1.-fm*.75);
+  let wC=mix(body,rf,clamp(fr*.85+.12,.12,.86)*(1.-fm*.72))+(U.skyHor.rgb*.62+U.sunCol.rgb*.34*aS)*fm*.55+U.sunCol.rgb*gl;
+  let hW=1.-exp(-mix(1.,.18,smoothstep(100.,470.,U.cam.y))*U.effect.z*max(0.,d-6.)*(.36+.64*smoothstep(15.,100.,d)));
+  let fW=mix(U.fogCol.rgb,U.skyHor.rgb,.70*smoothstep(2100.,6600.,length(p.xz-vec2f(0.,-700.))));
+  return vec4f(mix(wC,fW,max(hW,smoothstep(1400.,3700.,abs(p.z)))),1.);
  }else if(id==27u){
   let bCoord=uvH*2.4;
-  let board=abs(fract(bCoord)-.5);
-  let seam=smoothstep(.43,.5,board)/(1.+fwidth(bCoord)*4.5)*(1.-cityFade*.8);
+  let seam=smoothstep(.43,.5,abs(fract(bCoord)-.5))/(1.+fwidth(bCoord)*4.5)*(1.-cityFade*.8);
+  let hoop=smoothstep(.44,.49,abs(fract(p.y*.38)-.5))*(1.-cityFade*.75);
   let stain=1.-smoothstep(0.,3.5,p.y);
   let bF=map(uvF*.13);
-  col=vec3f(.72,.70,.65)*(.84+.20*bF.g+.08*gDetail)*(1.-.14*seam-.12*stain);
+  col=mix(vec3f(.72,.69,.63)*(.84+.20*bF.g+.08*gDetail)*(1.-.16*seam-.14*stain),vec3f(.19,.13,.08),hoop*.78);
+  bumpH=bF.g*.35-seam*.3+hoop*.32;bumpStr=mix(.06,.01,cityFade);
  }else if(id==28u){
   let wUV=vec2f(uvH,p.y)*3.2;
   let fwS=fwidth(wUV);
   let weave=max(smoothstep(.42,.5,abs(fract(wUV.x)-.5))/(1.+fwS.x*5.),smoothstep(.42,.5,abs(fract(wUV.y)-.5))/(1.+fwS.y*5.));
-  col=vec3f(.81,.78,.70)*(.88+.14*b.b+.08*gDetail)*(1.-.08*weave*(1.-texFade));
-  direct=.28+.72*facing;
+  col=vec3f(.82,.78,.69)*(.88+.14*b.b+.08*gDetail)*(1.-.10*weave*(1.-texFade));
+  direct=.30+.70*facing+.24*pow(max(0.,dot(v,-U.sun.xyz)),2.4);
  }else if(id==52u){
   let weave=map(p.xz*6.5+p.y*3.2);
   col=mix(vec3f(.54,.06,.07),vec3f(.74,.11,.10),smoothstep(.25,.75,weave.r+.22*i.tint));
@@ -1008,6 +1026,20 @@ fn surface(i:Out)->vec4f{
  }
  let isGround=id==1u||id==2u||(id==24u&&n.y>.65);
  var lit=vis(p,n,i.clip.xy);
+ if(id==1u||id==3u||id==8u||id==9u||(id>=30u&&id<50u)){
+  let yC=select(22.+11.5*U.wx.z,138.,ch==4.);
+  let rC=select(13.5*(1.+.44*(U.wx.z-1.)),58.,ch==4.);
+  if(p.y<yC){
+   let pXZ=p.xz+U.sun.xz*((yC-p.y)/max(.18,U.sun.y));
+   let und=(1.-smoothstep(.55,1.12,length(pXZ)/rC))*smoothstep(yC,yC-3.5,p.y);
+   if(und>.001){
+    let gU=pXZ*select(.26,.065,ch==4.);let tw=U.cam.w;
+    let gf=smoothstep(.44,.76,map(gU+vec2f(tw*.055,-tw*.032)).r*.62+map(gU*2.15+vec2f(-tw*.085,tw*.048)).g*.38);
+    lit=mix(lit,max(lit,gf*.80),und*(1.-lit)*.52);
+    lit*=mix(1.,.70+.30*gf,und*lit*.62);
+   }
+  }
+ }
  if(isGround){
   let isPlaza=id==24u;
   var gs=GroundSurface(col,(g3.gb-.5)*select(.55,.85,isPlaza),select(mix(.82,.94,g3.a),mix(.72,.88,g3.a),isPlaza),0.,ao,lit,(g3.r-.5)*.05,select(.78,.62,isPlaza));
@@ -1034,6 +1066,13 @@ fn surface(i:Out)->vec4f{
  let grainMod=mix(.82+.26*gMod+.12*b.b,.90+.14*gMod+.06*b.b,cel*.55);
  var c=pbrLight(col,N,v,U.sun.xyz,rough,metal,ao,direct,lit,cel,celW,U.style.z,ch,specVar)*grainMod;
  if(id==8u||id==9u||id==10u){c*=1.-.35*rim;}
+ if(id==10u||id==3u||id==23u){
+  let bk=pow(clamp(dot(v,-normalize(U.sun.xyz+N*.38)),0.,1.),select(3.,2.6,id==3u));
+  let th=select(select(smoothstep(.15,.95,i.tint),smoothstep(.25,.92,i.tint)*(.45+.55*b.r),id==10u),.42+.58*rim,id==23u);
+  let sssC=select(vec3f(1.32,1.62,.38),vec3f(1.12,1.34,.44),id==23u);
+  let sssW=select(select(.52,.72,id==10u),.34,id==23u);
+  c+=col*sssC*U.sunCol.rgb*(bk*th+select(0.,rim*max(0.,dot(N,U.sun.xyz))*.28,id==23u))*(.28+.72*lit)*sssW*select(1.,.15,ch==3.);
+ }
  if(ch==0.){
   if((id>=11u&&id<=14u)||id==50u){c+=col*vec3f(.19,.16,.12)*smoothstep(55.,155.,U.cam.y);}
   if(id==24u){c+=col*.39;}
