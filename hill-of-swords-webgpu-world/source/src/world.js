@@ -389,12 +389,12 @@ function dragonSlayer(m,y){
   obstacles.push([-4.4,0,.37,y+2.89,y-.31])
 }
 function swordField(D){
-  let near=new Mesh(5,8192,true),far=new Mesh(5,4096,true),collars=new Mesh(20,2048,true)
-  dragonSlayer(near,ground(D,-4.4,0))
+  let m=new Mesh(5,8192,true),far=new Mesh(5,4096,true),collars=new Mesh(20,2048,true)
+  dragonSlayer(m,ground(D,-4.4,0))
   moundCollar(collars,D,-4.4,0,.44,.22,-.36,.085)
   rseed(934)
   const plant=(X,Z,h,t,a,kind,lod=0,rib=false)=>{
-    marker(lod?far:near,X,ground(D,X,Z),Z,h,t,a,kind,lod,rib)
+    marker(lod?far:m,X,ground(D,X,Z),Z,h,t,a,kind,lod,rib)
     if(!lod)moundCollar(collars,D,X,Z,.22+h*.03,.16+h*.02,a,.055)
   }
   const hero=[[-.38,26.8,2.19,.07,-.22,0],[-2.84,26.4,2.29,-.19,.34,0],[1.94,25.1,2.31,.23,1.08,0],
@@ -412,7 +412,7 @@ function swordField(D){
     let lod=hypot(X,Z-6)>18?1:0
     plant(X,Z,h,(rand()-.5)*.39,rand()*PI,j%9===0?2:j%5===0?1:j%3?3:0,lod,false)
   }
-  const out=upload(near)
+  const out=upload(m)
   out.far=upload(far)
   out.collars=upload(collars)
   return out
