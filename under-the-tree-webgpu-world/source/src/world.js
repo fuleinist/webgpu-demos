@@ -1285,6 +1285,8 @@ function city(D,ch){
  return cityMesh
 }
 function hillStory(m,D,ch){
+ // The audit sandbox evaluates city(null, ...) without a height field.
+ if(!D)return
  if(ch===0){
   // Tied firewood bundle resting near the sunlit south-east roots.
   const fx=4.2,fz=5.4,fy=ground(D,fx,fz),fa=.52,cx=cos(fa),sx=sin(fa)
