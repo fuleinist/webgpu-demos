@@ -207,7 +207,7 @@ fn sGGX(x:vec2f,N:vec3f,r:f32)->vec3f{
  }
  textureStore(dc,id.xy,id.z,vec4f(ac/max(ws,.0001),1.));
 }`
-const scene=common+light+dome+groundsLib+/*wgsl*/`
+const sharedCoreWGSL=common+light+dome+groundsLib+/*wgsl*/`
 @group(0) @binding(5) var ambient:texture_3d<f32>;
 @group(0) @binding(7) var closeShadow:texture_depth_2d;
 @group(0) @binding(13) var envCube:texture_cube<f32>;
@@ -223,6 +223,10 @@ fn drive(p:vec2f)->f32{
 // Signed centreline distance, lateral offset and half width in metres.
 fn canalAt(p:vec2f)->vec3f{return vec3f(p.y+536.,p.x+96.,15.);}
 fn bed(c:vec3f)->bool{return c.x>=-1664.&&c.x<=8000.&&abs(c.y)<18.5;}
+struct ChStone{col:vec3f,ao:f32,wet:f32,rough:f32,bumpH:f32,bumpStr:f32,direct:f32,hit:u32};
+struct ChMeadow{col:vec3f,ao:f32,wet:f32};
+struct ChWallP{angW:f32,rowScale:f32,wallUV:vec2f,walkR:f32,onBridge:u32,onPortal:u32};
+struct ChWallW{col:vec3f,ao:f32,rough:f32};
 struct Out{@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) @interpolate(flat) id:u32,@location(3) tint:f32,@location(4) bay:vec2f};
 fn world(i:VIn)->Out{
  let tag=round(i.n.w*127.);
@@ -447,46 +451,10 @@ fn surface(i:Out)->vec4f{
   if((i.id==2u||id==24u)&&bed(cnD)){discard;}
  }
  var value=1.;
- let ruinFloor=ch==4.&&(id<=3u||((id==24u||id==16u)&&n.y>.65));
- if(ruinFloor||(ch==4.&&(id==24u||id==7u))){
-  // Use a local orthonormal basis on inclined stone. Keep the ground in XZ.
-  let across=vec3f(-n.z,0.,n.x)/max(.001,nH);
-  let slab=vec2f(dot(p,across),dot(p,cross(across,n)));
-  let planeUV=select(select(uvF,p.xz,ruinFloor),slab,(id==24u||id==16u)&&nH>.01);
-  let rotUV=vec2f(planeUV.x*.8-planeUV.y*.6,planeUV.x*.6+planeUV.y*.8);
-  // Multi-octave rotated domain warp hides repetition across macro and aerial views.
-  let warp=map(planeUV*.0037);
-  let warp2=map(rotUV*.0113+warp.rg*1.4);
-  let midFade=smoothstep(75.,240.,d);
-  let stoneNear=map(planeUV*.13+warp.rg*2.3+warp2.rg*.65);
-  let stoneFar=map(rotUV*.031+warp.rg*1.9);
-  let stone=mix(stoneNear,stoneFar,midFade*.65);
-  let spallRaw=map(planeUV*.42+.35*stoneNear.rg);
-  let spall=mix(spallRaw,vec4f(.46,.46,.46,.5),texFade);
-  let crack=(1.-smoothstep(0.,.065,spall.a))*(1.-texFade);
-  col=mix(vec3f(.44,.43,.40),vec3f(.31,.30,.27),stone.r)*(.60+.46*spall.g+.24*gDetail)*(1.-.38*crack);
-  let macroPatch=map(rotUV*.019+warp.rg*1.7);
-  let moss=smoothstep(.54,.86,mix(stone.g,macroPatch.g,.45)+.26*(warp2.r-.5)+.14*spall.b+.23*(warp.r-.5));
-  var cover=moss;
-  if(!ruinFloor){
-   let bF=map(planeUV*.13);
-   let slabGrain=map(planeUV*.62+bF.rg*.35);
-   let hairline=(1.-smoothstep(0.,.055,slabGrain.a))*(1.-smoothstep(22.,85.,d));
-   col*=1.-.18*hairline;
-   let topFace=smoothstep(.15,.72,n.y);
-   cover=max(moss*topFace,smoothstep(.64,.88,bF.g+.30*(warp2.r-.5))*(1.-topFace)*.52);
-   if(id==24u&&r<75.){
-    let damp=1.-smoothstep(21.85,23.2,p.y);
-    col*=1.-.22*damp;ao*=1.-.28*damp;
-   }
-  }
-  col=mix(col,vec3f(.092,.162,.062)*(.74+.48*gDetail),cover);
-  bumpH=stone.r*.45+spall.g*.35+g3.r*.20-crack*.35;
-  bumpStr=mix(.11,.02,texFade);
-  rough=mix(.84,.64,cover*.5+g3.a*.3);
-  if(ruinFloor){groundWet=.34;}
-  if(id==7u){ao*=.52+.48*smoothstep(0.,.55,i.tint);}
-  if(id==3u){ao*=.32+.95*i.tint;direct=.3+.59*facing;bumpStr=0.;}
+ let rs=chRuinStone(p,n,id,d,r,nH,uvF,gDetail,g3,texFade,i.tint,facing,ao,direct);
+ let ruinFloor=rs.hit!=0u&&(id<=3u||((id==24u||id==16u)&&n.y>.65));
+ if(rs.hit!=0u){
+  col=rs.col;ao=rs.ao;groundWet=rs.wet;rough=rs.rough;bumpH=rs.bumpH;bumpStr=rs.bumpStr;direct=rs.direct;
  }else if(id<=3u){
   let mottle=map(p.xz*.008);
   let aFar=mix(a.r,.5,smoothstep(180.,520.,d));
@@ -497,34 +465,6 @@ fn surface(i:Out)->vec4f{
     if(ch<2.){
      let warp=map(p.xz*.0017);
      col*=.76+.42*map(p.xz*.0051+warp.rg*.38).g;
-     if(ch==0.){
-      let warpM=map(p.xz*.0048);
-      let parcel=(p.xz+vec2f(.24*p.z,-.24*p.x)+(warp.rg-.5)*42.+(warpM.rg-.5)*22.)/vec2f(170.,124.);
-      let py0=floor(parcel.y-.5);let py1=py0+1.;
-      let ty=smoothstep(.28,.72,fract(parcel.y-.5));
-      let r0=fract(sin(py0*31.75)*733.24);let f0x=parcel.x*(1.+r0*2.)+r0;
-      let c00=fract(sin(dot(vec2f(floor(f0x-.5),py0),vec2f(21.17,57.16)))*3812.);
-      let c01=fract(sin(dot(vec2f(floor(f0x-.5)+1.,py0),vec2f(21.17,57.16)))*3812.);
-      let crop0=mix(c00,c01,smoothstep(.28,.72,fract(f0x-.5)));
-      let r1=fract(sin(py1*31.75)*733.24);let f1x=parcel.x*(1.+r1*2.)+r1;
-      let c10=fract(sin(dot(vec2f(floor(f1x-.5),py1),vec2f(21.17,57.16)))*3812.);
-      let c11=fract(sin(dot(vec2f(floor(f1x-.5)+1.,py1),vec2f(21.17,57.16)))*3812.);
-      let crop1=mix(c10,c11,smoothstep(.28,.72,fract(f1x-.5)));
-      let crop=mix(crop0,crop1,ty);
-      let lane=max(abs(fract(f0x)-.5),abs(fract(parcel.y)-.5));
-      let hedge=1.-.10*smoothstep(.43,.495,lane)*(.4+.6*warpM.b);
-      let grain=mix(vec3f(.085,.165,.045),vec3f(.28,.29,.092),crop*crop);
-      let rural=smoothstep(116.,224.,r)*(1.-smoothstep(1460.,2000.,r));
-      col=mix(col,grain*(.68+.55*aFar)*hedge,rural*.48);
-      let cn=canalAt(p.xz);
-      if(abs(cn.y)<cn.z+5.){
-       let wet=1.-smoothstep(-.55,.75,p.y);
-       let grassEdge=(1.-smoothstep(cn.z,cn.z+4.5,abs(cn.y)))*(1.-wet*.6);
-       col=mix(col,vec3f(.085,.13,.048)*(.75+.4*gDetail),grassEdge*.35);
-       col=mix(col,vec3f(.09,.08,.062)*(.65+.35*gDetail),wet*.72);
-       groundWet=max(groundWet,wet*.85);
-      }
-     }
     }
    }
   if(id==1u){
@@ -537,15 +477,8 @@ fn surface(i:Out)->vec4f{
    }
    ao*=textureSampleLevel(ambient,samp,clamp((p+vec3f(80,4,80))/vec3f(160,32,160),vec3f(.01),vec3f(.99)),0.).r;
   }
-  if(ch==0.&&(id==1u||id==2u)&&p.z> -230.&&p.z<0.){
-   let t=max(0.,p.z+110.);
-   let road=abs(p.x-34.+.004*t*t)/length(vec2f(1.,.008*t));
-   col=mix(col,vec3f(.52,.45,.31)*value,(1.-smoothstep(2.3,4.1,road+a.g))*smoothstep(-230.,-200.,p.z)*(1.-smoothstep(-72.,-22.,p.z)));
-  }
-  if(ch==2.){
-   col*=vec3f(1.40,1.20,2.38);
-   ao*=.72+.28*smoothstep(0.,.85,abs(r-12.6));
-  }
+  let cm=chMeadow(p,id,r,d,a,aFar,gDetail,value,col,ao,groundWet);
+  col=cm.col;ao=cm.ao;groundWet=cm.wet;
   if(id==3u){ao*=.32+.95*i.tint;direct=.3+.59*facing;}
   ao*=.38+.62*smoothstep(1.,6.,r);
  }else if(id>=30u&&id<50u){
@@ -643,63 +576,9 @@ fn surface(i:Out)->vec4f{
   if(id==10u){ao*=.62+.55*i.tint;}
   else if(ch==2.||ch==4.){ao*=.56+.44*smoothstep(21.95,22.45,p.y);}
  }else if(id==11u||id==12u){
-  var angW=uvH*.38;
-  var rowScale=.65;
-  var wallUV=uvF;
-  var walkR=p.z+536.;
-  var onBridge=false;
-  var onPortal=false;
-  if(ch==0.){
-   let relT=p.xz-vec2f(34.,-416.);
-   let rT=length(relT);
-   let cnP=canalAt(p.xz);
-   let onArc=p.z>=-416.&&rT>205.&&rT<265.;
-   let onLeg=p.z>-518.&&p.z<-416.&&abs(abs(p.x-34.)-240.)<18.;
-   let fSign=select(-1.,1.,p.x>34.);
-   let relF=p.xz-vec2f(34.+fSign*258.,-518.);
-   let rF=length(relF);
-   let onFillet=p.z>-535.&&p.z<=-518.&&rF>9.&&rF<28.;
-   onBridge=abs(cnP.y)<34.&&p.y<6.5&&(p.y>-.05||abs(cnP.y)>19.8)&&min(abs(cnP.x),abs(cnP.x-321.74))>16.;
-   let onPlinth=id==12u&&p.z>-165.&&p.y<3.0;
-   onPortal=id==12u&&((abs(cnP.x)<4.4)||(abs(cnP.x-321.74)<13.5&&rT>237.&&rT<244.8))&&abs(cnP.y)<18.5&&p.y<9.34&&!(n.y>.75&&p.y<.2);
-   if(onBridge){
-    angW=uv.x*.52;
-    rowScale=1.25;
-    wallUV=uv*2.2;
-   }else if(onPlinth){
-    angW=uvH*.72;
-    rowScale=1.55;
-    wallUV=uvF*2.5;
-   }else if(onArc){
-    let arcS=atan2(relT.x,relT.y)*240.;
-    let radDir=relT/max(1.,rT);
-    let horiz=select(rT,arcS,n.y>.75||abs(dot(n.xz,radDir))>.55);
-    angW=horiz*.103;
-    rowScale=.19;
-    wallUV=vec2f(horiz,p.y);
-    walkR=rT;
-   }else if(onLeg){
-    let legR=abs(p.x-34.);
-    let horiz=select(legR,p.z,n.y>.75||abs(n.x)>.55);
-    angW=horiz*.103;
-    rowScale=.19;
-    wallUV=vec2f(horiz,p.y);
-    walkR=legR;
-   }else if(onFillet){
-    let arcF=atan2(-relF.y,abs(relF.x))*18.;
-    let radF=relF/max(1.,rF);
-    let horiz=select(258.-rF,arcF,n.y>.75||abs(dot(n.xz,radF))>.55);
-    angW=horiz*.103;
-    rowScale=.19;
-    wallUV=vec2f(horiz,p.y);
-    walkR=258.-rF;
-   }else{
-    angW=uv.x*.103;
-    rowScale=.19;
-    wallUV=uv;
-    walkR=p.z+536.;
-   }
-  }
+  let wp=chWallParams(p,n,id,uv,uvF,uvH);
+  let angW=wp.angW;let rowScale=wp.rowScale;var wallUV=wp.wallUV;let walkR=wp.walkR;
+  let onBridge=wp.onBridge!=0u;let onPortal=wp.onPortal!=0u;
   if(n.y>.75){
    wallUV=select(p.xz,vec2f(wallUV.x,walkR),ch==0.&&!onBridge);
   }
@@ -731,17 +610,8 @@ fn surface(i:Out)->vec4f{
    col*=1.-.54*seam;
    col*=1.-.10*smoothstep(.44,.48,q.y)/(1.+fwW.y*4.)+.06*bevel*(1.-dripFade);
    var wRough=.85;
-   if(ch==0.&&!onBridge){
-    let wMac=triMap(p*.019,n);
-    let streak=smoothstep(.44,.76,map(vec2f(angW*1.65+bw.g*.12,p.y*.018)).r);
-    let topZone=smoothstep(30.,49.,p.y)*(1.-smoothstep(49.2,52.,p.y));
-    let baseStain=1.-smoothstep(0.,14.,p.y);
-    let wallMoss=smoothstep(.58,.86,wMac.g+.22*(grime.r-.5))*baseStain;
-    col*=mix(.90,1.08,wMac.r)*(1.-streak*topZone*.28-baseStain*(.20+.16*grime.r));
-    col=mix(col,col*vec3f(.72,.84,.62),wallMoss*.42);
-    wRough=mix(.86,.58,baseStain*.75+streak*topZone*.35);
-    ao*=.58+.42*smoothstep(0.,3.6,p.y);
-   }
+   let ww=chWallWeather(p,n,angW,bw,grime,col,ao,wRough,wp.onBridge);
+   col=ww.col;ao=ww.ao;wRough=ww.rough;
    bumpH=bw.r*.42+grime.g*.32+fineC*.26-seam*.65+bevel*.18;
    bumpStr=mix(.115,.02,dripFade);
    rough=wRough;
@@ -1031,64 +901,9 @@ fn surface(i:Out)->vec4f{
   let sssW=select(select(.52,.72,id==10u),.34,id==23u);
   c+=col*sssC*U.sunCol.rgb*(bk*th+select(0.,rim*max(0.,dot(N,U.sun.xyz))*.28,id==23u))*(.28+.72*lit)*sssW*U.tune0.w*select(1.,.15,ch==3.);
  }
- if(ch==0.){
-  if((id>=11u&&id<=14u)||id==50u){c+=col*vec3f(.19,.16,.12)*smoothstep(55.,155.,U.cam.y);}
-  if(id==24u){c+=col*.39;}
-  if(id==14u){c*=1.35;}
-  if(id==10u){c+=vec3f(.03,.085,.045)*(.2+.8*b.r)*smoothstep(.45,.85,i.tint);}
-  if(id==11u||id==12u){
-   c=c*vec3f(1.28,1.16,1.03)+col*vec3f(.18,.145,.11);
-   if(id==12u){
-    let cnL=canalAt(p.xz);
-    let rTL=length(p.xz-vec2f(34.,-416.));
-    let isPortal=((abs(cnL.x)<4.4)||(abs(cnL.x-321.74)<13.5&&rTL>237.&&rTL<244.8))&&abs(cnL.y)<18.5&&p.y<9.34&&!(n.y>.75&&p.y<.2);
-    if(isPortal){c*=1.15;}
-    else if(abs(cnL.y)<22.){c+=vec3f(.14,.13,.10)*(1.-smoothstep(1.0,4.2,p.y));}
-   }
-  }
- }
- if(ch==1.){
-  if(id==14u){c*=1.48;}
-  if(id==13u||id==50u){c*=1.18;}
- }
- if(ch==4.){
-  if(id==23u){c*=.24;}
-  if(id==8u||id==9u){c*=.46;}
-  if(id==10u){c*=.48;}
-  if(id<=3u||id==7u||id==24u||id==16u){c*=.46;}
-  let recess=dot(p.xz,vec2f(.444,.896))-14.8;
-  if(id==25u){
-   let edge=smoothstep(-1.3,3.1,recess);
-   let hBark=map(vec2f(atan2(p.x,p.z)*4.5,(p.y-22.)*.42)).g;
-   return vec4f(vec3f(.002,.001,.0007)+vec3f(.21,.14,.082)*edge*edge*(.32+hBark),1.);
-  }
-  if((id==1u||id==7u)&&r<22.){
-   c*=.45+.55*smoothstep(13.,21.,r);
-   let lip=smoothstep(1.6,5.8,recess+.52*g.b);
-   c*=.012+.988*max(lip,smoothstep(18.,20.5,r));
-  }
- }
- if(ch==3.){
-  if(id<=3u){
-   let moon=c*vec3f(.95,1.,1.46)+vec3f(.034,.038,.066)*(.5+.65*g.b);
-   c=mix(moon,c,smoothstep(46.,96.,r));
-  }
-  if(id==10u||id==23u){
-   let rim=pow(clamp(1.-abs(dot(v,n)),0.,1.),2.4);
-   let moonLit=max(0.,dot(n,U.sun.xyz));
-   c=mix(c,c*vec3f(.58,.95,1.08)+vec3f(.009,.026,.024),.55);
-   c+=vec3f(.024,.050,.046)*rim*moonLit*.62;
-  }
-  if(id==20u||id==22u||id==18u){
-   c+=col*(vec3f(.24,.29,.44)*(.66+.33*n.y)+vec3f(.72,.24,.07)*max(0.,-n.x*sign(p.x)));
-  }
-  let fVec=vec3f(p.x*1.15,-6.,-185.)-p;
-  let fDir=normalize(fVec);
-  let fNorm=select(smoothstep(-.18,.72,dot(n,fDir)),smoothstep(-.12,.68,dot(n,fDir))*.55+.12,id==22u||id==20u);
-  let fDist=1./(1.+.018*dot(p.xz-vec2f(0.,-24.),p.xz-vec2f(0.,-24.)));
-  let fRim=pow(clamp(1.-abs(dot(v,n)),0.,1.),2.2)*smoothstep(-.3,.5,dot(n,vec3f(0.,-.2,-1.)));
-  c+=col*vec3f(2.1,.42,.075)*fDist*(fNorm+.45*fRim)*(1.+.12*sin(U.cam.w*8.));
- }
+ let gr=chGrade(p,n,v,id,r,d,b,g,i.tint,col,c);
+ if(gr.w>.5){return vec4f(gr.xyz,1.);}
+ c=gr.xyz;
  return vec4f(heightFog(p,d,v,c+glow,id,n.y),1.);
 }
 @fragment fn fs(i:Out)->@location(0) vec4f{return surface(i);}
