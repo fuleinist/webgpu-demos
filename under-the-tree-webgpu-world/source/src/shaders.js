@@ -186,7 +186,7 @@ fn sky(v:vec3f)->vec3f{
   if(U.wx.y==0.){c=mix(c,c*vec3f(.50,.86,1.62)+vec3f(.008,.032,.105),smoothstep(.12,.72,r)*(1.-a.a*cover*.62));}
   return c;
 }`
-const scene=common+light+dome+/*wgsl*/`
+const scene=common+light+dome+groundsLib+/*wgsl*/`
 @group(0) @binding(5) var ambient:texture_3d<f32>;
 @group(0) @binding(7) var closeShadow:texture_depth_2d;
 struct VIn{@builtin(instance_index) k:u32,@location(0) p:vec3f,@location(1) n:vec4f,@location(2) obj:vec4f};
@@ -314,10 +314,64 @@ fn vis(p:vec3f,facing:f32)->f32{
  }}
  return s/9.;
 }
-// Weight each projection by its facing area. Avoid edge-on texture streaks.
+// Branchless 2-fetch rotated biplanar projection (dominant + median axes, n^4 blend).
 fn triMap(p:vec3f,n:vec3f)->vec4f{
- let w=n*n*n*n;
- return (w.x*map(p.zy)+w.y*map(p.xz)+w.z*map(p.xy))/(w.x+w.y+w.z);
+ let an=abs(n);
+ let basis=mat2x2f(.869,-.494,.494,.869);
+ let ma=select(select(2u,1u,an.y>=an.z),select(2u,0u,an.x>=an.z),an.x>=an.y);
+ let mi=select(select(2u,1u,an.y<an.z),select(2u,0u,an.x<an.z),an.x<an.y);
+ let me=3u-ma-mi;
+ let uvA=select(select(basis*p.xy+.61,basis*p.xz+.36,ma==1u),basis*p.zy,ma==0u);
+ let uvB=select(select(basis*p.xy+.61,basis*p.xz+.36,me==1u),basis*p.zy,me==0u);
+ let wA=select(select(an.z,an.y,ma==1u),an.x,ma==0u);
+ let wB=select(select(an.z,an.y,me==1u),an.x,me==0u);
+ let w2=vec2f(wA,wB)*vec2f(wA,wB);let w=w2*w2;
+ return (map(uvA)*w.x+map(uvB)*w.y)/max(w.x+w.y,.0001);
+}
+fn perturbBump(p:vec3f,nBase:vec3f,h:f32,strength:f32)->vec3f{
+ let dPdx=dpdx(p);let dPdy=dpdy(p);
+ let r1=cross(dPdy,nBase);let r2=cross(nBase,dPdx);
+ let detN=dot(dPdx,r1);
+ let slope=dpdx(h)*r1+dpdy(h)*r2;
+ if(abs(detN)>1e-5&&strength>.001){
+  let sGrad=slope*sign(detN)*inverseSqrt(detN*detN+.18*dot(slope,slope)+1e-10);
+  return normalize(nBase-sGrad*strength);
+ }
+ return nBase;
+}
+fn envSky(r:vec3f)->vec3f{
+ let up=smoothstep(-.35,.65,r.y);
+ let ground=U.ambCol.rgb*.46;
+ let skyTone=mix(U.skyHor.rgb*.82+U.ambCol.rgb*.38,U.skyZen.rgb*1.18+U.ambCol.rgb*.32,smoothstep(.02,.68,max(0.,r.y)));
+ return mix(ground,skyTone,up)+U.sunCol.rgb*pow(max(0.,dot(r,U.sun.xyz)),14.)*.75*smoothstep(-.12,.18,r.y);
+}
+fn pbrLight(albedo:vec3f,n:vec3f,viewDir:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,directIn:f32,sunShad:f32,cel:f32,celW:f32,lift:f32,ch:f32,specVar:f32)->vec3f{
+ let r=clamp(roughIn,.06,1.);
+ let a=r*r;let a2=clamp(a*a+specVar,.0036,1.);
+ let ndl=max(0.,dot(n,l));
+ let ndv=max(.001,dot(n,viewDir));
+ let h=normalize(l+viewDir);
+ let ndh=max(0.,dot(n,h));
+ let vdh=max(0.,dot(viewDir,h));
+ let f0=mix(vec3f(.04),albedo,metal);
+ let fres=f0+(1.-f0)*pow(clamp(1.-vdh,0.,1.),5.);
+ let denom=ndh*ndh*(a2-1.)+1.;
+ let D=a2/(3.1415926*denom*denom+.0001);
+ let k=(r+1.)*(r+1.)*.125;
+ let geoG=(ndv/(ndv*(1.-k)+k))*(ndl/(ndl*(1.-k)+k));
+ let spec=D*geoG*fres/(4.*ndv*ndl+.001);
+ let kD=(1.-fres)*(1.-metal);
+ let rawLit=directIn*sunShad;
+ let celBand=smoothstep(.16-celW*.35,.16+celW*.65,rawLit)*.66+smoothstep(.58-celW*.35,.58+celW*.65,rawLit)*.34;
+ let effLit=mix(rawLit,celBand,cel);
+ let direct=(kD*albedo*effLit+spec*(ndl*sunShad)*mix(1.,.55,cel))*U.sunCol.rgb;
+ let coolTint=mix(vec3f(1.),vec3f(.84,.95,1.18),cel*(1.-celBand)*select(1.,.25,ch==3.));
+ let shadowLift=1.+lift*.35*select(1.,.2,ch==3.);
+ let bounce=max(0.,dot(n,normalize(vec3f(-l.x,.28,-l.z))))*U.sunCol.rgb*.045;
+ let envF=f0+(max(vec3f(1.-r),f0)-f0)*pow(clamp(1.-ndv,0.,1.),5.);
+ let specIBL=envSky(reflect(-viewDir,n))*envF*mix(.52,.08,r);
+ let indirect=albedo*(1.-metal)*(U.ambCol.rgb*coolTint*shadowLift*(.67+.28*n.y)+bounce)*occ+specIBL*occ;
+ return direct+indirect;
 }
 fn surface(i:Out)->vec4f{
  let id=select(i.id,2u,i.id==25u&&U.wx.y==0.);let p=i.p;let n=normalize(i.n);let d=distance(p,U.cam.xyz);let ch=U.wx.y;
@@ -340,6 +394,13 @@ fn surface(i:Out)->vec4f{
  var col=U.grass.rgb;
  var ao=.94;
  var glow=vec3f(0.);
+ var rough=.86;
+ var metal=0.;
+ var bumpH=.5;
+ var bumpStr=0.;
+ var groundWet=0.;
+ let g3=groundGrain3(p.xz,d);
+ let tr=groundTrackAt(p.xz);
  let r=length(p.xz);
  let facing=max(0.,dot(n,U.sun.xyz));
  var direct=facing;
@@ -385,8 +446,12 @@ fn surface(i:Out)->vec4f{
    }
   }
   col=mix(col,vec3f(.092,.162,.062)*(.74+.48*gDetail),cover);
+  bumpH=stone.r*.45+spall.g*.35+g3.r*.20-crack*.35;
+  bumpStr=mix(.11,.02,texFade);
+  rough=mix(.84,.64,cover*.5+g3.a*.3);
+  if(ruinFloor){groundWet=.34;}
   if(id==7u){ao*=.52+.48*smoothstep(0.,.55,i.tint);}
-  if(id==3u){ao*=.32+.95*i.tint;direct=.3+.59*facing;}
+  if(id==3u){ao*=.32+.95*i.tint;direct=.3+.59*facing;bumpStr=0.;}
  }else if(id<=3u){
   let mottle=map(p.xz*.008);
   let aFar=mix(a.r,.5,smoothstep(180.,520.,d));
@@ -422,6 +487,7 @@ fn surface(i:Out)->vec4f{
        let grassEdge=(1.-smoothstep(cn.z,cn.z+4.5,abs(cn.y)))*(1.-wet*.6);
        col=mix(col,vec3f(.085,.13,.048)*(.75+.4*gDetail),grassEdge*.35);
        col=mix(col,vec3f(.09,.08,.062)*(.65+.35*gDetail),wet*.72);
+       groundWet=max(groundWet,wet*.85);
       }
      }
     }
@@ -511,6 +577,9 @@ fn surface(i:Out)->vec4f{
    let grain=.96+.70*(fibre.r-.5)+.48*(fibre.g-.5)-.34*split+.24*(fineBark-.5);
    col*=mix(mix(1.,hatch,hatchFade*.72),grain*(.91+.09*ridge),collar);
   }
+  bumpH=bark*.42+vein.g*.38+fineBark*.20-fissure*.28;
+  bumpStr=mix(.14,.02,fineDist);
+  rough=mix(.90,.74,trunk*(1.-smoothstep(22.1,23.8,wood.y)));
   ao*=.42+.58*smoothstep(21.85,23.25,wood.y);
  }else if(id==10u||id==23u){
   var fleck=map((p.xz+p.y*vec2f(.46,1.))*.24);
@@ -624,12 +693,21 @@ fn surface(i:Out)->vec4f{
    let bevel=smoothstep(.435,.472,q.y)*(1.-seam)/(1.+fwW.y*4.);
    col*=1.-.54*seam;
    col*=1.-.10*smoothstep(.44,.48,q.y)/(1.+fwW.y*4.)+.06*bevel*(1.-dripFade);
+   var wRough=.85;
    if(ch==0.&&!onBridge){
+    let wMac=triMap(p*.019,n);
     let streak=smoothstep(.44,.76,map(vec2f(angW*1.65+bw.g*.12,p.y*.018)).r);
     let topZone=smoothstep(30.,49.,p.y)*(1.-smoothstep(49.2,52.,p.y));
     let baseStain=1.-smoothstep(0.,14.,p.y);
-    col*=1.-streak*topZone*.28-baseStain*(.20+.16*grime.r);
+    let wallMoss=smoothstep(.58,.86,wMac.g+.22*(grime.r-.5))*baseStain;
+    col*=mix(.90,1.08,wMac.r)*(1.-streak*topZone*.28-baseStain*(.20+.16*grime.r));
+    col=mix(col,col*vec3f(.72,.84,.62),wallMoss*.42);
+    wRough=mix(.86,.58,baseStain*.75+streak*topZone*.35);
+    ao*=.58+.42*smoothstep(0.,3.6,p.y);
    }
+   bumpH=bw.r*.42+grime.g*.32+fineC*.26-seam*.65+bevel*.18;
+   bumpStr=mix(.115,.02,dripFade);
+   rough=wRough;
   }
   ao*=.52+.48*smoothstep(9.,36.,p.y+grime.r*12.);
   if(onPortal){
@@ -676,6 +754,9 @@ fn surface(i:Out)->vec4f{
    let tile=mix(vec3f(.21,.068,.034),vec3f(.68,.26,.105),tMix)*(.72+.36*bF.b)*roofVar*(1.-.28*tileSeam*tileFade);
    let euroRoof=mix(vec3f(.19,.21,.25),vec3f(.47,.45,.43),tMix)*(.72+.34*bF.b)*(1.-(.22*slateRib+.16*smoothstep(.42,.49,rCourse)/(1.+fwR.y*4.5))*tileFade);
    col=select(tile,euroRoof,ch==2.);
+   bumpH=bF.b*.35-tileSeam*.65;
+   bumpStr=mix(.085,.015,cityFade);
+   rough=.72;
   }else if(id==50u){
    let course=smoothstep(.455,.5,abs(fract(p.y*1.15)-.5))*aaFade*(1.-cityFade)*select(.10,.14,ch==2.);
    col*=1.-course;
@@ -703,6 +784,10 @@ fn surface(i:Out)->vec4f{
    let gMask=glass*select(.72,1.,ch>=2.)*aaFade*(1.-cityFade*.68);
    col*=1.-select(.14,.20,ch>=2.)*(1.-aaFade)*select(1.,.35,isKeep);
    col=mix(col,vec3f(.036,.056,.080)*(.54+.76*bF.g)+.14*(trim+mullion*.35)*aaFade*(1.-cityFade),gMask);
+   bumpH=bF.g*.45-course*.5-frame*.32-gMask*.25;
+   bumpStr=mix(.075,.012,cityFade);
+   rough=mix(.84,.16,gMask);
+   if(ch==0.){ao*=.64+.36*smoothstep(0.,1.8,p.y);}
    if(ch==3.){
     let fire=smoothstep(.68,.80,bF.r+.23*(bF.g-.5));
     glow=vec3f(3.,.53,.035)*fire*glass*aaFade*(1.-cityFade*.55);
@@ -721,25 +806,23 @@ fn surface(i:Out)->vec4f{
   }
  }
  else if(id==18u){
-  let metalSpec=pow(max(0.,dot(reflect(-U.sun.xyz,n),v)),28.)*.35;
-  col=select(vec3f(.56,.49,.34),vec3f(.34,.37,.41),ch==3.)*(.88+.22*b.b)+U.sunCol.rgb*metalSpec*.35;
+  col=select(vec3f(.56,.49,.34),vec3f(.34,.37,.41),ch==3.)*(.88+.22*b.b);
+  metal=.88;rough=.28;
  }
- else if(id==19u){col=vec3f(.94,.72,.36);glow=col*.81;}
+ else if(id==19u){col=vec3f(.94,.72,.36);glow=col*.81;rough=.35;}
  else if(id==20u){
-  let coat=pow(max(0.,dot(reflect(-U.sun.xyz,n),v)),22.)*.18;
-  let fres=pow(clamp(1.-max(0.,dot(n,v)),0.,1.),3.);
-  col=vec3f(.065,.096,.104)*(.90+.18*b.g)+U.skyHor.rgb*fres*.07+U.sunCol.rgb*coat*.28;
+  col=vec3f(.065,.096,.104)*(.90+.18*b.g);
+  metal=.18;rough=.22;
   if(ch>=2.&&r<30.){ao*=.74+.26*smoothstep(20.8,22.5,p.y);}
  }
  else if(id==21u){
-  let fresG=clamp(.18+.72*pow(clamp(1.-max(0.,dot(n,v)),0.,1.),2.6),0.,.85);
-  let specG=pow(max(0.,dot(reflect(-U.sun.xyz,n),v)),48.)*.45;
-  col=mix(vec3f(.12,.18,.23),U.skyHor.rgb*.58,fresG*.55)+U.sunCol.rgb*specG*.32;
+  col=vec3f(.14,.20,.25);
+  metal=.06;rough=.10;
   if(ch>=2.&&r<30.){ao*=.78+.22*smoothstep(20.8,22.5,p.y);}
  }
  else if(id==22u){
-  let paintSpec=pow(max(0.,dot(reflect(-U.sun.xyz,n),v)),18.)*.12;
-  col=select(vec3f(.29,.29,.18),vec3f(.13,.135,.095)*(.78+.38*b.r+.18*g.b),ch==3.)+U.sunCol.rgb*paintSpec*.22;
+  col=select(vec3f(.29,.29,.18),vec3f(.13,.135,.095)*(.78+.38*b.r+.18*g.b),ch==3.);
+  metal=.35;rough=.46;
   if(ch>=2.&&r<30.){ao*=.72+.28*smoothstep(20.8,22.8,p.y);}
  }
  else if(id==26u){
@@ -849,21 +932,35 @@ fn surface(i:Out)->vec4f{
    }
   }
  }
- let lit=vis(p+.05*n,facing);
- let rim=pow(clamp(1.-abs(dot(v,n)),0.,1.),3.);
+ let isGround=id==1u||id==2u||(id==24u&&n.y>.65);
+ var lit=vis(p+.05*n,facing);
+ if(isGround){
+  let isPlaza=id==24u;
+  var gs=GroundSurface(col,(g3.gb-.5)*select(.55,.85,isPlaza),select(mix(.82,.94,g3.a),mix(.72,.88,g3.a),isPlaza),0.,ao,lit,(g3.r-.5)*.05,select(.78,.62,isPlaza));
+  groundCavities(&gs,U.sun.xyz,n);
+  groundWetness(&gs,max(groundWet,G.env.x*.45));
+  groundTrackApply(&gs,tr,groundTrackSlope(p.xz,d),select(.42,0.,isPlaza));
+  col=gs.colour*(.90+.20*g3.r);
+  rough=gs.rough;
+  ao=gs.ao;
+  lit=gs.lit;
+  if(!ruinFloor){
+   bumpH=g3.r*.78+(gs.slope.x+gs.slope.y)*.14;
+   bumpStr=mix(select(.075,.095,isPlaza),.015,smoothstep(18.,95.,d));
+  }else{bumpH=mix(bumpH,g3.r,.25);}
+ }
+ let nBump=perturbBump(p,n,bumpH,bumpStr);
+ let N=select(n,nBump,bumpStr>.001);
+ let dndu=dpdx(N);let dndv=dpdy(N);
+ let specVar=min(.25*(dot(dndu,dndu)+dot(dndv,dndv)),.10);
+ let rim=pow(clamp(1.-abs(dot(v,N)),0.,1.),3.);
  let cel=U.style.x;
  let celW=max(.04,U.style.y);
- let rawLit=direct*lit;
- let celBand=smoothstep(.16-celW*.35,.16+celW*.65,rawLit)*.66+smoothstep(.58-celW*.35,.58+celW*.65,rawLit)*.34;
- let effLit=mix(rawLit,celBand,cel);
- let key=U.sunCol.rgb*effLit;
- let coolTint=mix(vec3f(1.),vec3f(.84,.95,1.18),cel*(1.-celBand)*select(1.,.25,ch==3.));
- let shadowLift=1.+U.style.z*.35*select(1.,.2,ch==3.);
  let gMod=mix(g.g,.46,texFade);
- var c=col*(U.ambCol.rgb*coolTint*shadowLift*(.67+.28*n.y)+key)*ao*mix(.82+.26*gMod+.12*b.b,.90+.14*gMod+.06*b.b,cel*.55);
+ let grainMod=mix(.82+.26*gMod+.12*b.b,.90+.14*gMod+.06*b.b,cel*.55);
+ var c=pbrLight(col,N,v,U.sun.xyz,rough,metal,ao,direct,lit,cel,celW,U.style.z,ch,specVar)*grainMod;
  if(id==8u||id==9u||id==10u){c*=1.-.35*rim;}
  if(ch==0.){
-  if(id<=7u||(id>=30u&&id<50u)){c*=mix(.28,1.,smoothstep(2.,11.,d));}
   if((id>=11u&&id<=14u)||id==50u){c+=col*vec3f(.19,.16,.12)*smoothstep(55.,155.,U.cam.y);}
   if(id==24u){c+=col*.39;}
   if(id==14u){c*=1.35;}
@@ -882,7 +979,6 @@ fn surface(i:Out)->vec4f{
  if(ch==1.){
   if(id==14u){c*=1.48;}
   if(id==13u||id==50u){c*=1.18;}
-  if(id<=6u||(id>=30u&&id<50u)){c*=mix(.32,1.,smoothstep(2.,17.,d));}
  }
  if(ch==4.){
   if(id==23u){c*=.24;}

@@ -1,11 +1,12 @@
 const F=new Float64Array(32),UB=new Float32Array(68),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,closeSunPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
-let terrain,farHills,valley,works,giantTree,cells,instances,ambient,rampart,cities,vapourMap
+let terrain,farHills,valley,works,giantTree,cells,instances,ambient,rampart,cities,vapourMap,groundSys
 let uni,tex,shadow,closeShadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0,tuning=false,copyTimer=0,camRoll=0,fovBoost=0
-let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
+let last=0,lastDt=.016,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
+const gSurf={kind:'grass',wet:.16,hard:false,depth:.38,rim:.24,wear:.52},gOpts={flying:false,paused:true,surface:gSurf}
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 let flightPipe,flightBG,burstPipe,burstBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
 // Per-chapter painterly style defaults: [celStrength, celSoftness, shadowLift, cloudCrisp]
@@ -55,7 +56,7 @@ function setChapter(index){
  const prev=VIEWS[chapter][viewIdx]
  if(ready&&!flying&&F[0]===prev[1]&&F[1]===prev[2]&&F[2]===prev[3])
   aim(...VIEWS[index][viewIdx].slice(1))
- chapter=index
+ chapter=index;if(groundSys)groundSys.clear()
  $('chapter').value=chapters[index]
  syncViews()
  if(ready&&override<0)storage('underTreeChapter',chapters[index])
@@ -232,6 +233,14 @@ function render(){
  dev.queue.writeBuffer(uni,0,UB)
  sortCells()
  let enc=dev.createCommandEncoder()
+ if(groundSys){
+  const inCanal=chapter===0&&abs(F[0]+96)<24,hardSurf=(chapter===0&&F[2]<-170)||chapter===4
+  gSurf.kind=inCanal?'mud':hardSurf?'stone':'grass'
+  gSurf.wet=inCanal?.62:chapter===4?.34:chapter===3?.24:.16
+  gSurf.hard=hardSurf;gSurf.depth=hardSurf?0:inCanal?.52:.36;gSurf.rim=hardSurf?0:.24;gSurf.wear=hardSurf?.32:.55
+  gOpts.flying=flying;gOpts.paused=paused
+  groundSys.update(enc,F[0],F[2],F[8],F[10],lastDt,gOpts)
+ }
  landscape(enc)
  blitPass(enc,rayPass);blitPass(enc,blurPass)
  for(let i=0;i<bloomPass.length;i++)blitPass(enc,bloomPass[i])
@@ -254,6 +263,7 @@ async function bake(){
  makeWorld(new Float32Array(g.getMappedRange()));g.unmap();g.destroy()
  tex=image(1024,1024,'rgba8unorm',1,true,T.STORAGE_BINDING)
  compute(detail,[tex],128,128)
+ groundSys=createGroundSystem(dev,LV)
 
  closeShadow=image(SHADOW,SHADOW,'depth16unorm',1,true)
  shadow=image(SHADOW_WIDE,SHADOW_WIDE,'depth16unorm',1,true)
@@ -268,8 +278,8 @@ async function bake(){
  closeSunPass=pass(null,closeShadow);closeSunBG=group(closeSunPipe,uni)
  bakeLight()
 
- solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow)
- sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow)
+ solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni)
+ sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
  flightBG=group(flightPipe,uni);burstBG=group(burstPipe,uni)
  seedBG=group(seedPipe,uni)
@@ -292,7 +302,7 @@ function aim(x,y,z,a,b,c){
  F[0]=x;F[1]=y;F[2]=z;F[3]=Math.atan2(a-x,z-c);F[4]=Math.atan2(b-y,hypot(a-x,c-z))
  F[8]=F[9]=F[10]=0
 }
-function pose(n){viewIdx=n;$('views').value=n;flying=bench=false;camRoll=fovBoost=0;aim(...VIEWS[chapter][n].slice(1))}
+function pose(n){viewIdx=n;$('views').value=n;flying=bench=false;camRoll=fovBoost=0;aim(...VIEWS[chapter][n].slice(1));if(groundSys)groundSys.clear()}
 function collide(){
   let x=F[0]=clamp(F[0],-900,900),y=F[1]=clamp(F[1],.56,chapter?450:2000),z=F[2]=clamp(F[2],-1250,260)
  for(let j=0;j<obstacles.length;j++){
@@ -358,7 +368,7 @@ function tune(){
  if(pix!==prevPix)dirty=true
 }
 function frame(now){
- let dt=last?(now-last)*.001:.016;last=now
+ let dt=last?(now-last)*.001:.016;last=now;lastDt=min(.06,dt)
  dtAvg+=.06*(dt*1000-dtAvg)
  if(!stamp){ms=dtAvg;if(hook)hook(dt*1000)}
  let step=min(dt,.1)
