@@ -15,7 +15,7 @@ for(let f of ['index','dev','readable']){
  if(matches||(f==='index'&&h.length>=150000))process.exitCode=1
 }
 // Evaluate the same normalized tree and chapter scale used by the vertex shader.
-const {m,giant,heights,VIEWS,air,birds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
+const {m,giant,heights,VIEWS,air,birds,dayBirds,margin,tours,layout}=runInNewContext(read('source/src/math.js','utf8')+'\n'+read('source/src/world.js','utf8')+`
 const upload=m=>m,buffer=a=>a,B={VERTEX:1}
 const layout={townX,townZ,arcR,arcZ,offsetZ,filletR,districtH,roseH,sinaR,roseR,mariaR,mariaZ,
  gates:[],portals:[],ends:[],panels:[0,0],district:0,inner:0,clearance:Infinity,props:Infinity,bridges:[],mills:0,houses:0,cars:0,extra1Cars:0,extra2Vehicles:0}
@@ -79,7 +79,7 @@ for(const {mesh,outer} of district.blocks){
 }
 Mesh.prototype.sweep=origSweep
 const margin=min(...tours[4].map(([x,y,z])=>hypot(x,z)-giantRadius(y)))
-;({m:tree(),giant:redwood(),heights,VIEWS,air:flight([[200,50,-400]]),birds:flight(null),margin,tours,layout})`)
+;({m:tree(),giant:redwood(),heights,VIEWS,air:flight([[200,50,-400]]),birds:flight(null,4),dayBirds:flight(null,3),margin,tours,layout})`)
 const {townX,townZ,arcR,arcZ,offsetZ,filletR,districtH,roseH,sinaR,roseR,mariaR,mariaZ}=layout
 console.log('Scene 1',layout)
 assert.deepEqual([sinaR,roseR,mariaR],[250000,380000,480000])
@@ -131,6 +131,13 @@ for(let i=0;i<birds.lanes.length;i+=4){
 }
 assert(orbitGap>2,'Bird orbit intersects tour')
 console.log('Bird orbit clearance',orbitGap.toFixed(2))
+// Chapters 1-3 carry the 28-bird daylight flock: 14 low over the hill, 14 high over the valley.
+assert.equal(dayBirds.count,28)
+for(let i=0;i<dayBirds.lanes.length;i+=4){
+ assert(dayBirds.lanes[i]>=28&&dayBirds.lanes[i]<=148)
+ assert(dayBirds.lanes[i+1]>=35&&dayBirds.lanes[i+1]<=88)
+}
+console.log('Daylight flock',dayBirds.count)
 assert.equal(air.count,48)
 assert.equal(air.lanes.length,48*4)
 assert.equal(air.model.k-air.solid,3*10*6,'Unexpected geometry after the impact quads')
