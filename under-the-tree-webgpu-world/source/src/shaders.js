@@ -186,7 +186,7 @@ fn sky(v:vec3f)->vec3f{
   if(U.wx.y==0.){c=mix(c,c*vec3f(.50,.86,1.62)+vec3f(.008,.032,.105),smoothstep(.12,.72,r)*(1.-a.a*cover*.62));}
   return c;
 }`
-const scene=common+light+dome+groundWGSL+/*wgsl*/`
+const scene=common+light+dome+groundsLib+/*wgsl*/`
 @group(0) @binding(5) var ambient:texture_3d<f32>;
 @group(0) @binding(7) var closeShadow:texture_depth_2d;
 struct VIn{@builtin(instance_index) k:u32,@location(0) p:vec3f,@location(1) n:vec4f,@location(2) obj:vec4f};
