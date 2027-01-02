@@ -213,9 +213,39 @@ fn groundTrackSlope(p:vec2f,d:f32)->vec2f{
  let hb=b.g*.55-b.r;let hf=f.g*.55-f.r;
  return vec2f(hl-hr,hb-hf)*2.6;
 }
+
+// Apply reactive footprint bed to a surface: snow/soft cover gets cool compressed
+// troughs with raised rims, bare/hard ground gets damp wear darkening only.
+fn groundTrackApply(s:ptr<function,GroundSurface>,tr:vec4f,trS:vec2f,cover:f32){
+ if(cover>.12){
+  let sTr=tr.r*cover;
+  (*s).colour=mix((*s).colour,(*s).colour*vec3f(.78,.86,.98),sTr*.48);
+  (*s).colour=mix((*s).colour,min(vec3f(1.),(*s).colour*1.08),tr.g*cover*.38);
+  (*s).slope+=trS*cover*.75;
+  (*s).rough=mix((*s).rough,.34,sTr*.45);
+  (*s).depth-=sTr*.055;
+  (*s).ao*=1.-sTr*.22;
+ }else{
+  (*s).colour*=1.-tr.b*.18;
+  (*s).slope+=trS*.35;
+  (*s).depth-=tr.r*.024;
+ }
+}
 `
 
-function createGroundSystem(dev,lv,mipCode){
+const groundMipGen=/*wgsl*/`
+@group(0) @binding(0) var srcM:texture_2d<f32>;
+@group(0) @binding(1) var dstM:texture_storage_2d<rgba8unorm,write>;
+@compute @workgroup_size(8,8) fn cs(@builtin(global_invocation_id) id:vec3u){
+ let d=textureDimensions(dstM);
+ if(id.x>=d.x||id.y>=d.y){return;}
+ let q=vec2i(id.xy)*2;
+ let c=(textureLoad(srcM,q,0)+textureLoad(srcM,q+vec2i(1,0),0)+textureLoad(srcM,q+vec2i(0,1),0)+textureLoad(srcM,q+vec2i(1,1),0))*.25;
+ textureStore(dstM,id.xy,c);
+}
+`
+
+function createGroundSystem(dev,lv,mipCode=groundMipGen){
  const gSize=512,gLevels=10
  const grainTex=dev.createTexture({size:[gSize,gSize],format:'rgba8unorm',mipLevelCount:gLevels,usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
  compute(groundGrainGen,[grainTex.createView({baseMipLevel:0,mipLevelCount:1})],gSize/8,gSize/8)
@@ -259,6 +289,7 @@ function createGroundSystem(dev,lv,mipCode){
    hasPos=false;stride=0
   },
   surfaceAt(x,z,opts){
+   if(opts&&opts.surface)return opts.surface
    const cold=!!(opts&&opts.winter)
    const h=opts&&opts.hour!=null?opts.hour:0
    const wetBase=cold?.12:([.18,.42,.05,.24,0][h]??.18)
@@ -271,7 +302,9 @@ function createGroundSystem(dev,lv,mipCode){
   update(enc,x,z,vx,vz,dt,opts){
    const info=sys.surfaceAt(x,z,opts)
    sys.lastKind=info.kind
-   if(abs(info.wet-curWet)>.01){prevWet=curWet;curWet=info.wet}
+   const wNew=info.wet!=null?info.wet:0
+   if(wNew>=curWet){curWet=wNew;if(wNew>prevWet)prevWet=wNew}
+   else{if(curWet>prevWet)prevWet=curWet;curWet=wNew;prevWet=max(curWet,prevWet-(dt||.016)*.08)}
    groundUB[0]=ox;groundUB[1]=oz;groundUB[2]=span;groundUB[3]=reactive?1:0
    groundUB[4]=curWet;groundUB[5]=prevWet;groundUB[6]=opts&&opts.wear!=null?opts.wear:.55;groundUB[7]=lv
    sys.stepPulse=0
@@ -303,9 +336,13 @@ function createGroundSystem(dev,lv,mipCode){
     const isSnow=info.kind==='snow'
     stampUB[0]=ox;stampUB[1]=oz;stampUB[2]=span;stampUB[3]=shifted?1:0
     stampUB[4]=fx;stampUB[5]=fz;stampUB[6]=cy;stampUB[7]=sy
-    stampUB[8]=stepped?(isSnow?.92:.48):0
-    stampUB[9]=stepped?(isSnow?.88:.36):0
-    stampUB[10]=stepped?(isSnow?.78:.55):0
+    const soft=stepped&&!info.hard
+    const dAmt=info.depth!=null?info.depth:(isSnow?.92:.48)
+    const rAmt=info.rim!=null?info.rim:(isSnow?.88:.36)
+    const wAmt=info.wear!=null?info.wear:(isSnow?.78:.55)
+    stampUB[8]=soft?dAmt:0
+    stampUB[9]=soft?rAmt:0
+    stampUB[10]=stepped?wAmt:0
     stampUB[11]=stepped?(isSnow?.15:curWet*.7):0
     stampUB[12]=prevOx;stampUB[13]=prevOz
     stampUB[14]=isSnow?.24:.21;stampUB[15]=isSnow?.11:.095

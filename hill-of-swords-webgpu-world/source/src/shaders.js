@@ -384,8 +384,30 @@ fn world(i:VIn)->Out{
 }
 @fragment fn back(i:Screen)->@location(0) vec4f{return vec4f(sky(normalize(ray(i.uv))),1.);}
 fn stone(p:vec3f,n:vec3f)->vec4f{
- let w=n*n;
- return w.x*map(p.zy)+w.y*map(p.xz)+w.z*map(p.xy);
+ let an=abs(n);
+ let basis=mat2x2f(.869,-.494,.494,.869);
+ // Branchless 2-fetch rotated biplanar projection (dominant + median axes, n^4 blend).
+ let ma=select(select(2u,1u,an.y>=an.z),select(2u,0u,an.x>=an.z),an.x>=an.y);
+ let mi=select(select(2u,1u,an.y<an.z),select(2u,0u,an.x<an.z),an.x<an.y);
+ let me=3u-ma-mi;
+ let uvA=select(select(basis*p.xy+.61,basis*p.xz+.36,ma==1u),basis*p.zy,ma==0u);
+ let uvB=select(select(basis*p.xy+.61,basis*p.xz+.36,me==1u),basis*p.zy,me==0u);
+ let wA=select(select(an.z,an.y,ma==1u),an.x,ma==0u);
+ let wB=select(select(an.z,an.y,me==1u),an.x,me==0u);
+ let w2=vec2f(wA,wB)*vec2f(wA,wB);
+ let w=w2*w2;
+ return (map(uvA)*w.x+map(uvB)*w.y)/max(w.x+w.y,.0001);
+}
+fn perturbBump(p:vec3f,nBase:vec3f,h:f32,strength:f32)->vec3f{
+ let dPdx=dpdx(p);let dPdy=dpdy(p);
+ let r1=cross(dPdy,nBase);let r2=cross(nBase,dPdx);
+ let detN=dot(dPdx,r1);
+ let slope=dpdx(h)*r1+dpdy(h)*r2;
+ if(abs(detN)>1e-5){
+  let sGrad=slope*sign(detN)*inverseSqrt(detN*detN+.18*dot(slope,slope)+1e-10);
+  return normalize(nBase-sGrad*strength);
+ }
+ return nBase;
 }
 fn sampleFieldShadow(l:vec3f,snow:bool,soft:f32)->f32{
  if(!PCF&&!snow){return textureSampleCompareLevel(weaponShadow,comp,l.xy,l.z-.00024);}
@@ -431,6 +453,35 @@ fn envSky(r:vec3f)->vec3f{
  let base=mix(ground,skyTone,up);
  let sunGlint=U.sunCol.rgb*pow(max(0.,dot(r,sun)),12.)*.85*smoothstep(-.12,.18,r.y);
  return base+sunGlint;
+}
+fn pbrLight(albedo:vec3f,n:vec3f,viewDir:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,sunShad:f32)->vec3f{
+ let r=clamp(roughIn,.06,1.);
+ let a=r*r;let a2=a*a;
+ let ndl=max(0.,dot(n,l));
+ let ndv=max(.001,dot(n,viewDir));
+ let h=normalize(l+viewDir);
+ let ndh=max(0.,dot(n,h));
+ let vdh=max(0.,dot(viewDir,h));
+ let f0=mix(vec3f(.04),albedo,metal);
+ let fres=f0+(1.-f0)*pow(clamp(1.-vdh,0.,1.),5.);
+ let denom=ndh*ndh*(a2-1.)+1.;
+ let D=a2/(3.1415926*denom*denom+.0001);
+ let k=(r+1.)*(r+1.)*.125;
+ let geoG=(ndv/(ndv*(1.-k)+k))*(ndl/(ndl*(1.-k)+k));
+ let spec=D*geoG*fres/(4.*ndv*ndl+.001);
+ let kD=(1.-fres)*(1.-metal);
+ let direct=(kD*albedo/3.1415926+spec)*U.sunCol.rgb*(ndl*sunShad)*2.35;
+ let skyUp=clamp(.5+.5*n.y,0.,1.);
+ let hemi=mix(U.ambCol.rgb*.82,mix(U.skyHor.rgb*.46+U.ambCol.rgb*.48,U.skyZen.rgb*.60+U.ambCol.rgb*.45,skyUp),skyUp);
+ let bounceDir=normalize(vec3f(-l.x,.26,-l.z));
+ let bounce=max(0.,dot(n,bounceDir))*U.sunCol.rgb*.055;
+ let envF=f0+(max(vec3f(1.-r),f0)-f0)*pow(clamp(1.-ndv,0.,1.),5.);
+ let specIBL=envSky(reflect(-viewDir,n))*envF*mix(.52,.10,r);
+ let aoVis=occ*mix(.55,1.,occ);
+ let aoCol=vec3f(aoVis)+albedo*(1.-aoVis)*aoVis*.75;
+ let coolFill=mix(vec3f(1.),vec3f(.86,.93,1.12),(1.-ndl*sunShad)*.36);
+ let indirect=albedo*(1.-metal)*(hemi*coolFill+bounce)*aoCol+specIBL*occ;
+ return direct+indirect;
 }
 @fragment fn weaponFS(i:WOut)->@location(0) vec4f{
  let p=i.p;let id=i.id;let geoN=normalize(i.n);
@@ -489,9 +540,15 @@ fn envSky(r:vec3f)->vec3f{
   slope+=vec2f((slashDiag-slashCross)*.28,(slashVer*.26+(slashDiag+slashCross)*.28))*dsHeroScr;
  }
  let N=normalize(geoN+T*slope.x+B*slope.y);
+ // Tokuyoshi-Kaplanyan geometric specular AA (evaluated outside divergent branches for uniform control flow).
+ let dndu=dpdx(N);let dndv=dpdy(N);
+ let specVar=min(.25*(dot(dndu,dndu)+dot(dndv,dndv)),.10);
+ // GroundsJS 3-scale grain & reactive bed for physically grounded soil/snow blade collars.
+ let g3W=groundGrain3(p.xz,d);
+ let trW=groundTrackAt(p.xz);
  // Ground-contact soil, subtle localized rust patches and pitting near the buried base.
- let baseMask=1.-smoothstep(-.04,.44+seed*.22,groundH);
- let soilMask=smoothstep(.30,.82,baseMask*(.68+.48*(1.-fm.a)))*select(1.,.20,isLeather)*select(1.,0.,isPale);
+ let baseMask=1.-smoothstep(-.04,.45+seed*.20,groundH);
+ let soilMask=smoothstep(.28,.80,baseMask*(.62+.42*(1.-fm.a)+.24*g3W.r+trW.b*.22))*select(1.,.20,isLeather)*select(1.,0.,isPale);
  let rustField=fm.a*.64+fmFine.a*.36;
  let rustPatch=smoothstep(.48,.82,map(p.xz*.55+vec2f(seed*3.7,p.y*.45)).r);
  let rustRate=select(.14+seed*.32,.12,isDS);
@@ -581,11 +638,12 @@ fn envSky(r:vec3f)->vec3f{
   metal=mix(metal,.06,bloodMask*.88);
   rough=mix(rough,.66,bloodMask*.74);
  }
- let soilCol=vec3f(.095,.078,.062);
- baseCol=mix(baseCol,soilCol,soilMask*.88);
+ let baseWet=clamp(G.env.x+trW.a*.55,0.,1.)*baseMask*select(1.,0.,U.wx.y==4.);
+ let soilCol=vec3f(.095,.078,.062)*(.76+.46*g3W.r)*(1.-.32*baseWet);
+ baseCol=mix(baseCol,soilCol,soilMask*.90);
  metal=mix(metal,0.,soilMask);
- rough=mix(rough,.93,soilMask);
- baseCol*=pitDark;
+ rough=mix(rough,mix(.93,.48,baseWet),soilMask);
+ baseCol*=pitDark*(1.-.18*baseWet*(1.-soilMask));
  // Direct shadow + self-shadowing from high-res weapon shadow map.
  let vis=pcf(p+geoN*.016+sun*.014,0.);
  let broad=map(p.xz*.013);
@@ -597,14 +655,15 @@ fn envSky(r:vec3f)->vec3f{
  let H=normalize(sun+v);
  let ndh=max(0.,dot(N,H));
  let vdh=max(0.,dot(v,H));
- let r2=rough*rough;
- // Anisotropic GGX specular along blade length T.
+ let aaRough=sqrt(sqrt(clamp(rough*rough*rough*rough+specVar,1e-4,1.)));
+ let r2=aaRough*aaRough;
+ // Anisotropic GGX specular along blade length T with geometric specular AA.
  let aT=max(.035,r2*(1.-aniso));
  let aB=max(.035,r2*(1.+aniso));
  let tdh=dot(T,H);let bdh=dot(B,H);
  let denom=(tdh*tdh)/(aT*aT)+(bdh*bdh)/(aB*aB)+ndh*ndh;
  let D=1./(3.14159*aT*aB*max(.0001,denom*denom));
- let kG=(rough+1.)*(rough+1.)*.125;
+ let kG=(aaRough+1.)*(aaRough+1.)*.125;
  let G=(ndv/(ndv*(1.-kG)+kG))*(ndl/(ndl*(1.-kG)+kG));
  let F0=mix(vec3f(.04),baseCol,metal);
  let F=F0+(vec3f(1.)-F0)*pow(1.-vdh,5.);
@@ -612,11 +671,11 @@ fn envSky(r:vec3f)->vec3f{
  let diff=(vec3f(1.)-F)*(1.-metal)*baseCol/3.14159;
  // Indirect lighting: deep indigo shadow side + crisp anisotropic sky reflection.
  let hemi=.42+.58*clamp(N.y*.5+.5,0.,1.);
- let baseOcc=1.-.54*cont.r*smoothstep(.55,-.05,groundH);
+ let baseOcc=(1.-.54*cont.r*smoothstep(.55,-.05,groundH))*(1.-.22*baseMask*(1.-g3W.r));
  let occ=ao*cav*baseOcc;
- let Fenv=F0+(max(vec3f(1.-rough),F0)-F0)*pow(1.-ndv,4.2);
+ let Fenv=F0+(max(vec3f(1.-aaRough),F0)-F0)*pow(1.-ndv,4.2);
  let envDiff=(1.-metal)*baseCol*amb*hemi*1.32;
- let envRefl=envSky(reflect(-v,N))*Fenv*(1.-.38*rough)*mix(.56,1.,smoothstep(-.3,.45,N.y))
+ let envRefl=envSky(reflect(-v,N))*Fenv*(1.-.38*aaRough)*mix(.56,1.,smoothstep(-.3,.45,N.y))
   +baseCol*amb*(.16+.22*fm.a)*metal*hemi;
  // Warm backlit grazing rim on blade edges, bevels, guard tops and shoulders.
  let backAlign=pow(max(0.,dot(-v,sun)),1.7);
@@ -631,7 +690,7 @@ fn envSky(r:vec3f)->vec3f{
  // Winter snow caps on upward faces, base snow mounding & rime in Dragon Slayer notches.
  if(U.wx.z>.5){
   let cap=smoothstep(.26,.68,N.y+.12*(fm.a-.5))*select(1.,.35,isLeather);
-  let baseSnow=smoothstep(.24,-.04,groundH+.08*(fm.a-.5))*select(1.,0.,isLeather);
+  let baseSnow=smoothstep(.26,-.04,groundH+.08*(fm.a-.5)+.06*(g3W.r-.5)-trW.g*.08)*select(1.,0.,isLeather);
   let notchRime=select(0.,smoothstep(.76,.52,cav)*.58,isDS);
   let frost=select(0.,smoothstep(.74,.94,1.-fm.a)*.18,isBlade||id==15u);
   let ice=vec3f(.89,.94,1.0)*(amb*(.50+.45*N.y)+key*(.08+.84*ndl)*vis)*(.84+.22*fm.a);
@@ -658,13 +717,15 @@ fn surface(i:Out)->vec4f{
   if(id==2u){
     let blue=mix(U.fogCol.rgb,vec3f(.11,.20,.34),U.effect.w*.85);
     let f=stone(p*.038,normal);let crag=stone(p*.12,normal);
-    let lit=max(0.,dot(normal,sun));
-    let rockCol=amb*(.24+.50*normal.y)+key*.095*lit*(.65+.55*crag.g);
+    let nHill=perturbBump(p,normal,f.r*.55+crag.g*.45,mix(.08,.02,smoothstep(60.,240.,d)));
     let treeBand=smoothstep(-2.,4.,p.y)*(1.-smoothstep(6.,11.,p.y))*smoothstep(-10.,-35.,p.x)*smoothstep(.35,.72,crag.r);
-    let tinted=mix(rockCol*(.22+.88*f.g),rockCol*.28,treeBand*.65*(1.-U.wx.z));
+    let baseRock=mix(vec3f(.19,.20,.21),vec3f(.30,.31,.33),f.g)*(.72+.52*crag.g);
+    let hillAlbedo=mix(baseRock,vec3f(.08,.11,.07),treeBand*.65*(1.-U.wx.z));
+    let snowHill=mix(hillAlbedo,vec3f(.86,.91,.98)*(.82+.28*f.g),U.wx.z*smoothstep(.15,.65,nHill.y+.20*(f.r-.5)));
+    let litHill=pbrLight(snowHill,nHill,v,sun,mix(.88,.62,U.wx.z),0.,.78+.22*nHill.y,mix(.55,.85,U.wx.z));
     let mist=clamp(1.-exp(-max(0.,d-24.)*.0062)+.24*(1.-smoothstep(-5.,12.,p.y))+.16*(f.r-.5),0.,.92);
-    let ridge=mix(tinted,blue,mist)+.22*U.skyHor.rgb*smoothstep(125.,240.,d);
-    let frost=mix(rockCol*(.62+.65*f.g),U.fogCol.rgb,.38+.54*mist);
+    let ridge=mix(litHill,blue,mist)+.22*U.skyHor.rgb*smoothstep(125.,240.,d);
+    let frost=mix(litHill,U.fogCol.rgb,.38+.54*mist);
     return vec4f(mix(ridge,frost,U.wx.z),1.);
   }
   let broad=map(p.xz*.013);
@@ -692,14 +753,16 @@ fn surface(i:Out)->vec4f{
     let trackTint=mix(snowBase,snowBase*vec3f(.74,.82,.94),tr.r*.46)*(1.+tr.g*.14);
     var gs=GroundSurface(trackTint,trS,mix(.68,.38,tr.b),0.,1.-tr.r*.28,1.,-tr.r*.045-(1.-g3.r)*.012,.22);
     groundCavities(&gs,sun,n);
-    let fill=amb*(.52+.48*n.y)*shadeDepth*(.74+.26*horizon)*gs.ao;
-    let direct=key*(.10+.90*max(0.,slope))*(.05+.95*vis)*(.44+.56*opening)*horizon*gs.lit;
-    // View-dependent crystalline snow micro-sparkle (muted inside compressed boot treads, crisp on rims).
-    let H=normalize(sun+v);
-    let glintMask=smoothstep(.76,.95,g3.a)*smoothstep(.55,.88,map(p.xz*3.8+v.xz*.4).r)*(1.-tr.r*.65+tr.g*.35);
-    let sparkle=key*pow(max(0.,dot(n,H)),42.)*glintMask*vis*horizon*1.85;
     let baseDark=1.-.62*max(cont.g*.92,cont.r*.95);
-    c=(gs.colour*(fill+direct)+sparkle)*(.76+.24*ao)*baseDark;
+    let snowOcc=(.76+.24*ao)*gs.ao*baseDark*shadeDepth;
+    let snowShad=(.08+.92*vis)*(.44+.56*opening)*horizon*gs.lit;
+    c=pbrLight(gs.colour,n,v,sun,gs.rough,0.,snowOcc,snowShad);
+    // Crisp crystalline snow micro-glint (muted inside compressed boot treads, bright on displaced rims).
+    let H=normalize(sun+v);
+    let glintMask=smoothstep(.78,.96,g3.a)*smoothstep(.58,.90,map(p.xz*3.8+v.xz*.4).r)*(1.-tr.r*.65+tr.g*.35);
+    let ndhG=max(0.,dot(n,H));
+    let sparkle=key*(ndhG*ndhG/(max(.004,1.-ndhG*ndhG+.004)))*.012*glintMask*vis*horizon*baseDark;
+    c+=sparkle;
   }else if(id==1u||id==3u||id==4u){
     let blade=id!=1u;
     let seedTip=id==4u;
@@ -736,38 +799,54 @@ fn surface(i:Out)->vec4f{
     let coral=select(vec3f(.24,.048,.055),vec3f(.0),night||seedTip);
     c+=key*opening*vis*back*.052*select(1.,.4,seedTip)+coral*opening*vis*U.effect.w*(.35+.65*(1.-fresh));
     if(!blade){
-      // GroundsJS-adapted 3-scale grain, summit footpath reveal, sword-base loam, dew wetness & reactive tracks.
+      // GroundsJS 3-scale grain, summit footpath reveal, sword-base loam, steep basalt splatting & unified GGX PBR.
       let g3=groundGrain3(p.xz,d);
       let tr=groundTrackAt(p.xz);
       let trS=groundTrackSlope(p.xz,d);
       let pDist=hillPathDist(p.xz)+(surface.r-.5)*.45;
       let pathMask=(1.-smoothstep(.55,1.55,pDist))*G.env.z;
-      let swordSoil=smoothstep(.24,.78,cont.r)*.72;
+      let swordSoil=smoothstep(.24,.78,cont.r)*.74;
       let wearMask=clamp(max(pathMask,max(swordSoil,tr.b*.65)),0.,1.);
-      let lawnSurf=GroundSurface(c,(g3.gb-.5)*.18,.88,0.,1.,1.,(g3.r-.55)*.024,.45);
-      let earthDay=vec3f(.24,.18,.12)*(.68+.58*g3.r)*(amb*(.62+.38*normal.y)+key*(.12+.88*facing)*vis*(.32+.68*opening))*ao;
-      let earthTint=select(earthDay,c*mix(.88,1.06,g3.r)*(1.-tr.r*.18),night);
-      let earthSurf=GroundSurface(earthTint,(g3.gb-.5)*.38+trS*.4,.92,0.,1.-tr.r*.22,1.,-.018-tr.r*.028,.88);
+      let turfAlbedo=mix(U.grass.rgb*vec3f(.52,.78,.42),hue*.68,.48)*grain*tuft*.62;
+      let earthAlbedo=vec3f(.18,.135,.095)*(.68+.58*g3.r)*(1.-tr.r*.16);
+      let slopeRock=smoothstep(.24,.58,1.-normal.y+(broad.r-.5)*.14);
+      let stHi=stone(p*.58,normal);let stLo=stone(p*.18,normal);
+      let rockAlbedo=mix(vec3f(.17,.18,.19),vec3f(.29,.30,.31),stLo.r)*(.68+.58*stHi.g);
+      let lawnSurf=GroundSurface(turfAlbedo,(g3.gb-.5)*.22,.86,0.,1.,1.,(g3.r-.55)*.024,.45);
+      let earthSurf=GroundSurface(earthAlbedo,(g3.gb-.5)*.40+trS*.42,.90,0.,1.-tr.r*.22,1.,-.018-tr.r*.028,.88);
       var gs=groundReveal(lawnSurf,earthSurf,wearMask,.34);
-      let nG=normalize(normal+vec3f(gs.slope.x,0.,gs.slope.y)*.42);
+      let basaltSurf=GroundSurface(rockAlbedo,(g3.gb-.5)*.34,.74+.14*stHi.b,0.,1.,1.,(stHi.r-.52)*.032,.62);
+      gs=groundReveal(gs,basaltSurf,slopeRock,.26);
+      let nBaseG=normalize(normal+vec3f(gs.slope.x,0.,gs.slope.y)*.44);
+      let nG=perturbBump(p,nBaseG,stHi.g*slopeRock+g3.r*(1.-slopeRock)*.45,mix(.085,.022,smoothstep(18.,78.,d)));
       groundCavities(&gs,sun,nG);
-      if(!night){groundWetness(&gs,G.env.x+wearMask*.12+tr.a*.55);}
-      let H=normalize(sun+v);
-      let dewSpec=select(pow(max(0.,dot(nG,H)),mix(10.,48.,1.-gs.rough))*(1.-gs.rough)*vis*(.25+.75*opening)*.22,0.,night);
-      c=gs.colour*gs.ao*mix(.78,1.,gs.lit)+key*dewSpec;
+      if(!night){groundWetness(&gs,G.env.x+wearMask*.14+tr.a*.55);}
+      let gShad=vis*(.22+.78*opening)*gs.lit;
+      let gOcc=ao*contactOcc*gs.ao;
+      c=pbrLight(gs.colour,nG,v,sun,gs.rough,0.,gOcc,gShad);
     }
   }else{
+    // Rocks (id==7u): 2-fetch rotated biplanar detail + derivative micro-bump + GroundsJS cavities/wetness + unified GGX PBR.
     let t=stone(p*1.15,normal);let s=stone(p*.34,normal);
+    let g3R=groundGrain3(p.xz+vec2f(p.y*.37,-p.y*.29),d);
     let vis=pcf(p+normal*.02+sun*.015,0.);
-    let patina=.48*s.r+.52*t.g;
-    let grain=.56+.62*patina+.20*t.b;
-    let contactOcc=1.-.42*cont.r;
-    let rockTint=mix(vec3f(.86,.88,.90),vec3f(.56,.62,.46),smoothstep(.45,.78,normal.y)*smoothstep(.4,.75,s.g)*(1.-U.wx.z));
-    c=(amb*(.36+.54*max(0.,normal.y))+key*facing*vis*(.24+.34*opening))*rockTint*grain*ao*contactOcc;
+    let patina=.44*s.r+.40*t.g+.16*g3R.r;
+    let grain=.58+.58*patina+.18*t.b;
+    let contactOcc=1.-.46*cont.r;
+    let mossMask=smoothstep(.45,.78,normal.y)*smoothstep(.40,.75,s.g)*(1.-U.wx.z);
+    let rockBase=mix(vec3f(.24,.25,.27),vec3f(.16,.21,.13),mossMask)*grain;
+    let nRock=perturbBump(p,normal,s.r*.38+t.g*.44+g3R.r*.18,mix(.105,.025,smoothstep(16.,72.,d)));
+    var gsR=GroundSurface(rockBase,(g3R.gb-.5)*.28,mix(.74,.88,mossMask)+.10*(t.b-.5),0.,1.,1.,(t.g-.55)*.030,mix(.55,.72,mossMask));
+    groundCavities(&gsR,sun,nRock);
+    if(!night){groundWetness(&gsR,G.env.x+cont.r*.18);}
+    let rShad=vis*(.24+.76*opening)*gsR.lit;
+    let rOcc=ao*contactOcc*gsR.ao;
+    c=pbrLight(gsR.colour,nRock,v,sun,gsR.rough,0.,rOcc,rShad);
     if(U.wx.z>.5){
-      let cap=smoothstep(.04,.38,normal.y+.16*(s.g-.5));
-      let skirt=smoothstep(.45,-.05,normal.y)*smoothstep(.3,.7,cont.g)*.65;
-      let ice=vec3f(.90,.95,1.0)*(amb*(.52+.46*normal.y)+key*(.10+.82*facing)*vis)*(.84+.22*t.r);
+      let cap=smoothstep(.04,.38,nRock.y+.16*(s.g-.5));
+      let skirt=smoothstep(.45,-.05,nRock.y)*smoothstep(.3,.7,cont.g)*.65;
+      let iceAlb=vec3f(.88,.93,1.0)*(.84+.22*t.r);
+      let ice=pbrLight(iceAlb,nRock,v,sun,.54,0.,ao*contactOcc,vis*(.28+.72*opening));
       c=mix(c,ice,max(cap,skirt));
     }
   }
