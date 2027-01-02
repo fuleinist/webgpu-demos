@@ -8,7 +8,7 @@ let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,ho
 let last=0,lastDt=.016,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const gSurf={kind:'grass',wet:.16,hard:false,depth:.38,rim:.24,wear:.52},gOpts={flying:false,paused:true,surface:gSurf}
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
-let flightPipe,flightBG,burstPipe,burstBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG
+let flightPipe,flightBG,burstPipe,burstBG,cloudPass,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG,iblView,iblBakePipe,iblBakeBG,iblPrefPipe,iblPrefSteps,toneMap=params.get('tonemap')==='aces'?1:0
 // Per-chapter painterly style defaults: [celStrength, celSoftness, shadowLift, cloudCrisp]
 const styleSets=[[0.55,0.26,0.22,0.60],[0.55,0.28,0.20,0.58],[0.38,0.30,0.16,0.52],[0.15,0.34,0.05,0.25],[0.42,0.28,0.18,0.50]]
 const STYLE_GHIBLI=[0.75,0.20,0.30,0.85]
@@ -21,10 +21,17 @@ function syncStyleUI(){
   if($(STYLE_IDS[i]+'Val'))$(STYLE_IDS[i]+'Val').textContent=styleVal[i].toFixed(2)
  }
 }
+function runIbl(enc){
+ let cp=enc.beginComputePass()
+ cp.setPipeline(iblBakePipe);cp.setBindGroup(0,iblBakeBG);cp.dispatchWorkgroups(IBL_SIZE>>3,IBL_SIZE>>3,6)
+ cp.setPipeline(iblPrefPipe)
+ for(let i=0;i<iblPrefSteps.length;i++){let s=iblPrefSteps[i],wg=max(1,s.w>>3);cp.setBindGroup(0,s.bg);cp.dispatchWorkgroups(wg,wg,6)}
+ cp.end()
+}
 function bakeClouds(){
  if(!ready||!cloudPass)return
  dev.queue.writeBuffer(uni,0,UB)
- let enc=dev.createCommandEncoder();blitPass(enc,cloudPass);dev.queue.submit([enc.finish()])
+ let enc=dev.createCommandEncoder();blitPass(enc,cloudPass);runIbl(enc);dev.queue.submit([enc.finish()])
 }
 function applyStyle(arr){
  for(let i=0;i<4;i++)styleVal[i]=arr[i]
@@ -39,11 +46,11 @@ function toggleTune(){
  else if(!open&&!paused&&!mob)canvas.requestPointerLock()?.catch(()=>{})
 }
 // Directions, eight RGB triples, bloom, shafts, extinction, cloud gap and exposure.
-const lightSets=[[-111,32,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.210],
+const lightSets=[[-111,32,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.205],
 [22,19,2.45,2.02,1.22,0.06,0.105,0.135,0.34,0.44,0.48,0.15,0.19,0.23,0.34,0.40,0.36,0.26,0.33,0.30,0.125,0.23,0.078,1.00,1.01,0.92,0.056,2.2,0.00088,0.16,0.48],
-[65,44,1.98,1.82,1.52,0.48,0.58,0.72,0.95,0.97,1.00,1.12,1.15,1.18,0.72,0.75,0.78,0.62,0.65,0.69,0.17,0.25,0.12,0.99,1.00,1.00,0.036,0.35,0.00058,0.04,1.06],
-[-24,38,0.42,0.52,0.88,0.012,0.020,0.052,0.18,0.075,0.055,0.065,0.072,0.11,0.16,0.085,0.078,0.26,0.27,0.38,0.18,0.18,0.16,1.06,0.96,0.98,0.11,0.85,0.0014,0,0.38],
-[14,56,1.28,1.38,1.34,0.72,0.78,0.80,1.25,1.30,1.28,1.55,1.58,1.56,0.78,0.82,0.80,0.62,0.68,0.66,0.17,0.26,0.14,0.96,0.98,0.97,0.030,0.38,0.0011,0,1.08]]
+[65,44,1.98,1.82,1.52,0.48,0.58,0.72,0.95,0.97,1.00,1.12,1.15,1.18,0.72,0.75,0.78,0.62,0.65,0.69,0.17,0.25,0.12,0.99,1.00,1.00,0.036,0.35,0.00058,0.04,1.28],
+[-24,38,0.42,0.52,0.88,0.012,0.020,0.052,0.18,0.075,0.055,0.065,0.072,0.11,0.16,0.085,0.078,0.24,0.29,0.40,0.18,0.18,0.16,1.06,0.96,0.98,0.11,0.85,0.0014,0,0.40],
+[14,56,1.28,1.38,1.34,0.72,0.78,0.80,1.25,1.30,1.28,1.55,1.58,1.56,0.78,0.82,0.80,0.62,0.68,0.66,0.17,0.26,0.14,0.96,0.98,0.97,0.030,0.38,0.0011,0,1.34]]
 function syncViews(){
  const sel=$('views'),list=VIEWS[chapter]
  sel.innerHTML=''
@@ -67,6 +74,7 @@ function setChapter(index){
  UB.set(c.slice(26,30),56)
  UB[61]=index
  UB[62]=heights[index]/20
+ UB[63]=toneMap
  for(let i=0;i<4;i++)styleVal[i]=styleSets[index][i]
  syncStyleUI()
  if(ready)bakeLight()
@@ -103,7 +111,7 @@ function pipeline(module,fs,format=hdr,vs='full',buffers=[],aa=1,testing=false,b
  return dev.createRenderPipeline({layout:'auto',vertex:{module,entryPoint:vs,buffers},
  fragment:{module,entryPoint:fs,targets:format?[{format,blend}]:[]},
  multisample:{count:aa,alphaToCoverageEnabled:aa>1&&fs==='foliageFS'},
- depthStencil:testing?{format:sh?'depth16unorm':depth,depthCompare:sh?'less':'greater-equal',depthWriteEnabled:!blend&&vs!=='full'}:undefined})
+ depthStencil:testing?{format:depth,depthCompare:sh?'less':'greater-equal',depthWriteEnabled:!blend&&vs!=='full'}:undefined})
 }
 function pipelines(){
  const module=code=>dev.createShaderModule({code:'diagnostic(off, derivative_uniformity);\n'+code})
@@ -265,8 +273,8 @@ async function bake(){
  compute(detail,[tex],128,128)
  groundSys=createGroundSystem(dev,LV)
 
- closeShadow=image(SHADOW,SHADOW,'depth16unorm',1,true)
- shadow=image(SHADOW_WIDE,SHADOW_WIDE,'depth16unorm',1,true)
+ closeShadow=image(SHADOW,SHADOW,depth,1,true)
+ shadow=image(SHADOW_WIDE,SHADOW_WIDE,depth,1,true)
  dev.queue.writeBuffer(uni,0,UB)
  let gas=dev.createTexture({size:[128,128,128],dimension:'3d',format:'rgba8unorm',usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
  vapourMap=gas.createView()
@@ -274,12 +282,24 @@ async function bake(){
  let sky=image(4096,1024,hdr,1,true)
  let cloudPipe=pipeline(dev.createShaderModule({code:atmosphere}),'clouds')
  cloudPass=screen(sky,cloudPipe,group(cloudPipe,uni,samp,vapourMap))
+ let iblTex=dev.createTexture({size:[IBL_SIZE,IBL_SIZE,6],format:hdr,mipLevelCount:5,usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
+ iblView=iblTex.createView({dimension:'cube'})
+ let iblMip0=iblTex.createView({dimension:'cube',baseMipLevel:0,mipLevelCount:1})
+ iblBakePipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:iblSkyBake}),entryPoint:'cs'}})
+ iblBakeBG=group(iblBakePipe,uni,samp,null,null,null,null,null,null,sky,iblTex.createView({dimension:'2d-array',baseMipLevel:0,mipLevelCount:1,baseArrayLayer:0,arrayLayerCount:6}))
+ iblPrefPipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:iblPrefilter.replace('IBLSAMP',LV===2?'16u':'32u')}),entryPoint:'cs'}})
+ iblPrefSteps=[]
+ for(let m=1;m<5;m++){
+  let w=IBL_SIZE>>m
+  let pb=buffer(new Float32Array([m/4,w,0,0]),B.UNIFORM)
+  iblPrefSteps.push({w,bg:group(iblPrefPipe,pb,samp,iblMip0,iblTex.createView({dimension:'2d-array',baseMipLevel:m,mipLevelCount:1,baseArrayLayer:0,arrayLayerCount:6}))})
+ }
  sunPass=pass(null,shadow);sunBG=group(shadowPipe,uni)
  closeSunPass=pass(null,closeShadow);closeSunBG=group(closeSunPipe,uni)
  bakeLight()
 
- solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni)
- sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni)
+ solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
+ sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
  flightBG=group(flightPipe,uni);burstBG=group(burstPipe,uni)
  seedBG=group(seedPipe,uni)
@@ -288,6 +308,7 @@ function bakeLight(){
  dev.queue.writeBuffer(uni,0,UB)
  let enc=dev.createCommandEncoder()
  blitPass(enc,cloudPass)
+ runIbl(enc)
  for(let [sp,pipe,bg] of [[closeSunPass,closeSunPipe,closeSunBG],[sunPass,shadowPipe,sunBG]]){
   let p=enc.beginRenderPass(sp)
   p.setPipeline(pipe);p.setBindGroup(0,bg)
