@@ -1,11 +1,11 @@
-const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
+const F=new Float64Array(32),UB=new Float32Array(72),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,scenePipe,reflectionPipe,skyPipe,reflectSky,shadowPipe,waterPipe,sprayPipe,weatherPipe,wavePipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
 let fallPipe,fallRef,fallBG,fallRefBG,shadowBG,weatherBG,shadowPassDesc
 let terrain,hills,span,cascadeCore,cascade,birds,sprays,flock,drops,cells,instances,ambient,coast
 let uni,refUni,tex,pine,shadow,samp,comp,border,water,sceneBG,refBG,skyBG,refSkyBG,sprayBG,grounds,lastStepDt=.016
 let drawMain,drawReflect,backMain,backReflect,waterBG,wavePass,mainPass,refPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
-let W,H,dirty=true,paused=true,ready=false,activePose=0,flying=false,bench=false,flyTime=0,hook=null,show=false
+let W,H,dirty=true,paused=true,ready=false,activePose=0,flying=false,bench=false,flyTime=0,hook=null,show=false,camRoll=0,prevYaw=0
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,prev=0,frameId=0,gpuTime=0
 const trees=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 const WX_COUNT=[3200,1800,900][LV]
@@ -116,8 +116,8 @@ function updateAtmosphere(dt){
  UB[40]=aR;UB[41]=aG;UB[42]=aB;UB[43]=curWx.snowCov
  UB[44]=curWx.rain;UB[45]=curWx.snow;UB[46]=curWx.wind;UB[47]=curWx.shafts
  UB[48]=ov;UB[49]=low;UB[50]=low*(1-ov*.85);UB[51]=mix(.32,.95,low)
- UB[56]=art.shallow;UB[57]=art.surf;UB[58]=art.refl;UB[59]=art.cel
- UB[60]=art.cloud;UB[61]=art.bloom;UB[62]=art.haze;UB[63]=art.sat
+ UB[64]=art.shallow;UB[65]=art.surf;UB[66]=art.refl;UB[67]=art.cel
+ UB[68]=art.cloud;UB[69]=art.bloom;UB[70]=art.haze;UB[71]=art.sat
 }
 function buffer(a,usage){
  let b=dev.createBuffer({size:a.byteLength,usage:usage|B.COPY_DST});dev.queue.writeBuffer(b,0,a);return b
@@ -223,8 +223,8 @@ function drawCells(p,bake,ref){
 function landscape(enc,ref){
  let p=enc.beginRenderPass(ref?refPass:mainPass)
  p.setPipeline(ref?reflectionPipe:scenePipe);p.setBindGroup(0,ref?refBG:sceneBG);p.setVertexBuffer(1,instances)
- mesh(p,span);mesh(p,terrain);mesh(p,cascadeCore);drawCells(p,false,ref);mesh(p,hills)
- p.setVertexBuffer(1,flock);mesh(p,birds,11)
+ mesh(p,span);mesh(p,boat);mesh(p,terrain);mesh(p,cascadeCore);drawCells(p,false,ref);mesh(p,hills)
+ p.setVertexBuffer(1,flock);mesh(p,birds,BIRD_COUNT)
  if(!ref){p.setPipeline(waterPipe);p.setBindGroup(0,waterBG);p.draw(6)}
  p.setPipeline(ref?reflectSky:skyPipe);p.setBindGroup(0,ref?refSkyBG:skyBG);p.draw(3)
  p.setPipeline(ref?fallRef:fallPipe);p.setBindGroup(0,ref?fallRefBG:fallBG);p.setVertexBuffer(1,instances);mesh(p,cascade)
@@ -245,16 +245,30 @@ function timestampSlot(){
  }}
  return s
 }
+function updateBoat(t){
+ let ph=t*.055
+ let bx=10.5*sin(ph)+3.2*sin(ph*2+.4)
+ let bz=-32+68*cos(ph)
+ let vx=10.5*cos(ph)+6.4*cos(ph*2+.4),vz=-68*sin(ph)
+ let sp=hypot(vx,vz)||1,fx=vx/sp,fz=vz/sp
+ let by=.06*sin(t*2.1)+.03*cos(t*1.4)
+ UB[56]=bx;UB[57]=by;UB[58]=bz;UB[59]=Math.atan2(fx,fz)
+ UB[60]=fx;UB[61]=fz;UB[62]=clamp(sp/68,0,1);UB[63]=t
+}
 function render(){
  if(dirty)resize()
+ updateBoat(elapsed)
+ let rx0=cos(F[3]),rz0=sin(F[3])
+ let ux0=-sin(F[3])*sin(F[4]),uy0=cos(F[4]),uz0=cos(F[3])*sin(F[4])
+ let cr=cos(camRoll),sr=sin(camRoll)
  UB[0]=F[0];UB[1]=F[1];UB[2]=F[2];UB[3]=elapsed
- UB[4]=cos(F[3]);UB[5]=0;UB[6]=sin(F[3]);UB[7]=.557*max(1,W/H)
- UB[8]=-sin(F[3])*sin(F[4]);UB[9]=cos(F[4]);UB[10]=cos(F[3])*sin(F[4]);UB[11]=UB[7]*H/W
+ UB[4]=rx0*cr+ux0*sr;UB[5]=uy0*sr;UB[6]=rz0*cr+uz0*sr;UB[7]=.557*max(1,W/H)
+ UB[8]=ux0*cr-rx0*sr;UB[9]=uy0*cr;UB[10]=uz0*cr-rz0*sr;UB[11]=UB[7]*H/W
  UB[12]=F[5];UB[13]=F[6];UB[14]=F[7];UB[15]=1
  UB[20]=W;UB[21]=H;UB[22]=det
- UB[52]=paused?1:0;
+ UB[52]=paused?1:0
  dev.queue.writeBuffer(uni,0,UB)
- UB[1]*=-1;UB[9]*=-1;UB[13]*=-1;UB[15]=-1
+ UB[1]*=-1;UB[5]*=-1;UB[9]*=-1;UB[13]*=-1;UB[15]=-1
  dev.queue.writeBuffer(refUni,0,UB)
  sortCells()
  let enc=dev.createCommandEncoder()
@@ -336,7 +350,7 @@ function aim(x,y,z,a,b,c){
  F[0]=x;F[1]=y;F[2]=z;F[3]=Math.atan2(a-x,z-c);F[4]=Math.atan2(b-y,hypot(a-x,c-z))
  F[8]=F[9]=F[10]=0
 }
-function pose(n){activePose=n;flying=bench=false;aim(...POSES[n])}
+function pose(n){activePose=n;flying=bench=false;aim(...POSES[n]);camRoll=0;prevYaw=F[3];if($('tour'))$('tour').textContent='Tour'}
 function collide(){
  let x=F[0]=clamp(F[0],-147,147),y=F[1]=clamp(F[1],1.35,145),z=F[2]=clamp(F[2],-265,150)
  if(abs(x)<51&&abs(z)<1.75&&y>deck(x)-.87){
@@ -351,13 +365,17 @@ function collide(){
  }
 }
 function move(dt){
+ let y0=F[3],rollTarget=0
  if(flying){
  flyTime+=dt
  let t=flyTime%60
  aim(spline(t,0),spline(t,1),spline(t,2),spline(t,3),spline(t,4),spline(t,5))
+ let dyaw=Math.atan2(sin(F[3]-y0),cos(F[3]-y0))/max(dt,.008)
+ rollTarget=clamp(-dyaw*.28,-.22,.22)
  }else if(!paused){
  let walk=abs(F[2])<1.72&&abs(F[0])<51&&abs(F[1]-deck(F[0])-1.71)<.51&&!keys.Space&&!keys.KeyE
  let v=keys.ShiftLeft?21:walk?4.2:8,x=(keys.KeyD|0)-(keys.KeyA|0)+F[11],z=(keys.KeyW|0)-(keys.KeyS|0)+F[12],u=(keys.Space||keys.KeyE?1:0)-(keys.KeyQ|0)
+ rollTarget=clamp(-x*.032,-.04,.04)
  let a=1-exp(-13*dt)
  F[8]=mix(F[8],v*(F[5]*z+cos(F[3])*x),a)
  F[9]=mix(F[9],v*(u+(walk?0:F[6]*z)),a)
@@ -369,6 +387,8 @@ function move(dt){
  collide()
  }
  }
+ camRoll=mix(camRoll,rollTarget,1-exp(-(flying?4.5:6)*max(dt,.001)))
+ prevYaw=F[3]
  F[5]=sin(F[3])*cos(F[4]);F[6]=sin(F[4]);F[7]=-cos(F[3])*cos(F[4])
 }
 function tune(){
@@ -407,6 +427,13 @@ function controls(){
  $('quality').value=LV;$('quality').onchange=e=>changeLevel(+e.target.value)
  if($('weather')){$('weather').value='0';$('weather').onchange=e=>setWeather(+e.target.value)}
  if($('time')){$('time').oninput=e=>setTimeOfDay(+e.target.value,true)}
+ const toggleTour=()=>{
+  flying=!flying;bench=false
+  if(flying){flyTime=0;prevYaw=F[3]}else camRoll=0
+  if($('tour'))$('tour').textContent=flying?'Stop tour':'Tour'
+  showToast(flying?'Cinematic tour':'Free explore')
+ }
+ if($('tour'))$('tour').onclick=toggleTour
  if($('tuneBtn'))$('tuneBtn').onclick=toggleTune
  for(let [k,id] of TUNE_KEYS){
   if($(id))$(id).oninput=e=>{art[k]=+e.target.value;if($(id+'Val'))$(id+'Val').textContent=art[k].toFixed(2)}
@@ -432,6 +459,7 @@ function controls(){
  if(e.code==='Escape'&&!paused)pause()
  if(e.code==='KeyM')mute()
  if(e.code==='KeyH'){$('hud').hidden=show;show=!show}
+ if(e.code==='KeyF'&&!paused)toggleTour()
  if(e.code==='KeyT')setWeather(wxIdx+1)
  if(e.code==='KeyG')toggleTune()
  if(e.code==='BracketLeft')setTimeOfDay(targetTime-.35)
