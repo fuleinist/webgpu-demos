@@ -290,6 +290,11 @@ let candidates=0
 function plant(layer,x,y,z,size){
  if(candidates++%THIN||abs(x)>=479||abs(z)>=479)return
  if(nearFly(x,y,z,size*3)||nearPose(x,y,z,size*3))return
+ // Keep the wooden boardwalk clear: no trunk or canopy may enter either deck rectangle.
+ if(y<101.5&&y+4.3*size>99.4){
+  let r=1.7*size
+  if((x+r>-110&&x-r<98&&z+r>114&&z-r<119)||(x+r>-7&&x-r<7&&z+r>108&&z-r<119))return
+ }
  let cell=cells[floor((x+480)/60)+16*floor((z+480)/60)]
  cell.items[layer].push(x,y,z,size)
  if(!layer&&y>96&&z>110)obstacles.push([x,z,.18*size,y+4*size,y])

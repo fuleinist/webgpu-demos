@@ -142,7 +142,7 @@ fn sky(v:vec3f)->vec3f{
  let disc=U.sunCol.rgb*12.*(1.-smoothstep(.0044,.0055,r));
  return (base+glare+disc)*trans+a.rgb*cover;
 }`
-const scene=common+light+dome+/*wgsl*/`
+const scene=common+light+dome+groundsLib+/*wgsl*/`
 @group(0) @binding(5) var ambient:texture_3d<f32>;
 struct VIn{@builtin(instance_index) k:u32,@location(0) p:vec3f,@location(1) n:vec4f,@location(2) obj:vec4f};
 struct Out{@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) @interpolate(flat) id:u32,@location(3) tint:f32};
@@ -224,7 +224,7 @@ fn surface(i:Out)->vec4f{
  var N=n;
  var alb=vec3f(.075,.036,.017)*(.48+g.g);
  var occ=.94;var alpha=1.;var rough=.76;var metal=0.;
- var slope=n.y;
+ var slope=n.y;var groundLit=1.;var groundHandled=false;
  let leaf=i.id==3u||i.id==15u;
  let haze=1.-exp(-ext*d*smoothstep(23.,181.,d));
  if(i.id==1u||i.id==7u){
@@ -241,18 +241,48 @@ fn surface(i:Out)->vec4f{
   let pit=1.-smoothstep(.24,.43,.62*g.g+.38*micro.r);
   let wet=smoothstep(.35,.69,joint.r*.33+run.r*.43+a.r*.24);
   let iron=smoothstep(.31,.64,bed.r*.55+a.r*.45+.18*(g.r-.5));
+  let gUV=mix(vec2f(p.x+p.z,p.y),p.xz,smoothstep(.35,.75,abs(n.y)));
+  let g3=groundGrain3(gUV,d);
   alb=mix(vec3f(.116,.112,.105),vec3f(.258,.106,.057),iron);
-  alb=mix(alb,vec3f(.044,.047,.043),wet*.86);
+  alb=mix(alb,vec3f(.062,.066,.060),wet*.52);
   alb*=(.29+1.38*lamina.g)*(.42+1.13*g.r)*(.42+1.14*micro.g);
   occ=(1.-.38*seam)*(1.-.88*split)*(1.-.64*pit)*(.48+.87*run.g);
-  rough=.87-.47*wet+.14*(micro.r-.5);
+  rough=clamp(.87+.14*(micro.r-.5),.4,.98);
   let bump=(g.gbr-.5)*.66+(micro.brg-.5)*.43+vec3f(run.g-.5,seam*.51,joint.g-.5)*.49;
   N=normalize(mix(n,face,.68)+bump);
   // Require exposed, nearly horizontal stone. Leave bare patches between drifts.
   let drift=smoothstep(.36,.61,.49*a.r+.31*g.g+.2*run.r+.055*n.x+.1*max(n.y,0.));
   slope=smoothstep(.66,.96,face.y)*drift;
   let moss=smoothstep(.53,.93,slope*.71+.44*wet+.68*(a.g-.36)+.42*(g.r-.5));
-  alb=mix(alb,vec3f(.043,.072,.019)*(.11+g.g*1.31),moss);
+  let rockDepth=-seam*.022-split*.036-pit*.018+(g3.r-.5)*.012;
+  let rockSurf=GroundSurface(alb*(.88+.24*g3.r),(g3.gb-.5)*.28,rough,0.,1.,1.,rockDepth,.62);
+  let mossCol=vec3f(.043,.072,.019)*(.11+g.g*1.31)*(.88+.24*g3.r);
+  let mossSurf=GroundSurface(mossCol,(g3.gb-.5)*.20,.92,0.,1.,1.,.012+(g.r-.5)*.014,.84);
+  var gs=groundReveal(rockSurf,mossSurf,moss,.30);
+  let snowR=winter*smoothstep(.18,.63,slope)*smoothstep(.15,.51,slope+.13*n.x+.63*(g.g-.47));
+  let snowSurf=GroundSurface(vec3f(.79,.83,.85)*(.89+.21*g.r)*(.92+.16*g3.r),(g3.gb-.5)*.14,.74,0.,1.,1.,.016+(g3.r-.5)*.012,.30);
+  gs=groundReveal(gs,snowSurf,snowR,.28);
+  var trR=vec4f(0.);
+  if(i.id==1u&&d<26.&&face.y>.45){
+   trR=groundTrackAt(p.xz);
+   let trSR=groundTrackSlope(p.xz,d);
+   if(snowR>.12){
+    let sTr=trR.r*snowR;
+    gs.colour=mix(gs.colour,gs.colour*vec3f(.78,.86,.98),sTr*.46);
+    gs.colour=mix(gs.colour,min(vec3f(1.),gs.colour*1.08),trR.g*snowR*.35);
+    gs.slope+=trSR*snowR*.72;
+    gs.rough=mix(gs.rough,.42,sTr*.45);
+    gs.depth-=sTr*.050;
+    gs.ao*=1.-sTr*.22;
+   }else{
+    gs.colour*=1.-trR.b*.16;
+    gs.slope+=trSR*.28;
+   }
+  }
+  N=normalize(mix(N,normalize(vec3f(n.x*.43,1.,n.z*.43)),snowR*.72)+vec3f(gs.slope.x,0.,gs.slope.y)*mix(.28,.06,smoothstep(24.,120.,d)));
+  groundCavities(&gs,sun,N);
+  groundWetness(&gs,clamp(wet*.88+trR.a*.40,0.,1.)*(1.-snowR*.80));
+  alb=gs.colour;rough=gs.rough;occ*=gs.ao;groundLit=gs.lit;groundHandled=true;
   let uv=(p+vec3f(160,8,-90)+n*.8)/vec3f(320,116,96);
   if(all(uv>vec3f(.01))&&all(uv<vec3f(.99))){occ*=textureSampleLevel(ambient,samp,uv,0.).r;}
  }else if(leaf){
@@ -288,10 +318,40 @@ fn surface(i:Out)->vec4f{
    let edge=min(abs(p.z-select(114.,108.,abs(p.x)<7.)),length(vec2f(abs(p.x)-7.,max(p.z-114.,0.))));
    occ=(.53+.47*mask)*(.38+.62*smoothstep(.01,.58,edge));
    slope*=.36+.64*mask;
+   let gB=groundGrain3(p.xz,d);
+   let gapD=-(1.-mask)*.030+(gB.r-.5)*.008;
+   let woodSurf=GroundSurface(alb*(.90+.20*gB.r),(gB.gb-.5)*.20,rough,0.,1.,1.,gapD,.68);
+   let snowB=winter*smoothstep(.18,.63,slope)*smoothstep(.15,.51,slope+.13*n.x+.63*(g.g-.47));
+   let snowBSurf=GroundSurface(vec3f(.79,.83,.85)*(.89+.21*g.r)*(.92+.16*gB.r),(gB.gb-.5)*.14,.70,0.,1.,1.,.014+(gB.r-.5)*.010,.30);
+   var bgs=groundReveal(woodSurf,snowBSurf,snowB,.26);
+   var trB=vec4f(0.);
+   if(d<26.&&n.y>.5){
+    trB=groundTrackAt(p.xz);
+    let trSB=groundTrackSlope(p.xz,d);
+    let trFade=1.-smoothstep(18.,26.,d);
+    if(snowB>.12){
+     let sTr=trB.r*snowB;
+     bgs.colour=mix(bgs.colour,mix(bgs.colour*vec3f(.78,.86,.98),woodSurf.colour,sTr*.35),sTr*.55);
+     bgs.colour=mix(bgs.colour,min(vec3f(1.),bgs.colour*1.08),trB.g*snowB*.35);
+     bgs.slope+=trSB*snowB*.70*trFade;
+     bgs.rough=mix(bgs.rough,.42,sTr*.42);
+     bgs.depth-=sTr*.045;
+     bgs.ao*=1.-sTr*.22;
+    }else{
+     bgs.colour*=1.-trB.b*.14;
+     bgs.slope+=trSB*.20*trFade;
+    }
+   }
+   N=normalize(mix(N,normalize(vec3f(n.x*.43,1.,n.z*.43)),snowB*.72)+vec3f(bgs.slope.x,0.,bgs.slope.y)*.24);
+   groundCavities(&bgs,sun,N);
+   let mistWet=G.env.x*(.65+.35*grain.g);
+   groundWetness(&bgs,clamp(mistWet+trB.a*.45,0.,1.)*(1.-snowB*.82));
+   alb=bgs.colour;rough=bgs.rough;occ*=bgs.ao;groundLit=bgs.lit;groundHandled=true;
   }
  }else if(i.id==13u){
-  alb=vec3f(.185,.174,.151)*(.31+1.2*g.g);
-  N=normalize(n+.42*(g.rgb-.5));
+  let gM=groundGrain3(p.xz+p.y*.2,d);
+  alb=vec3f(.185,.174,.151)*(.31+1.2*g.g)*(.88+.24*gM.r);
+  N=normalize(n+.42*(g.rgb-.5)+vec3f(gM.g-.5,0.,gM.b-.5)*.22);
  }else if(i.id==11u){
   let reflected=reflect(v,n);
   let horizon=smoothstep(-.08,.18,reflected.y+.13*(a.g-.5));
@@ -314,12 +374,14 @@ fn surface(i:Out)->vec4f{
   }
   occ*=.42+.58*smoothstep(0.,.21,abs(p.y-100.));
  }
- // Snow collects on upward facets and on the windward lips of ledges.
- let snow=winter*smoothstep(.18,.63,slope)*smoothstep(.15,.51,slope+.13*n.x+.63*(g.g-.47));
- alb=mix(alb,vec3f(.79,.83,.85)*(.89+.21*g.r),snow);
- N=normalize(mix(N,normalize(vec3f(n.x*.43,1.,n.z*.43)),snow*.72));
- rough=mix(rough,.82,snow);metal*=1.-snow;
- let vis=pcf(p+n*.153);
+ if(!groundHandled){
+  // Snow collects on upward facets and on the windward lips of ledges.
+  let snow=winter*smoothstep(.18,.63,slope)*smoothstep(.15,.51,slope+.13*n.x+.63*(g.g-.47));
+  alb=mix(alb,vec3f(.79,.83,.85)*(.89+.21*g.r),snow);
+  N=normalize(mix(N,normalize(vec3f(n.x*.43,1.,n.z*.43)),snow*.72));
+  rough=mix(rough,.82,snow);metal*=1.-snow;
+ }
+ let vis=pcf(p+n*.153)*groundLit;
  let nl=max(0.,dot(N,sun));
  let nv=max(.04,dot(N,-v));
  let halfDir=normalize(sun-v);
