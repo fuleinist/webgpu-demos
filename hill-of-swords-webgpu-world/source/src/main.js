@@ -4,7 +4,7 @@ let dev,ctx,fmt,stamp,solidPipe,solidBG,weaponPipe,weaponBG,scenePipe,skyPipe,sh
 let terrain,hills,works,cells,instances,ambient,contacts,birdPipe,birdBG,vapourMap,forgeTex,groundSys
 let uni,tex,shadow,weaponShadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
-let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false
+let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,camRoll=0,prevYaw=0,hook=null,show=false
 let last=0,lastDt=.016,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 let sunPass,sunBG,weaponSunPass,weaponSunBG,seedPipe,seedBG,iblView,iblBakePipe,iblBakeBG,iblPrefPipe,iblPrefSteps,toneMap=params.get('tonemap')==='aces'?1:0,tuneOpen=false
@@ -173,14 +173,16 @@ function drawCells(p,bake){
 }
 function landscape(enc){
  let p=enc.beginRenderPass(mainPass)
- p.setPipeline(weaponPipe);p.setBindGroup(0,weaponBG);p.setVertexBuffer(1,works.u)
- mesh(p,works)
+ p.setPipeline(weaponPipe);p.setBindGroup(0,weaponBG)
+ p.setVertexBuffer(1,works.u);mesh(p,works)
+ p.setVertexBuffer(1,works.far.u);mesh(p,works.far)
+ p.setVertexBuffer(1,works.collars.u);mesh(p,works.collars)
  p.setPipeline(solidPipe);p.setBindGroup(0,solidBG);p.setVertexBuffer(1,instances)
   mesh(p,terrain);mesh(p,hills)
  p.setPipeline(scenePipe);p.setBindGroup(0,sceneBG);drawCells(p,false)
  p.setPipeline(skyPipe);p.setBindGroup(0,skyBG);p.draw(3)
-  if(hour!==4){p.setPipeline(birdPipe);p.setBindGroup(0,birdBG);p.draw(6,5)}
-  p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,winter?(LV===2?7200:22000):(LV===2?240:720))
+  if(hour!==4){p.setPipeline(birdPipe);p.setBindGroup(0,birdBG);p.draw(24,BIRDN)}
+  p.setPipeline(seedPipe);p.setBindGroup(0,seedBG);p.draw(6,winter?(LV===2?7200:22000):(LV===2?320:1080))
  p.end()
 }
 function timestampSlot(){
@@ -195,8 +197,11 @@ function timestampSlot(){
 function render(){
  if(dirty)resize()
  UB[0]=F[0];UB[1]=F[1];UB[2]=F[2];UB[3]=elapsed
- UB[4]=cos(F[3]);UB[5]=0;UB[6]=sin(F[3]);UB[7]=.37*max(1,W/H)
- UB[8]=-sin(F[3])*sin(F[4]);UB[9]=cos(F[4]);UB[10]=cos(F[3])*sin(F[4]);UB[11]=UB[7]*H/W
+ let rx0=cos(F[3]),rz0=sin(F[3])
+ let ux0=-sin(F[3])*sin(F[4]),uy0=cos(F[4]),uz0=cos(F[3])*sin(F[4])
+ let cr=cos(camRoll),sr=sin(camRoll)
+ UB[4]=rx0*cr+ux0*sr;UB[5]=uy0*sr;UB[6]=rz0*cr+uz0*sr;UB[7]=.37*max(1,W/H)
+ UB[8]=ux0*cr-rx0*sr;UB[9]=uy0*cr;UB[10]=uz0*cr-rz0*sr;UB[11]=UB[7]*H/W
  UB[12]=F[5];UB[13]=F[6];UB[14]=F[7];UB[15]=1
  UB[20]=W;UB[21]=H;UB[22]=det;UB[60]=paused?1:0
  dev.queue.writeBuffer(uni,0,UB)
@@ -297,7 +302,7 @@ function bakeLight(){
   p.setPipeline(pipe);p.setBindGroup(0,bg)
   p.setVertexBuffer(1,instances)
   mesh(p,terrain)
-  mesh(p,works)
+  mesh(p,works);mesh(p,works.far)
   if(!LV)drawCells(p,true)
   p.end()
  }
@@ -307,7 +312,7 @@ function aim(x,y,z,a,b,c){
  F[0]=x;F[1]=y;F[2]=z;F[3]=Math.atan2(a-x,z-c);F[4]=Math.atan2(b-y,hypot(a-x,c-z))
  F[8]=F[9]=F[10]=0
 }
-function pose(n){$('views').value=n;flying=bench=false;aim(...POSES[n]);if(groundSys)groundSys.clear()}
+function pose(n){$('views').value=n;flying=bench=false;aim(...POSES[n]);camRoll=0;prevYaw=F[3];if(groundSys)groundSys.clear()}
 function collide(){
   let x=F[0]=clamp(F[0],-46,46),y=F[1]=clamp(F[1],-12,36),z=F[2]=clamp(F[2],-46,46)
  for(let j=0;j<obstacles.length;j++){
@@ -327,10 +332,13 @@ function collide(){
  }
 }
 function move(dt){
+ let y0=F[3],rollTarget=0
  if(flying&&!paused){
  flyTime+=dt
  let t=flyTime%60
  aim(spline(t,0),spline(t,1),spline(t,2),spline(t,3),spline(t,4),spline(t,5))
+ let dyaw=Math.atan2(sin(F[3]-y0),cos(F[3]-y0))/max(dt,.008)
+ rollTarget=clamp(-dyaw*.28*max(0,cos(F[4])),-.22,.22)
  }else if(!paused){
     let v=keys.ShiftLeft?13:4.2,x=(keys.KeyD|0)-(keys.KeyA|0)+F[11],z=(keys.KeyW|0)-(keys.KeyS|0)+F[12],u=(keys.Space||keys.KeyE?1:0)-(keys.KeyQ|0)
  let a=1-exp(-13*dt)
@@ -342,7 +350,9 @@ function move(dt){
  F[0]+=F[8]*dt/k;F[1]+=F[9]*dt/k;F[2]+=F[10]*dt/k
  collide()
  }
+ rollTarget=clamp(-x*.032,-.04,.04)
  }
+ camRoll=mix(camRoll,rollTarget,1-exp(-(flying?4.5:6)*max(dt,.001)))
  F[5]=sin(F[3])*cos(F[4]);F[6]=sin(F[4]);F[7]=-cos(F[3])*cos(F[4])
 }
 function tune(){
@@ -380,7 +390,7 @@ function controls(){
   setHour(hour)
   $('hour').onchange=e=>setHour(hours.indexOf(e.target.value))
  $('quality').value=LV;$('quality').onchange=e=>changeLevel(+e.target.value)
- const tourToggle=()=>{flying=!flying;flyTime=0;bench=false}
+ const tourToggle=()=>{flying=!flying;if(flying){flyTime=0;prevYaw=F[3]}else camRoll=0;bench=false}
  $('tour').onclick=tourToggle
  $('enter').onclick=()=>{
  if(!ready)return
