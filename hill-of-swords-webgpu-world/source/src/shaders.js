@@ -1036,9 +1036,9 @@ fn agxPunchy(valIn:vec3f)->vec3f{
  var v=mIn*max(valIn,vec3f(1e-6));
  v=clamp((log2(v)+12.47393)/16.5,vec3f(0.),vec3f(1.));
  v=agxCurve(v);
+ v=pow(max(v,vec3f(0.)),vec3f(1.25));
  let l=dot(v,vec3f(.2126,.7152,.0722));
- v=pow(max(v,vec3f(0.)),vec3f(1.15));
- v=vec3f(l)+1.14*(v-vec3f(l));
+ v=vec3f(l)+1.06*(v-vec3f(l));
  v=mOut*v;
  return clamp(pow(max(v,vec3f(0.)),vec3f(2.2)),vec3f(0.),vec3f(1.));
 }
@@ -1058,7 +1058,7 @@ fn agxPunchy(valIn:vec3f)->vec3f{
  c=mix(c,mix(U.fogCol.rgb,vec3f(.12,.21,.34),U.effect.w*.75),fog.y*.42*shaftFade)+U.sunCol.rgb*U.effect.y*fog.z*shaftFade;
  // Recalibrated exposure for AgX default vs ACES fallback; Winter snow gets a deeper cut.
  let useAces=U.wx.w>.5;
- c*=select(.82,.68,useAces)*select(1.,.86,U.wx.z>.5);
+ c*=select(1.12,.68,useAces)*select(1.,.86,U.wx.z>.5);
  let v=i.uv-.5;c*=(.92-.44*dot(v,v))*U.res.w;
  if(useAces){
   c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
