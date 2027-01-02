@@ -1,10 +1,11 @@
-let ac,master,muted=false
+let ac,master,stepNoise,muted=false
 function mute(){muted=!muted;$('sound').textContent=muted?'Sound off':'Sound on';if(ac)master.gain.setTargetAtTime(muted?0:.37,ac.currentTime,.05)}
 function audioStart(){
  if(ac){ac.resume();return}
  ac=new AudioContext()
  master=ac.createGain();master.gain.value=muted?0:.37;master.connect(ac.destination)
  const rate=ac.sampleRate,noise=ac.createBuffer(2,rate*6,rate),ir=ac.createBuffer(2,rate*3,rate)
+ stepNoise=noise
  rseed(113)
  for(let j=0;j<2;j++){
  let a=noise.getChannelData(j),b=ir.getChannelData(j)
@@ -46,4 +47,18 @@ function audioStart(){
    }
   }
  },100)
+}
+
+function playStep(kind){
+ if(!ac||muted||!stepNoise)return
+ const t=ac.currentTime,voice=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain()
+ voice.buffer=stepNoise;f.type='bandpass'
+ const isSnow=kind==='snow',isBoard=kind==='board'
+ f.frequency.value=(isSnow?1620:isBoard?230:780)+rand()*(isSnow?460:isBoard?70:240)
+ f.Q.value=isSnow?1.6:isBoard?3.0:2.6
+ const peak=isSnow?.19:isBoard?.21:.14
+ const dur=isSnow?.14:isBoard?.10:.085
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(peak,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+dur)
+ voice.connect(f).connect(g).connect(master)
+ voice.start(t,rand()*4.5,dur+.04)
 }

@@ -2,7 +2,7 @@ const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
 let terrain,hills,works,pillars,cabin,cells,instances,ambient,birdPipe,birdBG,vapourMap
-let uni,tex,shadow,samp,comp,border,sceneBG,skyBG
+let uni,tex,shadow,samp,comp,border,sceneBG,skyBG,grounds,lastStepDt=.016
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false
 let last=0,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
@@ -17,7 +17,7 @@ function season(cold){
  UB.set(cold?
   [1.08,.88,.895,.87,0,.24,.34,.435,0,.54,.733,.794,0,.579,.589,.554,0,.39,.465,.54,0,0,1,49,18,.13,.182,.225,0]:
   [1.02,2.39,1.63,1.04,0,.091,.233,.41,0,.752,.921,.862,0,.748,.892,.884,0,.243,.323,.39,0,0,0,56,13,.105,.203,.258,0],23)
- if(ready){storage('tianziSeason',$('season').value);bakeLight()}
+ if(ready){storage('tianziSeason',$('season').value);if(grounds)grounds.clear();bakeLight()}
 }
 function buffer(a,usage){
  let b=dev.createBuffer({size:a.byteLength,usage:usage|B.COPY_DST});dev.queue.writeBuffer(b,0,a);return b
@@ -144,6 +144,12 @@ function render(){
  dev.queue.writeBuffer(uni,0,UB)
  sortCells()
  let enc=dev.createCommandEncoder()
+ if(grounds){
+  const onBoard=F[0]>=-110&&F[0]<=98&&F[2]>=(abs(F[0])<7?108:114)&&F[2]<=119&&F[1]>=100.5&&F[1]<=102.6
+  const nearGround=onBoard||dist(F[0],F[1]-1.75,F[2])<1.4
+  grounds.update(enc,F[0],F[2],F[8],F[10],lastStepDt,{winter,hour:0,paused:paused||flying||!nearGround,flying:flying||!nearGround,wear:winter?.78:.52,pathDist:(x,z)=>onBoard?0:99})
+  if(grounds.stepPulse&&!paused&&!flying&&nearGround)playStep(winter?'snow':onBoard?'board':'stone')
+ }
  landscape(enc)
  blitPass(enc,rayPass);blitPass(enc,blurPass)
  for(let i=0;i<bloomPass.length;i++)blitPass(enc,bloomPass[i])
@@ -176,8 +182,9 @@ async function bake(){
  cloudPass=screen(sky,cloudPipe,group(cloudPipe,uni,samp,vapourMap))
  sunPass=pass(null,shadow);sunBG=group(shadowPipe,uni)
  bakeLight()
- solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient)
- sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient)
+ grounds=createGroundSystem(dev,LV)
+ solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,null,null,null,grounds.grainView,grounds.bedView,grounds.uni)
+ sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,null,null,null,grounds.grainView,grounds.bedView,grounds.uni)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
  birdBG=group(birdPipe,uni);snowBG=group(snowPipe,uni)
 }
@@ -260,6 +267,7 @@ function frame(now){
  dtAvg+=.06*(dt*1000-dtAvg)
  if(!stamp){ms=dtAvg;if(hook)hook(dt*1000)}
  let step=min(dt,.1)
+ lastStepDt=step
  elapsed+=step
  move(flying?dt:min(.06,dt));render()
  if(++count>=60){count=0;tune()}
