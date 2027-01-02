@@ -1,4 +1,4 @@
-const F=new Float64Array(32),UB=new Float32Array(64),keys=Object.create(null)
+const F=new Float64Array(32),UB=new Float32Array(72),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,solidPipe,solidBG,weaponPipe,weaponBG,scenePipe,skyPipe,shadowPipe,weaponSunPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
 let terrain,hills,works,cells,instances,ambient,contacts,birdPipe,birdBG,vapourMap,forgeTex,groundSys
@@ -7,7 +7,19 @@ let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false
 let last=0,lastDt=.016,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
-let cloudPass,sunPass,sunBG,weaponSunPass,weaponSunBG,seedPipe,seedBG,iblView,iblBakePipe,iblBakeBG,iblPrefPipe,iblPrefSteps,toneMap=params.get('tonemap')==='aces'?1:0
+let sunPass,sunBG,weaponSunPass,weaponSunBG,seedPipe,seedBG,iblView,iblBakePipe,iblBakeBG,iblPrefPipe,iblPrefSteps,toneMap=params.get('tonemap')==='aces'?1:0,tuneOpen=false
+const tunePresets={
+ def:{exp:1,bloom:1,cont:1,sat:1,cel:0,lift:0,cloud:.55,fog:1,tm:0},
+ dark:{exp:.94,bloom:1.25,cont:1.28,sat:1.12,cel:.15,lift:-.12,cloud:.82,fog:1.35,tm:0},
+ paint:{exp:1.08,bloom:.8,cont:.92,sat:1.18,cel:.58,lift:.38,cloud:.78,fog:1.05,tm:0},
+ bliz:{exp:1.04,bloom:.7,cont:.96,sat:.84,cel:.1,lift:.22,cloud:.92,fog:2.1,tm:0}
+}
+const TUNE={exp:1,bloom:1,cont:1,sat:1,cel:0,lift:0,cloud:.55,fog:1}
+function syncTune(){
+ UB[63]=toneMap;UB[64]=TUNE.exp;UB[65]=TUNE.bloom;UB[66]=TUNE.cont;UB[67]=TUNE.sat
+ UB[68]=TUNE.cel;UB[69]=TUNE.lift;UB[70]=TUNE.cloud;UB[71]=TUNE.fog
+}
+syncTune()
 // Azimuth, elevation, sun, zenith, horizon, clouds, fog, ambient, grass, steel,
 // bloom, shafts, extinction and the fraction of direct light through the cloud gap.
 const lightSets=[
@@ -93,7 +105,7 @@ function pipeline(module,fs,format=hdr,vs='full',buffers=[],aa=1,testing=false,b
 }
 function pipelines(){
  const module=code=>dev.createShaderModule({code:'diagnostic(off, derivative_uniformity);\n'+code})
- let sc=module(scene.replaceAll('PCF',String(LV!==2))),bl=module(blit)
+ let sc=module(scene.replaceAll('PCF',String(LV!==2)).replaceAll('CLOUDN',String(CLOUDN))),bl=module(blit)
  let ra=module(rays.replace('DEPTH',AA>1?'texture_depth_multisampled_2d':'texture_depth_2d').replace('NSTEPS',RAYN).replace('STEPS',RAYN+'.'))
  weaponPipe=pipeline(sc,'weaponFS',hdr,'weaponVS',weaponLayouts,AA,true)
  solidPipe=pipeline(sc,'fs',hdr,'vs',layouts,AA,true)
@@ -245,14 +257,11 @@ async function bake(){
  let gas=dev.createTexture({size:[128,128,128],dimension:'3d',format:'rgba8unorm',usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
  vapourMap=gas.createView()
  compute(vapour,[vapourMap],32,32,32)
- let sky=image(4096,1024,hdr,1,true)
- let cloudPipe=pipeline(dev.createShaderModule({code:atmosphere}),'clouds')
- cloudPass=screen(sky,cloudPipe,group(cloudPipe,uni,samp,vapourMap))
  let iblTex=dev.createTexture({size:[IBL_SIZE,IBL_SIZE,6],format:hdr,mipLevelCount:5,usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
  iblView=iblTex.createView({dimension:'cube'})
  let iblMip0Read=iblTex.createView({dimension:'cube',baseMipLevel:0,mipLevelCount:1})
- iblBakePipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:iblSkyBake}),entryPoint:'cs'}})
- iblBakeBG=group(iblBakePipe,uni,samp,null,null,null,null,null,null,sky,iblTex.createView({dimension:'2d-array',baseMipLevel:0,mipLevelCount:1,baseArrayLayer:0,arrayLayerCount:6}))
+ iblBakePipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:iblSkyBake.replaceAll('CLOUDN','16')}),entryPoint:'cs'}})
+ iblBakeBG=group(iblBakePipe,uni,samp,null,null,null,null,null,null,vapourMap,iblTex.createView({dimension:'2d-array',baseMipLevel:0,mipLevelCount:1,baseArrayLayer:0,arrayLayerCount:6}))
  iblPrefPipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:iblPrefilter.replace('IBLSAMP',LV===2?'16u':'32u')}),entryPoint:'cs'}})
  iblPrefSteps=[]
  for(let m=1;m<5;m++){
@@ -266,13 +275,12 @@ async function bake(){
  weaponBG=group(weaponPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,forgeTex,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
  solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
  sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
- skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
+ skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,vapourMap)
  birdBG=group(birdPipe,uni);seedBG=group(seedPipe,uni)
 }
 function bakeLight(){
  dev.queue.writeBuffer(uni,0,UB)
  let enc=dev.createCommandEncoder()
- blitPass(enc,cloudPass)
  {
   let cp=enc.beginComputePass()
   cp.setPipeline(iblBakePipe);cp.setBindGroup(0,iblBakeBG)
@@ -380,15 +388,16 @@ function controls(){
  if(!mob)canvas.requestPointerLock()?.catch(()=>{})
  audioStart()
  }
- document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused)pause()})
+ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!mob&&!paused&&!tuneOpen)pause()})
  addEventListener('keydown',e=>{
  if(e.repeat)return
  keys[e.code]=1
- if(e.code==='Escape'&&!paused)pause()
+ if(e.code==='Escape'){if(tuneOpen){tuneOpen=false;$('tune').hidden=true}if(!paused)pause()}
  if(e.code==='KeyT'&&ready)setSeason(!winter)
  if(e.code==='KeyV'&&ready)setHour((hour+1)%hours.length)
  if(e.code==='KeyM')mute()
  if(e.code==='KeyH'){$('hud').hidden=show;show=!show}
+ if(e.code==='KeyG'){tuneOpen=!tuneOpen;$('tune').hidden=!tuneOpen;if(tuneOpen&&document.pointerLockElement)document.exitPointerLock()}
  if(e.code==='KeyF'&&!paused)tourToggle()
  if(+e.key>=1&&+e.key<=6)pose(+e.key-1)
  })
@@ -407,6 +416,29 @@ function controls(){
  }
  canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId===left){left=-1;F[11]=F[12]=0}if(e.pointerId===right)right=-1}
  $('views').onchange=e=>pose(+e.target.value);$('pause').onclick=pause;$('sound').onclick=mute
+ const tuneSliders=[['tExp','exp'],['tBloom','bloom'],['tCont','cont'],['tSat','sat'],['tCel','cel'],['tLift','lift'],['tCloud','cloud'],['tFog','fog']]
+ const presetBtns={def:$('pDef'),dark:$('pDark'),paint:$('pPaint'),bliz:$('pBliz')}
+ function refreshTuneUI(active){
+  for(const [id,k] of tuneSliders){$(id).value=TUNE[k];$(id+'Val').textContent=TUNE[k].toFixed(2)}
+  $('tTM').textContent=toneMap?'Tone: ACES':'Tone: AgX'
+  for(const k in presetBtns)presetBtns[k].classList.toggle('on',k===active)
+ }
+ function applyPreset(name){
+  const p=tunePresets[name];if(!p)return
+  for(const [,k] of tuneSliders)TUNE[k]=p[k]
+  toneMap=p.tm;syncTune();refreshTuneUI(name)
+ }
+ for(const [id,k] of tuneSliders){
+  $(id).oninput=e=>{TUNE[k]=+e.target.value;$(id+'Val').textContent=TUNE[k].toFixed(2);syncTune();for(const pk in presetBtns)presetBtns[pk].classList.remove('on')}
+ }
+ for(const k in presetBtns)presetBtns[k].onclick=()=>applyPreset(k)
+ $('tTM').onclick=()=>{toneMap=toneMap?0:1;syncTune();$('tTM').textContent=toneMap?'Tone: ACES':'Tone: AgX'}
+ $('tCopy').onclick=()=>{
+  const txt=JSON.stringify({...TUNE,tonemap:toneMap?'aces':'agx'},null,2)
+  const done=()=>{$('tCopy').textContent='Copied';setTimeout(()=>$('tCopy').textContent='Copy JSON',1200)}
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(done,done);else done()
+ }
+ refreshTuneUI('def')
  setInterval(()=>{
   if(show&&!bench)$('hud').textContent=hourName()+'  '+seasonName()+'  '+adapterName+' LV '+LV+'  '+W+' x '+H+'  '+ms.toFixed(2)+' ms  '+Math.round(1000/dtAvg)+' fps  '+F[0].toFixed(1)+', '+F[1].toFixed(1)+', '+F[2].toFixed(1)
  },350)
