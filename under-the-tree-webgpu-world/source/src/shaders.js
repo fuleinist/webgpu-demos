@@ -44,7 +44,7 @@ const detail=noiseLib+/*wgsl*/`
 const common=/*wgsl*/`
 struct Uniforms {
  cam:vec4f,r:vec4f,u:vec4f,f:vec4f,sun:vec4f,res:vec4f,
- sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,cloud:vec4f,fogCol:vec4f,ambCol:vec4f,grass:vec4f,tint:vec4f,effect:vec4f,wx:vec4f
+ sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,cloud:vec4f,fogCol:vec4f,ambCol:vec4f,grass:vec4f,tint:vec4f,effect:vec4f,wx:vec4f,style:vec4f
 };
 @group(0) @binding(0) var<uniform> U:Uniforms;
 fn ign(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711056,.00583715))));}
@@ -121,11 +121,16 @@ fn cloud(p:vec3f)->f32{
   let d=cloud(p+v*((ign(i.p.xy+f32(j)*23.)-.5)*ds*.83));
   if(d>0.){
    let s=cloud(p+sun*.145);
-   let light=exp(-1.8*s-.94*cloud(p+sun*.47)-.6*cloud(p+sun*1.03));
+   let crisp=U.style.w;
+   let lightRaw=exp(-1.8*s-.94*cloud(p+sun*.47)-.6*cloud(p+sun*1.03));
+   let light=mix(lightRaw,smoothstep(.12,.68,lightRaw),crisp*.62);
    let rim=pow(max(0.,dot(v,sun)),8.);
-      let base=U.cloud.rgb*(.54+.77*smoothstep(1.,2.32,p.y));
-      let col=base+U.sunCol.rgb*(light*(.055+rim*.12)+.012*rim);
-   let alpha=1.-exp(-d*ds*8.);
+   let topG=smoothstep(1.,2.32,p.y);
+   let coolBase=U.cloud.rgb*vec3f(.74,.83,1.02)*(.50+.45*topG);
+   let warmTop=U.cloud.rgb*vec3f(1.12,1.10,1.03)*(.62+.72*topG);
+   let base=mix(U.cloud.rgb*(.54+.77*topG),mix(coolBase,warmTop,smoothstep(.18,.76,topG*.65+light*.55)),crisp*.75);
+   let col=base+U.sunCol.rgb*(light*(.055+.04*crisp+rim*(.12+.08*crisp))+(.012+.014*crisp)*rim);
+   let alpha=1.-exp(-d*ds*mix(8.,12.5,crisp));
    c+=col*(alpha*tr);tr*=1.-alpha;
    if(tr<.012){break;}
   }
@@ -246,6 +251,13 @@ fn world(i:VIn)->Out{
    if(id==8u){norm.y*=gw/U.wx.z;}
    if(id==10u){p.x+=.052*sin(p.z*1.3+U.cam.w*1.8)+.024*sin(p.x*4.+U.cam.w*3.);tint=t;}
   }
+ }else if(id==52u){
+  let tail=clamp(length(p.xz-vec2f(3.8,5.2))-.28,0.,1.55);
+  let wv=tail*tail;
+  let ph=U.cam.w*3.4-tail*5.2;
+  p.y+=wv*(.085*sin(ph)+.032*sin(ph*2.1+1.3));
+  p.z+=wv*(.105*cos(ph*.85)+.038*sin(ph*1.7));
+  tint=tail;
  }
  if(id==3u){
   if(U.wx.y==4.&&length(i.obj.xz)<19.5){p=vec3f(0.,20.,0.);}
@@ -510,11 +522,18 @@ fn surface(i:Out)->vec4f{
    microLeaf=mix(triMap(p*1.35,n).r,.5,microFade);
    midLeaf=mix(triMap(p*.52,n).g,.46,smoothstep(45.,260.,d));
   }
+  var leafFace=facing;
+  if(id==10u){
+   let crownC=vec3f(0.,select(22.+11.5*U.wx.z,148.,ch==4.),0.);
+   let crownN=normalize(p-crownC+vec3f(0.,2.4,0.));
+   let softN=normalize(mix(n,crownN,U.style.x*.75));
+   leafFace=max(0.,dot(softN,U.sun.xyz));
+  }
   let litEdge=smoothstep(.45,.95,i.tint+n.y*.22);
   col=mix(vec3f(.022,.095,.068),U.grass.rgb*1.29,smoothstep(.27,.72,fleck.r+.16*n.y+(microLeaf-.5)*.30+select(0.,(midLeaf-.46)*.52,id==23u)));
   if(id==10u){col=mix(col,col*vec3f(1.08,1.18,.82),litEdge*(1.-microFade)*.28);}
   ao*=.63+.56*fleck.b+(.18*(microLeaf-.5)*(1.-microFade))+select(0.,(midLeaf-.46)*.34,id==23u);
-  direct=.19+.76*facing+.24*max(0.,dot(-v,U.sun.xyz));
+  direct=.19+.76*leafFace+.24*max(0.,dot(-v,U.sun.xyz));
   if(id==10u){ao*=.62+.55*i.tint;}
   else if(ch==2.||ch==4.){ao*=.56+.44*smoothstep(21.95,22.45,p.y);}
  }else if(id==11u||id==12u){
@@ -770,6 +789,10 @@ fn surface(i:Out)->vec4f{
   let weave=max(smoothstep(.42,.5,abs(fract(wUV.x)-.5))/(1.+fwS.x*5.),smoothstep(.42,.5,abs(fract(wUV.y)-.5))/(1.+fwS.y*5.));
   col=vec3f(.81,.78,.70)*(.88+.14*b.b+.08*gDetail)*(1.-.08*weave*(1.-texFade));
   direct=.28+.72*facing;
+ }else if(id==52u){
+  let weave=map(p.xz*6.5+p.y*3.2);
+  col=mix(vec3f(.54,.06,.07),vec3f(.74,.11,.10),smoothstep(.25,.75,weave.r+.22*i.tint));
+  direct=.30+.70*facing+.20*max(0.,dot(-v,U.sun.xyz));
  }else if(id==29u){
   var darkC=vec3f(.010,.012,.016);
   if(ch==0.){
@@ -828,9 +851,16 @@ fn surface(i:Out)->vec4f{
  }
  let lit=vis(p+.05*n,facing);
  let rim=pow(clamp(1.-abs(dot(v,n)),0.,1.),3.);
- let key=U.sunCol.rgb*direct*lit;
+ let cel=U.style.x;
+ let celW=max(.04,U.style.y);
+ let rawLit=direct*lit;
+ let celBand=smoothstep(.16-celW*.35,.16+celW*.65,rawLit)*.66+smoothstep(.58-celW*.35,.58+celW*.65,rawLit)*.34;
+ let effLit=mix(rawLit,celBand,cel);
+ let key=U.sunCol.rgb*effLit;
+ let coolTint=mix(vec3f(1.),vec3f(.84,.95,1.18),cel*(1.-celBand)*select(1.,.25,ch==3.));
+ let shadowLift=1.+U.style.z*.35*select(1.,.2,ch==3.);
  let gMod=mix(g.g,.46,texFade);
- var c=col*(U.ambCol.rgb*(.67+.28*n.y)+key)*ao*(.82+.26*gMod+.12*b.b);
+ var c=col*(U.ambCol.rgb*coolTint*shadowLift*(.67+.28*n.y)+key)*ao*mix(.82+.26*gMod+.12*b.b,.90+.14*gMod+.06*b.b,cel*.55);
  if(id==8u||id==9u||id==10u){c*=1.-.35*rim;}
  if(ch==0.){
   if(id<=7u||(id>=30u&&id<50u)){c*=mix(.28,1.,smoothstep(2.,11.,d));}
@@ -927,12 +957,29 @@ struct Air{@builtin(position) clip:vec4f,@location(0) color:vec4f,@location(1) u
  var pos:vec3f;
  var uv=vec2f(0.);
  var color=vec4f(.001,.001,.002,1.);
- if(U.wx.y==4.){
-  let a=(t+lane.w)*.104719755;
+ if(U.wx.y!=3.){
+  let speed=select(.145,.104719755,U.wx.y==4.);
+  let a=(t+lane.w)*speed;
   let radial=vec3f(sin(a),0.,cos(a));
-  let beat=sin(12.56637*t+lane.z);
-  pos=radial*(lane.x+p.z*(.91-.13*beat*beat))+vec3f(cos(a),0.,-sin(a))*p.x;
-  pos.y=lane.y+p.y+.42*sin(3.*a+lane.z)+abs(p.z)*(.14+.52*beat);
+  let tangent=vec3f(cos(a),0.,-sin(a));
+  let glide=smoothstep(.15,.72,sin(t*.42+lane.z*2.7));
+  let beat=(1.-glide*.78)*sin(10.8*t+lane.z*4.3);
+  let bend=abs(p.z)*abs(p.z)*(.11+.42*beat);
+  let bank=clamp(-.24+.14*sin(2.*a+lane.z),-.42,.12);
+  let cb=cos(bank);let sb=sin(bank);
+  let ly=p.y+bend;let lz=p.z*(.92-.10*beat*beat);
+  let rx=lz*cb-ly*sb;let ry=ly*cb+lz*sb;
+  let sc=select(.82,1.,U.wx.y==4.);
+  let orbitZ=select(0.,-68.,U.wx.y<3.&&lane.x>70.);
+  pos=vec3f(0.,0.,orbitZ)+radial*(lane.x+rx*sc)+tangent*(p.x*sc);
+  pos.y=lane.y+ry*sc+.65*sin(2.*a+lane.z);
+  let wn=normalize(vec3f(radial.x*(-sb),cb,radial.z*(-sb)));
+  let lit=max(0.,dot(wn,U.sun.xyz));
+  let plum=select(mix(vec3f(.86,.88,.92),vec3f(.24,.26,.30),smoothstep(.75,1.18,abs(p.z))),vec3f(.12,.14,.16),U.wx.y==4.);
+  let birdCol=plum*(U.ambCol.rgb*.48+U.sunCol.rgb*(.28+.72*lit));
+  let bd=distance(pos,U.cam.xyz);
+  let bfog=1.-exp(-U.effect.z*max(0.,bd-30.)*.32);
+  color=vec4f(mix(birdCol,U.fogCol.rgb,clamp(bfog,0.,.78)),1.);
  }else{
   let part=u32(round(n.w*127.));
   let plane=part<4u||part==14u;
@@ -994,6 +1041,29 @@ struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) li
 @vertex fn vs(@builtin(vertex_index) v:u32,@builtin(instance_index) j:u32)->Spark{
  let st=array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));
  let uv=st[v];
+ if(U.wx.y!=3.){
+  let e1=fract(sin(f32(j)*17.31+1.1)*431.17);
+  let e2=fract(sin(f32(j)*43.73+2.9)*617.39);
+  let e3=fract(sin(f32(j)*79.19+5.3)*823.71);
+  let giant=U.wx.y==4.;
+  let t=fract(e1+U.cam.w*(.028+.032*e2));
+  let ang=e2*6.2831853+t*.35*select(1.,-1.,j%2u==0u);
+  let rad=select(4.+44.*sqrt(e3),14.+70.*sqrt(e3),giant);
+  let bx=sin(ang)*rad+(t-.5)*select(18.,26.,giant);
+  let bz=cos(ang)*rad+(t-.5)*select(9.,14.,giant);
+  let by=select(22.8+e3*22.,25.+e3*115.,giant)+sin(t*6.2831853+e1*19.)*2.4+t*4.5;
+  let sp=vec3f(bx+sin(U.cam.w*1.3+e1*31.)*1.2,by,bz+cos(U.cam.w*1.1+e2*27.)*1.0);
+  let camD=distance(sp,U.cam.xyz);
+  let fadeNear=smoothstep(1.8,5.2,camD)*(1.-smoothstep(select(55.,130.,giant),select(92.,195.,giant),camD));
+  let isPetal=(j%3u)!=0u;
+  let sz=select(.048+.038*e2,.072+.055*e3,isPetal)*select(1.,1.45,giant);
+  let spin=U.cam.w*(1.8+2.4*e2)+e1*12.;
+  let cs=cos(spin);let sn=sin(spin);
+  let ruv=vec2f(uv.x*cs-uv.y*sn,uv.x*sn+uv.y*cs);
+  let p=sp+(ruv.x*U.r.xyz+ruv.y*U.u.xyz*select(1.,.62,isPetal))*sz-U.cam.xyz;
+  let kind=select(7u,select(8u,9u,giant),isPetal);
+  return Spark(vec4f(dot(p,U.r.xyz)/U.r.w,dot(p,U.u.xyz)/U.u.w,.1,dot(p,U.f.xyz)),uv,t,kind,fadeNear*(.55+.45*e3));
+ }
  if(j>=2200u){
   let idx=j-2200u;
   let smoke=idx<1000u;
@@ -1037,6 +1107,17 @@ struct Spark{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) li
 }
 @fragment fn fs(i:Spark)->@location(0) vec4f{
  let q=i.uv;
+ if(i.kind>=7u){
+  let fade=sin(clamp(i.life,0.,1.)*3.14159265)*i.seed;
+  let disc=max(0.,1.-dot(q,q));
+  if(i.kind==7u){
+   let c=mix(vec3f(1.,.93,.72),U.sunCol.rgb,.45);
+   return vec4f(c*1.15,disc*disc*fade*.42);
+  }
+  let pCol=select(mix(vec3f(.98,.95,.90),vec3f(.98,.84,.86),step(.5,fract(i.seed*17.))),vec3f(.52,.66,.36),i.kind==9u);
+  let shape=smoothstep(.15,.72,disc);
+  return vec4f(pCol*(U.ambCol.rgb*.45+U.sunCol.rgb*.65),shape*fade*.58);
+ }
  let isEmber=i.kind>=4u;
  let wave=select(sin(q.y*6.+i.life*15.)*.18+sin(q.y*12.-i.life*21.)*.14+.06*cos(q.y*34.+i.life*49.),0.,isEmber);
  let edge=vec2f((q.x+wave)*select(1.25+q.y*.54,1.35,isEmber),q.y*select(1.,1.15,isEmber));
@@ -1119,9 +1200,9 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  c=(c+fog.x*vec3f(.5,.56,.7))*U.tint.rgb;
  let v=i.uv-.5;c*=(.92-.44*dot(v,v))*U.res.w;
  c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
- c=mix(c,c*c*(3.-2.*c),.11);
+ c=mix(c,c*c*(3.-2.*c),mix(.11,.04,clamp(U.style.z*2.5,0.,1.)));
  let y=dot(c,vec3f(.2126,.7152,.0722));
- c=clamp(mix(vec3f(y),c,1.03),vec3f(0.),vec3f(1.));
+ c=clamp(mix(vec3f(y),c,1.03+U.style.x*.08),vec3f(0.),vec3f(1.));
  c=mix(c,vec3f(y),.06*smoothstep(.84,1.,y));
  c=pow(c,vec3f(1./2.2))+1.25*(ign(i.p.xy)+ign(i.p.xy+37.)-1.)/255.;
  return vec4f(c,1.);

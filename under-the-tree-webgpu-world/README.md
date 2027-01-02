@@ -53,6 +53,8 @@ Press **F** to start the 60-second tour. The camera reaches views 4, 5 and 6 at 
 In **Trost Overlook**, the camera turns across the roofs. It pauses the turn at **Valley Aerial** before it descends to **Canal Arches**.
 In Extra 3, the camera keeps the hollow in view longer as it starts **Trunk Ascent**.
 The changes preserve all 30 fixed views.
+During active tours (`F`), the camera smoothly banks into turns and widens FOV slightly during fast sweeps, returning to level framing on fixed views and walking.
+Across the hilltop chapters, `ch1` adds a tied firewood bundle and rustic timber bench near the south-east roots, `ch139` and `extra1` add an arched granite headstone with a wind-animated crimson scarf, and all daylight chapters (`ch1`, `ch139`, `extra1`) add soaring 28-bird flocks and gentle drifting sunlit petals and pollen motes.
 
 ## Close views in Round 5
 
@@ -97,12 +99,14 @@ The table measures building limits in metres. The gap starts at the tree and end
 | Left Shift | Move faster |
 | 1–6 | Select a view for the active chapter |
 | F or Tour | Start or stop the active chapter 60-second tour |
+| G or Tune | Open or close the painterly style Tune drawer (releases pointer lock on desktop) |
 | C / X | Select the next or previous chapter |
 | M or Sound | Mute or restore sound |
 | H | Show the chapter, view label, position and frame time |
 | Esc or Menu | Pause and change settings |
 
 Use the menu to select a view on a touch screen. The view list updates when you change chapter.
+Each chapter now opens with per-chapter painterly cel-lighting, spherical summit-tree canopy normals, and sculptural cumulus cloud defaults (stronger in daylight chapters, subtle in night war `extra2`). Open **Tune** (`G` on desktop, **Tune** on touch) to adjust `Cel Ramp`, `Softness`, `Shadow Lift`, and `Cloud Crisp` live, apply the **Ghibli** preset, **Reset** to the chapter default, or **Copy JSON**.
 The page selects High, Medium or Low from device memory and pointer type.
 A manual quality change reloads the page. A failed load can reduce quality on the next visit.
 

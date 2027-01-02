@@ -31,6 +31,12 @@ aside button,aside select{padding:8px 12px;font-size:13px;background:#0b1a22cc;b
 #timeVal{min-width:40px;font-variant-numeric:tabular-nums;color:#fff;font-size:13px}
 pre{position:fixed;top:58px;left:12px;z-index:2;background:#102128b5;padding:10px;pointer-events:none;max-width:calc(100vw - 24px);white-space:pre-wrap;margin:0}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:3;background:#0b1a22cc;border:1px solid #ffffff45;border-radius:4px;padding:9px 18px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#f6eedc;pointer-events:none;backdrop-filter:blur(6px)}
+#tune{position:fixed;top:54px;right:12px;z-index:2;width:248px;max-height:calc(100vh - 70px);overflow-y:auto;padding:10px 12px;border:1px solid #ffffff45;border-radius:4px;background:#0b1a22dd;backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:7px}
+#tune label{display:grid;grid-template-columns:76px 1fr 34px;align-items:center;gap:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#e7debc}
+#tune input[type=range]{width:100%;accent-color:#f6eedc;cursor:pointer;margin:0}
+#tune span{text-align:right;font-variant-numeric:tabular-nums;color:#fff;font-size:12px}
+#tune .trow{display:flex;gap:6px;margin-top:4px}
+#tune .trow button{flex:1;padding:6px 8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:#11232cc4}
 .touch{display:none}
 @media(pointer:coarse){.touch{display:block}.desk{display:none}#views{display:inline-block}select{padding:12px 7px}aside button{padding:7px 10px}.wxbar input[type=range]{width:84px}}
 @media(max-width:560px){aside{top:8px;left:8px;right:8px;gap:6px}.wxbar input[type=range]{width:80px}pre{top:96px}}
@@ -43,7 +49,7 @@ pre{position:fixed;top:58px;left:12px;z-index:2;background:#102128b5;padding:10p
 <small>Fjord studies &nbsp; / &nbsp; 01</small>
 <h1>Skarv</h1>
 <small>The hanging valley</small>
-<p class="desk">Move with WASD. Look with the mouse. Use Q and E for height.<br>1–6 &nbsp; Views &nbsp; · &nbsp; F &nbsp; Tour &nbsp; · &nbsp; T &nbsp; Weather &nbsp; · &nbsp; [ / ] &nbsp; Time &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; H &nbsp; Stats &nbsp; · &nbsp; Esc &nbsp; Menu</p>
+ <p class="desk">Move with WASD. Look with the mouse. Use Q and E for height.<br>1–6 &nbsp; Views &nbsp; · &nbsp; F &nbsp; Tour &nbsp; · &nbsp; T &nbsp; Weather &nbsp; · &nbsp; [ / ] &nbsp; Time &nbsp; · &nbsp; G &nbsp; Tune &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; H &nbsp; Stats &nbsp; · &nbsp; Esc &nbsp; Menu</p>
 <p class="touch">Drag left to move. Drag right to look.</p>
 <div class="row"><button id="enter" disabled>Explore fjord</button><select id="quality" aria-label="Quality"><option value="0">High</option><option value="1">Medium</option><option value="2">Low</option></select><select id="views" class="touch" aria-label="View"><option value="0">Crossing</option><option value="1">Timber walk</option><option value="2">West falls</option><option value="3">East falls</option><option value="4">The sound</option><option value="5">High pass</option></select></div>
 <span id="state">Forming the valley…</span>
@@ -56,7 +62,19 @@ pre{position:fixed;top:58px;left:12px;z-index:2;background:#102128b5;padding:10p
 <select id="weather" aria-label="Weather"><option value="0">Clear Alpine</option><option value="1">Sunrise</option><option value="2">Sunset</option><option value="3">Fjord Mist</option><option value="4">Rain</option><option value="5">Blizzard</option></select>
 <label><input id="time" type="range" min="5" max="21" step="0.05" value="15.5" aria-label="Time of day"><span id="timeVal">15:30</span></label>
 </div>
+<button id="tuneBtn" aria-expanded="false">Tune</button>
 </aside>
+<section id="tune" aria-label="Art direction tuning" hidden>
+<label>Shallows<input id="tShallow" type="range" min="0" max="1.5" step="0.05" value="0.70"><span id="tShallowVal">0.70</span></label>
+<label>Shore Surf<input id="tSurf" type="range" min="0" max="1.5" step="0.05" value="0.68"><span id="tSurfVal">0.68</span></label>
+<label>Water Refl<input id="tRefl" type="range" min="0.15" max="1" step="0.05" value="0.68"><span id="tReflVal">0.68</span></label>
+<label>Painterly<input id="tCel" type="range" min="0" max="1" step="0.05" value="0.20"><span id="tCelVal">0.20</span></label>
+<label>Cloud Puff<input id="tCloud" type="range" min="0" max="1" step="0.05" value="0.45"><span id="tCloudVal">0.45</span></label>
+<label>Aerial Haze<input id="tHaze" type="range" min="0.3" max="2" step="0.05" value="1.00"><span id="tHazeVal">1.00</span></label>
+<label>Bloom<input id="tBloom" type="range" min="0" max="1" step="0.05" value="0.40"><span id="tBloomVal">0.40</span></label>
+<label>Vibrance<input id="tSat" type="range" min="-0.3" max="0.6" step="0.05" value="0.10"><span id="tSatVal">0.10</span></label>
+<div class="trow"><button id="tGhibli" type="button">Ghibli Coast</button><button id="tReset" type="button">Reset</button><button id="tCopy" type="button">Copy JSON</button></div>
+</section>
 <pre id="hud" hidden></pre>
 <div id="toast" hidden></div>
 <script>/*APP*/</script>

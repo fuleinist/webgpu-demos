@@ -6,6 +6,13 @@ const browser=await chromium.launch({args:['--enable-unsafe-webgpu','--ignore-gp
 try{
  for(let touch of [false,true]){
  const p=await browser.newPage({viewport:{width:touch?844:1440,height:touch?390:810},isMobile:touch,hasTouch:touch})
+ await p.addInitScript(()=>{
+  window.__steps=0
+  const start=AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start=function(...a){if(a.length>=3)window.__steps++;return start.apply(this,a)}
+  const OAC=window.AudioContext
+  window.AudioContext=class extends OAC{constructor(...a){super(...a);window.__ac=this}}
+ })
  let errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(['error','warning'].includes(m.type()))errors.push(m.text())})
@@ -32,10 +39,26 @@ try{
  assert.equal(await p.locator('#timeVal').textContent(),'19:30')
  await p.selectOption('#weather','4');await p.waitForTimeout(200)
  assert.equal(await p.locator('#timeVal').textContent(),'19:30')
+ assert(await p.locator('#tuneBtn').isVisible())
+ if(!touch){await p.keyboard.press('KeyG');await p.waitForTimeout(150);assert(!(await p.evaluate(()=>!!document.pointerLockElement)))}
+ else{await p.click('#tuneBtn');await p.waitForTimeout(100)}
+ assert(await p.locator('#tune').isVisible())
+ assert(await p.locator('#menu').isHidden())
+ await p.click('#tGhibli');await p.waitForTimeout(100)
+ assert.equal(await p.locator('#tShallowVal').textContent(),'1.15')
+ await p.click('#tReset');await p.waitForTimeout(100)
+ assert.equal(await p.locator('#tShallowVal').textContent(),'0.70')
+ await p.click('#tuneBtn');await p.waitForTimeout(100)
+ assert(!(await p.locator('#tune').isVisible()))
+ if(!touch){await p.click('#scene');await p.waitForTimeout(150)}
  if(!touch){
  console.log('pointer lock',await p.evaluate(()=>!!document.pointerLockElement))
+ assert.equal(await p.evaluate(()=>window.__ac&&window.__ac.state),'running')
  await p.keyboard.press('Digit2');await p.keyboard.down('w')
  await p.waitForTimeout(1900);await p.keyboard.up('w')
+ const steps=await p.evaluate(()=>window.__steps)
+ assert(steps>0,'footstep voices scheduled while walking')
+ console.log('footstep voices',steps)
  await p.keyboard.press('KeyT');await p.keyboard.press('BracketLeft')
  await p.keyboard.press('KeyF');await p.waitForTimeout(450)
  assert.equal(await p.locator('#tour').textContent(),'Stop tour')

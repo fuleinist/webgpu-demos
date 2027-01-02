@@ -23,6 +23,12 @@ aside{position:fixed;top:10px;left:12px;right:12px;z-index:2;display:flex;flex-w
 aside>*{pointer-events:auto}
 aside button,aside select{padding:8px 12px;font-size:13px;background:#0b1a22cc;backdrop-filter:blur(6px)}
 pre{position:fixed;top:58px;left:12px;z-index:2;background:#102128b5;padding:10px;pointer-events:none;max-width:calc(100vw - 24px);white-space:pre-wrap;margin:0}
+#tune{position:fixed;top:54px;right:12px;z-index:2;width:242px;padding:10px 12px;border:1px solid #ffffff45;border-radius:4px;background:#0b1a22dd;backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:7px}
+#tune label{display:grid;grid-template-columns:78px 1fr 34px;align-items:center;gap:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#ffc69b}
+#tune input[type=range]{width:100%;accent-color:#ffdab0;cursor:pointer;margin:0}
+#tune span{text-align:right;font-variant-numeric:tabular-nums;color:#fff;font-size:12px}
+#tune .trow{display:flex;gap:6px;margin-top:4px}
+#tune .trow button{flex:1;padding:6px 8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:#161e33c4}
 .touch{display:none}
 @media(pointer:coarse){.touch{display:flex}main:has(+aside){padding-top:54px}.desk{display:none}#views{display:inline-block}select{padding:12px 7px}aside button{padding:7px 10px}}
 @media(max-width:560px){aside{top:8px;left:8px;right:8px;gap:6px}pre{top:96px}}
@@ -34,7 +40,7 @@ pre{position:fixed;top:58px;left:12px;z-index:2;background:#102128b5;padding:10p
 <main id="menu">
 <small>Five chapters on the hill</small>
 <h1>Under the Tree</h1>
-<p class="desk">Move with WASD. Look with the mouse. Use Q and E for height.<br>1–6 &nbsp; Views &nbsp; · &nbsp; F &nbsp; Tour &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; H &nbsp; HUD &nbsp; · &nbsp; C / X &nbsp; Chapter &nbsp; · &nbsp; Esc &nbsp; Menu</p>
+<p class="desk">Move with WASD. Look with the mouse. Use Q and E for height.<br>1–6 &nbsp; Views &nbsp; · &nbsp; F &nbsp; Tour &nbsp; · &nbsp; G &nbsp; Tune &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; H &nbsp; HUD &nbsp; · &nbsp; C / X &nbsp; Chapter &nbsp; · &nbsp; Esc &nbsp; Menu</p>
 <p class="touch">Drag left to move. Drag right to look.</p>
 <div class="row">
 <label>Chapter <select id="chapter" disabled><option value="ch1">To You, 2,000 Years From Now</option><option value="ch139">Toward the Tree on That Hill</option><option value="extra1">Extra 1 · The city remembers</option><option value="extra2">Extra 2 · War at night</option><option value="extra3">Extra 3 · Ruins and the giant tree</option></select></label>
@@ -48,7 +54,15 @@ pre{position:fixed;top:58px;left:12px;z-index:2;background:#102128b5;padding:10p
 <button id="pause">Menu</button>
 <button id="sound">Sound on</button>
 <button id="tour">Tour</button>
+<button id="tuneBtn" aria-expanded="false">Tune</button>
 </aside>
+<section id="tune" aria-label="Painterly style tuning" hidden>
+<label>Cel Ramp<input id="tCel" type="range" min="0" max="1" step="0.05" value="0.55"><span id="tCelVal">0.55</span></label>
+<label>Softness<input id="tSoft" type="range" min="0.08" max="0.6" step="0.02" value="0.26"><span id="tSoftVal">0.26</span></label>
+<label>Shadow Lift<input id="tLift" type="range" min="0" max="0.5" step="0.02" value="0.22"><span id="tLiftVal">0.22</span></label>
+<label>Cloud Crisp<input id="tCloud" type="range" min="0" max="1" step="0.05" value="0.60"><span id="tCloudVal">0.60</span></label>
+<div class="trow"><button id="tGhibli" type="button">Ghibli</button><button id="tReset" type="button">Reset</button><button id="tCopy" type="button">Copy JSON</button></div>
+</section>
 <pre id="hud" hidden></pre>
 <script>/*APP*/</script>
 </body>

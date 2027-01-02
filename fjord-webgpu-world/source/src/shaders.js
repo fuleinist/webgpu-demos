@@ -77,7 +77,7 @@ const detail=noiseLib+/*wgsl*/`
 const common=/*wgsl*/`
 struct Uniforms {
  cam:vec4f,r:vec4f,u:vec4f,f:vec4f,sun:vec4f,res:vec4f,
- sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,fogCol:vec4f,ambCol:vec4f,wx:vec4f,grade:vec4f,menu:vec4f,boatPos:vec4f,boatDir:vec4f };
+ sunCol:vec4f,skyZen:vec4f,skyHor:vec4f,fogCol:vec4f,ambCol:vec4f,wx:vec4f,grade:vec4f,menu:vec4f,boatPos:vec4f,boatDir:vec4f,waterStyle:vec4f,artTune:vec4f };
 @group(0) @binding(0) var<uniform> U:Uniforms;
 fn ign(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711056,.00583715))));}
 fn ray(uv:vec2f)->vec3f{return U.f.xyz+(2.*uv.x-1.)*U.r.xyz*U.r.w+(1.-2.*uv.y)*U.u.xyz*U.u.w;}
@@ -130,17 +130,19 @@ fn sky(v:vec3f)->vec3f{
  let c2=cloud(uv*1.85+vec2f(-windOff*.4,.23));
  let c=c1*.68+c2*.32;
  let cover=U.skyZen.w;
+ let puff=U.artTune.x;
  let cLo=mix(.64,.16,cover);
- let cHi=mix(.84,.58,cover);
+ let cHi=mix(mix(.84,.58,cover),cLo+mix(.09,.22,overcast),puff*.72);
  let cloudA=smoothstep(cLo,cHi,c)*smoothstep(.0,.12,h+.04);
  let sunStep=l.xz/(max(l.y,.25)+.4)*.018;
  let cTowardSun=cloud(uv+sunStep);
- let thickness=clamp((cTowardSun-c)*2.8+.5,0.,1.);
+ let thickness=clamp((cTowardSun-c)*mix(2.8,3.6,puff)+.5,0.,1.);
  let beer=exp(-thickness*mix(1.1,2.4,overcast));
- let cloudDark=mix(U.skyHor.rgb*.48,U.fogCol.rgb*.62,overcast);
- let cloudLit=mix(vec3f(1.06,1.06,1.05),U.sunCol.rgb*.82+vec3f(.24,.18,.16),lowSun*.84)*(1.-overcast*.46);
+ let beerStyled=mix(beer,smoothstep(.16,.74,beer),puff*.65);
+ let cloudDark=mix(mix(U.skyHor.rgb*.48,vec3f(.34,.45,.62)*max(.65,U.skyHor.b),puff*.55),U.fogCol.rgb*.62,overcast);
+ let cloudLit=mix(mix(vec3f(1.06,1.06,1.05),vec3f(1.16,1.13,1.05),puff*.65),U.sunCol.rgb*.82+vec3f(.24,.18,.16),lowSun*.84)*(1.-overcast*.46);
  let silver=pow(max(mu,.0001),5.5)*(1.-thickness*.7)*U.grade.w*(1.-overcast*.7);
- let cloudCol=mix(cloudDark,cloudLit,beer)+U.sunCol.rgb*silver*.38;
+ let cloudCol=mix(cloudDark,cloudLit,beerStyled)+U.sunCol.rgb*silver*(.38+.26*puff);
  var col=mix(skyCol,cloudCol,cloudA);
  let discMask=(1.-cloudA*.86)*sunVis;
  col+=mieCol*(.016*hg*sunVis*(1.-cloudA*.55)+2.8*smoothstep(.99985,.99998,mu)*discMask);
@@ -149,7 +151,7 @@ fn sky(v:vec3f)->vec3f{
 }
 fn fog(col:vec3f,p:vec3f,v:vec3f,d:f32)->vec3f{
  let r=vec3f(.0052,.0128,.0315);
- let m=vec3f(.020)*U.skyHor.w;
+ let m=vec3f(.020)*U.skyHor.w*U.artTune.z;
  let h=max(0.,min(p.y,abs(U.cam.y)));
  let dy=max(.01,abs(p.y-abs(U.cam.y)));
  let low=exp(-.082*h)*(1.-exp(-.082*dy))/(dy*.082);
@@ -173,10 +175,13 @@ fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,s
  let denom=ndh*ndh*(a2-1.)+1.;
  let D=a2/(3.1415926*denom*denom+.0001);
  let k=(r+1.)*(r+1.)*.125;
- let G=(ndv/(ndv*(1.-k)+k))*(ndl/(ndl*(1.-k)+k));
- let spec=D*G*fres/(4.*ndv*ndl+.001);
+ let geoG=(ndv/(ndv*(1.-k)+k))*(ndl/(ndl*(1.-k)+k));
+ let spec=D*geoG*fres/(4.*ndv*ndl+.001);
  let kD=(1.-fres)*(1.-metal);
- let direct=(kD*albedo/3.1415926+spec)*U.sunCol.rgb*ndl*sunShad;
+ let cel=U.waterStyle.w;
+ let celBand=smoothstep(.08,.36,ndl*sunShad)*.68+smoothstep(.52,.78,ndl*sunShad)*.32;
+ let effLit=mix(ndl*sunShad,celBand,cel);
+ let direct=(kD*albedo/3.1415926+spec*(1.-cel*.65))*U.sunCol.rgb*effLit;
  let skyUp=clamp(.5+.5*n.y,0.,1.);
  let hemi=mix(U.ambCol.rgb,mix(U.skyHor.rgb*.62,U.skyZen.rgb*.78,skyUp),skyUp);
  let bounceDir=normalize(vec3f(-l.x,.26,-l.z));
@@ -185,14 +190,14 @@ fn pbrLight(albedo:vec3f,n:vec3f,v:vec3f,l:vec3f,roughIn:f32,metal:f32,occ:f32,s
  let refDir=reflect(v,n);
  let envCol=mix(U.ambCol.rgb*.8,mix(U.skyHor.rgb,U.skyZen.rgb,clamp(refDir.y*.8+.2,0.,1.)),smoothstep(-.15,.55,refDir.y));
  let specIBL=envCol*envF*mix(.52,.10,r)*(1.-U.grade.x*.25);
- // Energy-conserving Jimenez-style multi-bounce cavity AO: equals 1.0 at occ=1, tints crevices without squaring albedo
  let aoVis=occ*mix(.55,1.,occ);
  let aoCol=vec3f(aoVis)+albedo*(1.-aoVis)*aoVis*.75;
- let indirect=albedo*(1.-metal)*(hemi+bounce)*aoCol+specIBL*occ;
+ let coolFill=mix(vec3f(1.),vec3f(.86,.95,1.16),cel*(1.-celBand));
+ let indirect=albedo*(1.-metal)*(hemi*coolFill+bounce)*aoCol*(1.+cel*.22)+specIBL*occ*(1.-cel*.55);
  return direct+indirect;
 }
 `
-const scene=common+light+/*wgsl*/`
+const scene=common+light+groundsLib+/*wgsl*/`
 @group(0) @binding(5) var ao:texture_3d<f32>;
 @group(0) @binding(6) var pine:texture_2d<f32>;
 struct VIn{@location(0) p:vec3f,@location(1) n:vec4f,@location(2) obj:vec4f};
@@ -376,32 +381,43 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
  let mDeep=vec3f(.024,.048,.017);let mMid=vec3f(.056,.090,.027);let mTip=vec3f(.138,.124,.044);
  let mBlend=clamp(h.r*.52+b.r*.30+micro.g*.18,0.,1.);
  let mossCol=mix(mix(mDeep,mMid,smoothstep(.15,.55,mBlend)),mTip,smoothstep(.52,.92,mBlend))*(.72+.52*micro.r);
- diffuse*=mossRimAO;
- diffuse=mix(diffuse,mossCol,mossAmt);
- let mossN=normalize(nBase+vec3f((h.r-.5)*.58+(micro.r-.5)*.34,.18,(h.g-.5)*.58+(micro.g-.5)*.34));
- n=normalize(mix(n,mossN,mossAmt*.82));
+ let gUV=mix(vec2f(p.x+p.z,p.y),p.xz,smoothstep(.35,.75,abs(nBase.y)));
+ let g3=groundGrain3(gUV,d);
  let fissure=smoothstep(.16,.50,joints.g+.10*h.g);
  let nearFall=abs(p.z-select(-54.,-107.,p.x>0.));
  let inFall=smoothstep(22.,30.,abs(p.x))*(1.-smoothstep(78.,90.,abs(p.x)))*(1.-smoothstep(77.,86.,p.y));
  let wetCore=(1.-smoothstep(3.5,9.5,nearFall+2.*b.r))*inFall;
  let wetFlank=(1.-smoothstep(7.,16.5,nearFall+2.5*b.r))*inFall;
  let wet=max(max(wetCore,wetFlank*.55),wetness*smoothstep(.08,.65,nBase.y+.35));
- let splash=1.-smoothstep(.4,4.2,p.y);
- diffuse*=mix(.48,1.,fissure)*(.80+.34*score.r)*mix(1.,.24,wetCore)*mix(1.,.58,wetFlank*(1.-wetCore));
- diffuse*=mix(1.,.56,wetness*(1.-wetCore)*.75);
+ let splash=1.-smoothstep(.4,4.2,p.y+1.1*(h.r-.5));
+ diffuse*=mossRimAO*mix(.48,1.,fissure)*(.80+.34*score.r)*mix(1.,.32,wetCore)*mix(1.,.68,wetFlank*(1.-wetCore));
+ let rockDepth=-(1.-crackMacro)*.032-(1.-crackMid)*.020-(1.-fissure)*.018+(g3.r-.5)*.014;
+ let rockSurf=GroundSurface(diffuse*(.86+.28*g3.r),(g3.gb-.5)*.30,.84,0.,1.,1.,rockDepth,.58);
+ let mossSurf=GroundSurface(mossCol*(.88+.24*g3.r),(g3.gb-.5)*.22,.94,0.,1.,1.,.012+(h.r-.5)*.016,.84);
+ var gs=groundReveal(rockSurf,mossSurf,mossAmt,.30);
+ let mossN=normalize(nBase+vec3f((h.r-.5)*.58+(micro.r-.5)*.34,.18,(h.g-.5)*.58+(micro.g-.5)*.34));
+ n=normalize(mix(n,mossN,mossAmt*.82));
  let snowLine=mix(89.,3.,freshSnow);
  let snowHi=mix(157.,22.,freshSnow);
  let snowSlope=smoothstep(mix(.34,.18,freshSnow),mix(.84,.58,freshSnow),nBase.y+.88*(b.r-.5)+.36*(.5-score.r)+.68*(.29-joints.a)+freshSnow*.28);
  let snow=smoothstep(snowLine,snowHi,p.y+88.*(a.r-.5)+50.*(warp.g-.58))*snowSlope;
- let snowCol=vec3f(.88,.94,1.)*(.78+.32*b.r);
- diffuse=mix(diffuse,snowCol,snow);
- diffuse*=.28+.72*smoothstep(.4,2.8,p.y+1.4*(h.r-.5));
- roughMat=mix(.84,.94,mossAmt);
- roughMat=mix(roughMat,.22,clamp(max(wet,splash*.48),0.,1.));
- roughMat=mix(roughMat,.46,snow);
+ let snowCol=vec3f(.88,.94,1.)*(.78+.32*b.r)*(.90+.20*g3.r);
+ let snowSurf=GroundSurface(snowCol,(g3.gb-.5)*.16,.46,0.,1.,1.,.018+(g3.r-.5)*.014,.32);
+ gs=groundReveal(gs,snowSurf,snow,.28);
+ var tr=vec4f(0.);
+ if(d<26.&&nBase.y>.42){
+  tr=groundTrackAt(p.xz);
+  groundTrackApply(&gs,tr,groundTrackSlope(p.xz,d),snow);
+ }
+ gs.colour*=.38+.62*smoothstep(.4,2.8,p.y+1.4*(h.r-.5));
+ let gSlopeStr=mix(.30,.06,smoothstep(24.,120.,d));
+ n=normalize(n+vec3f(gs.slope.x,0.,gs.slope.y)*gSlopeStr);
+ groundCavities(&gs,l,n);
+ let localWet=clamp(max(wet,splash*.65)+tr.a*.45,0.,1.)*(1.-snow*.78);
+ groundWetness(&gs,localWet);
  if(m!=8.){occ=textureSampleLevel(ao,samp,clamp((p+nBase*2.+vec3f(168,6,300))/vec3f(336,168,480),vec3f(.01),vec3f(.99)),0.).r;}
- var radiance=pbrLight(diffuse,n,v,l,roughMat,0.,occ,sun);
- let glint=smoothstep(.68,.92,micro.b)*(1.-mossAmt)*pow(max(.0001,dot(reflect(v,n),l)),mix(28.,64.,snow))*mix(.12,.45,snow)*sun;
+ var radiance=pbrLight(gs.colour,n,v,l,gs.rough,0.,occ*gs.ao,sun*gs.lit);
+ let glint=smoothstep(.68,.92,micro.b*.7+g3.r*.3)*(1.-mossAmt)*(1.-tr.r*.45)*pow(max(.0001,dot(reflect(v,n),l)),mix(28.,64.,snow))*mix(.12,.45,snow)*sun*gs.lit;
  radiance+=U.sunCol.rgb*glint*.45;
  if(snow>.02){
   let sss=pow(max(.0001,dot(v,l)),3.)*.22*sun+(.12*(1.-sun))*U.skyZen.rgb;
@@ -543,11 +559,28 @@ fn rocktex(p:vec3f,n:vec3f)->vec4f{
    diffuse*=.59+.41*smoothstep(.04,.55,1.61-abs(p.z));
   }
   let puddle=smoothstep(.42,.74,patina.g)*wetness*smoothstep(.5,.9,n.y);
-  diffuse*=mix(1.,.55,wetness*.8);
   let bridgeSnow=freshSnow*smoothstep(.45,.88,n.y)*smoothstep(.25,.72,patina.r+.35)*.82;
-  diffuse=mix(diffuse,vec3f(.84,.90,.96),bridgeSnow);
-  roughMat=mix(.74,.14,max(puddle,wetness*.65));
-  roughMat=mix(roughMat,.48,bridgeSnow);
+  if(m==2.){
+   let gB=groundGrain3(p.xz,d);
+   let gapB=1.-smoothstep(.004,.032,min(fract(p.x/.34),1.-fract(p.x/.34))*.34);
+   let woodSurf=GroundSurface(diffuse*(.90+.20*gB.r),(gB.gb-.5)*.22,.74,0.,1.,1.,-gapB*.028+(gB.r-.5)*.008,.66);
+   let bSnowSurf=GroundSurface(vec3f(.84,.90,.96)*(.90+.20*gB.r),(gB.gb-.5)*.14,.48,0.,1.,1.,.014+(gB.r-.5)*.010,.30);
+   var bgs=groundReveal(woodSurf,bSnowSurf,bridgeSnow,.28);
+   var trB=vec4f(0.);
+   if(d<26.&&n.y>.5){
+    trB=groundTrackAt(p.xz);
+    groundTrackApply(&bgs,trB,groundTrackSlope(p.xz,d),bridgeSnow);
+   }
+   n=normalize(n+vec3f(bgs.slope.x,0.,bgs.slope.y)*.24);
+   groundCavities(&bgs,l,n);
+   groundWetness(&bgs,clamp(max(wetness*.85,puddle)+trB.a*.5,0.,1.)*(1.-bridgeSnow*.75));
+   diffuse=bgs.colour;roughMat=bgs.rough;occ*=bgs.ao;sun*=bgs.lit;
+  }else{
+   diffuse*=mix(1.,.55,wetness*.8);
+   diffuse=mix(diffuse,vec3f(.84,.90,.96),bridgeSnow);
+   roughMat=mix(.74,.14,max(puddle,wetness*.65));
+   roughMat=mix(roughMat,.48,bridgeSnow);
+  }
  }
  if(m==2.||m==3.||m==4.||m==10.){
   let brace=2.*round(p.x*.5);let dz=abs(abs(p.z)-1.42);
@@ -673,21 +706,27 @@ struct LakeV{@builtin(position) pos:vec4f,@location(0) p:vec3f};
  let arcBreak=smoothstep(.40,.88,flowEdge.g*.60+outFlow*.55-.12);
  let rippleArc=smoothstep(.54,.94,sin(pool*1.45-t*4.1+edgeWarp*1.32+4.*flowEdge.r)*.5+.5)*(1.-smoothstep(7.,28.,pool))*arcBreak*.13;
  let edge=textureSampleLevel(shore,samp,(p.xz+vec2f(168,300))/vec2f(336,480),0.).r;
- let shoreFoam=smoothstep(.92,.995,edge)*smoothstep(.72,.97,a.r+.24*sprayNoise)*.08*poolProx;
+ let shallowBoost=U.waterStyle.x;
+ let surfStr=U.waterStyle.y;
+ let surfWave=.5+.5*sin(edge*28.-t*2.4+a.r*5.2+sprayNoise*2.1);
+ let innerSurf=smoothstep(.88,.988,edge)*smoothstep(.32,.84,a.r*.62+sprayNoise*.52+fineFoam*.25);
+ let outerSurf=smoothstep(.74,.93,edge)*(1.-smoothstep(.93,.99,edge))*smoothstep(.54,.92,surfWave)*smoothstep(.35,.82,sprayNoise*.65+fineFoam*.45)*.58;
+ let shoreFoam=(innerSurf+outerSurf)*surfStr*(.58+.42*poolProx);
  let wakeLace=wakeFoam*smoothstep(.16,.76,sprayNoise*.52+fineFoam*.48+.26);
- let foamMask=clamp((boil+foamRing+outStreak*.55+rippleArc+shoreFoam+wakeLace)*(1.-smoothstep(190.,380.,d)),0.,1.);
- let deepCol=vec3f(.004,.022,.044);
- let midCol=vec3f(.010,.066,.082);
- let shoalCol=vec3f(.032,.148,.134)*(.80+.35*a.r);
- let basin=mix(deepCol,midCol,smoothstep(.08,.58,edge));
- var body=mix(basin,shoalCol,smoothstep(.64,.98,edge));
- body=mix(body,vec3f(.042,.182,.192),(1.-smoothstep(6.,24.,pool))*.64);
+ let foamMask=clamp((boil+foamRing+outStreak*.55+rippleArc+shoreFoam+wakeLace)*(1.-smoothstep(220.,420.,d)),0.,1.);
+ let deepCol=mix(vec3f(.004,.022,.044),vec3f(.006,.032,.068),clamp(shallowBoost*.5,0.,1.));
+ let midCol=mix(vec3f(.010,.066,.082),vec3f(.012,.108,.148),clamp(shallowBoost*.75,0.,1.));
+ let shoalCol=mix(vec3f(.032,.148,.134),vec3f(.048,.245,.236),clamp(shallowBoost*.85,0.,1.))*(.82+.32*a.r);
+ let shoalEdge=clamp(edge*(.85+.30*shallowBoost),0.,1.);
+ let basin=mix(deepCol,midCol,smoothstep(.06,.54,shoalEdge));
+ var body=mix(basin,shoalCol,smoothstep(.52,.95,shoalEdge));
+ body=mix(body,vec3f(.046,.205,.216),(1.-smoothstep(6.,24.,pool))*.64);
  let sunLit=shade(p);
- body*=(U.skyHor.rgb*.65+U.sunCol.rgb*.22*sunLit);
+ body*=(U.skyHor.rgb*.65+U.sunCol.rgb*(.22+.12*shallowBoost)*sunLit);
  let specExp=mix(340.,36.,rough);
  let glitter=pow(max(.0001,dot(reflect(v,n),U.sun.xyz)),specExp)*mix(1.45,.42,rough)*(1.-U.grade.x*.85);
- let foamLit=U.skyHor.rgb*.55+U.sunCol.rgb*.26*(.35+.65*sunLit);
- let reflMix=clamp(mix(f*.78,f*1.12,graz)*(1.-rough*.28),0.12,0.88)*(1.-foamMask*.72);
+ let foamLit=U.skyHor.rgb*.62+U.sunCol.rgb*.30*(.38+.62*sunLit);
+ let reflMix=clamp(mix(f*.78,f*1.12,graz)*(1.-rough*.28)*U.waterStyle.z,0.08,0.88)*(1.-foamMask*.76);
  let c=mix(fog(body,p,v,d),refl,reflMix)+foamLit*foamMask*(.29+.62*fineFoam)+U.sunCol.rgb*.48*glitter;
  return vec4f(c,1.);
 }`
@@ -820,14 +859,14 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  var c=textureLoad(hdr,vec2i(i.p.xy),0).rgb;
  let b=textureSample(bloom,samp,i.uv).rgb;
  if(U.menu.x>.5){let bloomAmt=mix(.016,.030,U.grade.y);c=mix(c,b,bloomAmt)+b*.006;}
- else{c+=b*.40;}
+ else{c+=b*U.artTune.y;}
  let mistCol=mix(U.fogCol.rgb*.78,U.skyHor.rgb*.62,.35);
  c=mix(c,mistCol,clamp(shafts.y,0.,.82))+U.sunCol.rgb*.48*shafts.x;
  let v=i.uv-.5;c*=(.92-.44*dot(v,v))*U.res.w;
  c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
- c=mix(c,c*c*(3.-2.*c),.095);
+ c=mix(c,c*c*(3.-2.*c),mix(.095,.035,U.waterStyle.w));
  let y=dot(c,vec3f(.2126,.7152,.0722));
- c=clamp(mix(vec3f(y),c,1.+U.grade.z*.24),vec3f(0.),vec3f(1.));
+ c=clamp(mix(vec3f(y),c,1.+U.grade.z*.24+U.artTune.w),vec3f(0.),vec3f(1.));
  c=mix(c,vec3f(y),.14*smoothstep(.76,1.,y)*(1.-U.grade.z*.55));
  c=pow(c,vec3f(1./2.2))+(ign(i.p.xy)+ign(i.p.xy+37.)-1.)/255.;
  return vec4f(c,1.);
