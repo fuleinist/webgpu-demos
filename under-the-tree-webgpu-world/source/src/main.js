@@ -1,16 +1,52 @@
 const F=new Float64Array(32),UB=new Float32Array(72),keys=Object.create(null)
 const B=GPUBufferUsage,T=GPUTextureUsage,hdr='rgba16float',depth='depth32float'
 let dev,ctx,fmt,stamp,solidPipe,solidBG,scenePipe,skyPipe,shadowPipe,closeSunPipe,rayPipe,blurPipe,postPipe,karisPipe,downPipe,upPipe
-let terrain,farHills,valley,works,giantTree,cells,instances,ambient,rampart,cities,vapourMap,groundSys
+let terrain,farHills,valley,works,giantTree,cells,instances,ambient,rampart,cities,vapourMap,groundSys,worldDensity
 let uni,tex,shadow,closeShadow,samp,comp,border,sceneBG,skyBG
 let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false,viewIdx=0,tuning=false,copyTimer=0,camRoll=0,fovBoost=0
 let last=0,lastDt=.016,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const gSurf={kind:'grass',wet:.16,hard:false,depth:.38,rim:.24,wear:.52},gOpts={flying:false,paused:true,surface:gSurf}
-const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
+const grass=[],stalks=[],rocks=[],targets=[],chapterTargets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
 let flightPipe,flightBG,burstPipe,burstBG,sunPass,sunBG,closeSunPass,closeSunBG,seedPipe,seedBG,iblView,iblBakePipe,iblBakeBG,iblPrefPipe,iblPrefSteps,toneMap=params.get('tonemap')==='aces'?1:0
-// Per-chapter defaults: [celRamp, shadowLift, cloudCrisp]
-const styleSets=[[.55,.22,.60],[.55,.20,.58],[.38,.16,.52],[.15,.05,.25],[.42,.18,.50]]
+const sceneFactories=Object.create(null),sceneCache=Object.create(null),scenePending=Object.create(null)
+let activeScene=null,activeGeo=null,chapterGen=0,trackBuffers=null
+window.__uttScene=(id,factory)=>{
+ sceneFactories[id]=factory
+ if(scenePending[id]){const fn=scenePending[id];delete scenePending[id];fn(factory)}
+}
+function sceneApi(){
+ return {
+  chapters,LV,THIN,B,T,PI,tau,
+  sin,cos,abs,min,max,sqrt,exp,floor,hypot,mix,clamp,
+  rseed,rand,hash,noise,fbm,sub,cross,
+  Mesh,upload,buffer,ground,fhLevel,rotMeshY,avenueX,
+  townX,townZ,districtR,districtH,roseH,sinaR,roseR,mariaR,mariaZ,
+  canalX,canalW,bridges,arcR,offsetZ,arcZ,halfArc,filletR,legLen,arcLen,filletLen,canalAngle,uDist,
+  roof,car,leaf,spire,towerBody,townLot,keep,trost,headstone,daylightBirds,
+  obstacles,nearPose,nearFly,turn,makeTour
+ }
+}
+async function loadScene(id){
+ if(sceneCache[id])return sceneCache[id]
+ let factory=sceneFactories[id]
+ if(!factory){
+  factory=await new Promise((resolve,reject)=>{
+   scenePending[id]=resolve
+   const s=document.createElement('script')
+   s.setAttribute('src','scenes/'+id+'.js')
+   s.onload=()=>{
+    if(sceneFactories[id]){if(scenePending[id]){delete scenePending[id];resolve(sceneFactories[id])}}
+    else{delete scenePending[id];reject(Error('Scene '+id+' did not register.'))}
+   }
+   s.onerror=()=>{delete scenePending[id];reject(Error('Failed to load scene '+id+'.'))}
+   document.head.appendChild(s)
+  })
+ }
+ const scene=factory(sceneApi())
+ sceneCache[id]=scene
+ return scene
+}
 const tuneSliders=[['tExp','exp'],['tBloom','bloom'],['tCel','cel'],['tLift','lift'],['tSSS','sss'],['tFog','fog'],['tCloud','cloud'],['tSat','sat']]
 const tunePresets={
  ghi:{exp:1.06,bloom:.85,cel:.78,lift:.32,sss:1.45,fog:.95,cloud:.85,sat:1.18,tm:0},
@@ -28,7 +64,7 @@ function refreshTuneUI(active){
  for(const [k,id] of [['def','pDef'],['ghi','pGhi'],['gold','pGold'],['war','pWar']])if($(id))$(id).classList.toggle('on',k===active)
 }
 function resetTune(keepTM){
- const s=styleSets[chapter]
+ const s=activeScene?activeScene.style:[.55,.22,.60]
  TUNE.exp=TUNE.bloom=TUNE.sss=TUNE.fog=TUNE.sat=1;TUNE.cel=s[0];TUNE.lift=s[1];TUNE.cloud=s[2]
  if(!keepTM)toneMap=0
  syncTune();refreshTuneUI('def')
@@ -48,40 +84,81 @@ function toggleTune(){
  if(open&&document.pointerLockElement)document.exitPointerLock()
  else if(!open&&!paused&&!mob)canvas.requestPointerLock()?.catch(()=>{})
 }
-// Directions, eight RGB triples, bloom, shafts, extinction, cloud gap and exposure.
-const lightSets=[[-111,32,1.82,1.62,1.25,0.058,0.45,0.85,0.42,0.82,1.08,1.05,1.32,1.42,0.22,0.44,0.66,0.32,0.52,0.68,0.11,0.24,0.055,0.88,1.01,1.12,0.05,0.58,0.00115,0,0.205],
-[22,19,2.45,2.02,1.22,0.06,0.105,0.135,0.34,0.44,0.48,0.15,0.19,0.23,0.34,0.40,0.36,0.26,0.33,0.30,0.125,0.23,0.078,1.00,1.01,0.92,0.056,2.2,0.00088,0.16,0.48],
-[65,44,1.98,1.82,1.52,0.48,0.58,0.72,0.95,0.97,1.00,1.12,1.15,1.18,0.72,0.75,0.78,0.62,0.65,0.69,0.17,0.25,0.12,0.99,1.00,1.00,0.036,0.35,0.00058,0.04,1.28],
-[-24,38,0.42,0.52,0.88,0.012,0.020,0.052,0.18,0.075,0.055,0.065,0.072,0.11,0.16,0.085,0.078,0.24,0.29,0.40,0.18,0.18,0.16,1.06,0.96,0.98,0.11,0.85,0.0014,0,0.40],
-[14,56,1.28,1.38,1.34,0.72,0.78,0.80,1.25,1.30,1.28,1.55,1.58,1.56,0.78,0.82,0.80,0.62,0.68,0.66,0.17,0.26,0.14,0.96,0.98,0.97,0.030,0.38,0.0011,0,1.34]]
 function syncViews(){
- const sel=$('views'),list=VIEWS[chapter]
+ const sel=$('views'),labels=activeScene&&activeScene.index===chapter?activeScene.views.map(v=>v[0]):VIEW_LABELS[chapter]
  sel.innerHTML=''
- for(let i=0;i<list.length;i++){
-  let o=document.createElement('option');o.value=i;o.textContent=list[i][0];sel.appendChild(o)
+ for(let i=0;i<labels.length;i++){
+  let o=document.createElement('option');o.value=i;o.textContent=labels[i];sel.appendChild(o)
  }
  sel.value=viewIdx
 }
-function setChapter(index){
- const prev=VIEWS[chapter][viewIdx]
- if(ready&&!flying&&F[0]===prev[1]&&F[1]===prev[2]&&F[2]===prev[3])
-  aim(...VIEWS[index][viewIdx].slice(1))
- chapter=index;if(groundSys)groundSys.clear()
- $('chapter').value=chapters[index]
- syncViews()
- if(ready&&override<0)storage('underTreeChapter',chapters[index])
- const c=lightSets[index],az=c[0]*PI/180,el=c[1]*PI/180
+function destroyChapter(){
+ if(activeGeo){
+  if(activeGeo.destroy)activeGeo.destroy()
+  if(activeGeo._buffers){for(let b of activeGeo._buffers)b.destroy();activeGeo._buffers.length=0}
+  activeGeo=null
+ }
+ for(let t of chapterTargets)t.destroy()
+ chapterTargets.length=0
+}
+function buildChapterPipelines(scene){
+ const module=code=>dev.createShaderModule({code:'diagnostic(off, derivative_uniformity);\n'+code})
+ const sc=module((sharedCoreWGSL+'\n'+scene.wgsl).replaceAll('PCF',String(LV!==2)).replaceAll('CLOUDN',String(CLOUDN)))
+ solidPipe=pipeline(sc,'fs',hdr,'vs',layouts,AA,true)
+ scenePipe=pipeline(sc,'foliageFS',hdr,'vs',layouts,AA,true)
+ shadowPipe=pipeline(sc,'shadowFS',null,'shadowVS',layouts,1,true)
+ closeSunPipe=pipeline(sc,'shadowFS',null,'closeShadowVS',layouts,1,true)
+ skyPipe=pipeline(sc,'back',hdr,'full',[],AA,true)
+ if(groundSys){
+  sunBG=group(shadowPipe,uni)
+  closeSunBG=group(closeSunPipe,uni)
+  solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
+  sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
+  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,vapourMap)
+ }
+}
+function applyLighting(scene){
+ const c=scene.lightSet,az=c[0]*PI/180,el=c[1]*PI/180
  UB.set([sin(az)*cos(el),sin(el),-cos(az)*cos(el)],16)
  UB[23]=c[30]
  for(let k=0;k<8;k++)UB.set(c.slice(2+3*k,5+3*k),24+k*4)
  UB.set(c.slice(26,30),56)
- UB[61]=index
- UB[62]=heights[index]/20
+ UB[61]=scene.index
+ UB[62]=scene.height/20
+}
+async function setChapter(index,initial=false){
+ const prevView=activeScene?activeScene.views[viewIdx]:null
+ const atPrevPose=ready&&!flying&&prevView&&F[0]===prevView[1]&&F[1]===prevView[2]&&F[2]===prevView[3]
+ chapter=index
+ if(groundSys)groundSys.clear()
+ $('chapter').value=chapters[index]
+ syncViews()
+ if(ready&&override<0)storage('underTreeChapter',chapters[index])
+ const gen=++chapterGen
+ const scene=await loadScene(chapters[index])
+ if(gen!==chapterGen)return
+ activeScene=scene
+ if(initial||atPrevPose)aim(...scene.views[viewIdx].slice(1))
+ syncViews()
+ applyLighting(scene)
  resetTune(true)
- if(ready)bakeLight()
+ if(worldDensity){
+  destroyChapter()
+  obstacles.length=0
+  buildChapterPipelines(scene)
+  const chBufs=[]
+  trackBuffers=chBufs
+  let geo
+  try{geo=scene.buildGeometry(worldDensity)}finally{trackBuffers=null}
+  geo._buffers=chBufs
+  activeGeo=geo
+  bakeLight()
+ }
 }
 function buffer(a,usage){
- let b=dev.createBuffer({size:a.byteLength,usage:usage|B.COPY_DST});dev.queue.writeBuffer(b,0,a);return b
+ let b=dev.createBuffer({size:a.byteLength,usage:usage|B.COPY_DST});dev.queue.writeBuffer(b,0,a)
+ if(trackBuffers)trackBuffers.push(b)
+ return b
 }
 function upload(m){
  return {v:buffer(m.v.subarray(0,m.n*4),B.VERTEX),u:m.u?buffer(m.u.subarray(0,m.n*5),B.VERTEX):null,i:buffer(m.i.subarray(0,m.k),B.INDEX),n:m.k}
@@ -116,13 +193,8 @@ function pipeline(module,fs,format=hdr,vs='full',buffers=[],aa=1,testing=false,b
 }
 function pipelines(){
  const module=code=>dev.createShaderModule({code:'diagnostic(off, derivative_uniformity);\n'+code})
- let sc=module(scene.replaceAll('PCF',String(LV!==2)).replaceAll('CLOUDN',String(CLOUDN))),bl=module(blit)
+ let bl=module(blit)
  let ra=module(rays.replace('DEPTH',AA>1?'texture_depth_multisampled_2d':'texture_depth_2d').replace('NSTEPS',RAYN).replace('STEPS',RAYN+'.'))
- solidPipe=pipeline(sc,'fs',hdr,'vs',layouts,AA,true)
- scenePipe=pipeline(sc,'foliageFS',hdr,'vs',layouts,AA,true)
- shadowPipe=pipeline(sc,'shadowFS',null,'shadowVS',layouts,1,true)
- closeSunPipe=pipeline(sc,'shadowFS',null,'closeShadowVS',layouts,1,true)
- skyPipe=pipeline(sc,'back',hdr,'full',[],AA,true)
  let seedBlend={srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'}
  const air=module(airborne)
  flightPipe=pipeline(air,'fs',hdr,'vs',layouts,AA,true)
@@ -183,21 +255,27 @@ function drawCells(p,bake){
  }
 }
 function scenery(p,bake=false){
- mesh(p,chapter===4?giantTree:works);mesh(p,terrain)
+ const geo=typeof activeGeo!=='undefined'&&activeGeo?activeGeo:null
+ const hero=chapter===4?(geo?geo.giantTree:giantTree):works
+ const wallMesh=geo?geo.rampart:rampart
+ const city=geo?geo.city:(cities&&cities[chapter])
+ if(hero)mesh(p,hero)
+ mesh(p,terrain)
  mesh(p,valley)
- if(!chapter)mesh(p,rampart)
- const city=cities[chapter]
- mesh(p,city)
- if(city.blocks)for(let i=0;i<city.blocks.length;i++){
-  const block=city.blocks[i]
-  if(!bake){
-   const x=block.x-F[0],z=block.z-F[2],y=(block.outer?8:45)-F[1]
-   const depth=x*F[5]+y*F[6]+z*F[7],margin=block.outer?105:180
-   if(depth< -margin||abs(x*UB[4]+z*UB[6])>depth*UB[7]+margin||
-      abs(x*UB[8]+y*UB[9]+z*UB[10])>depth*UB[11]+margin)continue
-   if(!chapter&&block.outer&&F[1]<38&&F[2]>-170)continue
+ if(!chapter&&wallMesh)mesh(p,wallMesh)
+ if(city){
+  mesh(p,city)
+  if(city.blocks)for(let i=0;i<city.blocks.length;i++){
+   const block=city.blocks[i]
+   if(!bake){
+    const x=block.x-F[0],z=block.z-F[2],y=(block.outer?8:45)-F[1]
+    const depth=x*F[5]+y*F[6]+z*F[7],margin=block.outer?105:180
+    if(depth< -margin||abs(x*UB[4]+z*UB[6])>depth*UB[7]+margin||
+       abs(x*UB[8]+y*UB[9]+z*UB[10])>depth*UB[11]+margin)continue
+    if(!chapter&&block.outer&&F[1]<38&&F[2]>-170)continue
+   }
+   mesh(p,block.mesh)
   }
-  mesh(p,block.mesh)
  }
 }
 function landscape(enc){
@@ -206,7 +284,8 @@ function landscape(enc){
   scenery(p);mesh(p,farHills)
  p.setPipeline(scenePipe);p.setBindGroup(0,sceneBG);drawCells(p,false)
  p.setPipeline(skyPipe);p.setBindGroup(0,skyBG);p.draw(3)
- let air=cities[chapter].flight
+ const geo=typeof activeGeo!=='undefined'&&activeGeo?activeGeo:null
+ let air=geo?geo.flight:(cities&&cities[chapter]&&cities[chapter].flight)
  if(air){
   p.setPipeline(flightPipe);p.setBindGroup(0,flightBG);p.setVertexBuffer(1,air.lanes)
   if(chapter!==3)mesh(p,air.model,air.count)
@@ -230,6 +309,7 @@ function timestampSlot(){
  return s
 }
 function render(){
+ if(!solidPipe||!activeGeo)return
  if(dirty)resize()
  UB[0]=F[0];UB[1]=F[1];UB[2]=F[2];UB[3]=elapsed
  let cr=cos(camRoll),sr=sin(camRoll),r0x=cos(F[3]),r0z=sin(F[3])
@@ -251,6 +331,9 @@ function render(){
   groundSys.update(enc,F[0],F[2],F[8],F[10],lastDt,gOpts)
  }
  landscape(enc)
+ if(activeScene&&activeScene.extraPasses){
+  for(let ep of activeScene.extraPasses)ep(enc,{W,H,mainPass,uni})
+ }
  blitPass(enc,rayPass);blitPass(enc,blurPass)
  for(let i=0;i<bloomPass.length;i++)blitPass(enc,bloomPass[i])
  postPass.desc.colorAttachments[0].view=ctx.getCurrentTexture().createView()
@@ -269,7 +352,9 @@ async function bake(){
  compute(density,[b,shape],NX/4,NY/4,NZ/4)
  let enc=dev.createCommandEncoder();enc.copyBufferToBuffer(b,0,g,0,N*4);dev.queue.submit([enc.finish()])
  await g.mapAsync(GPUMapMode.READ);b.destroy();shape.destroy()
- makeWorld(new Float32Array(g.getMappedRange()));g.unmap();g.destroy()
+ worldDensity=new Float32Array(g.getMappedRange().slice(0))
+ g.unmap();g.destroy()
+ makeWorld(worldDensity)
  tex=image(1024,1024,'rgba8unorm',1,true,T.STORAGE_BINDING)
  compute(detail,[tex],128,128)
  groundSys=createGroundSystem(dev,LV)
@@ -292,15 +377,11 @@ async function bake(){
   let pb=buffer(new Float32Array([m/4,w,0,0]),B.UNIFORM)
   iblPrefSteps.push({w,bg:group(iblPrefPipe,pb,samp,iblMip0,iblTex.createView({dimension:'2d-array',baseMipLevel:m,mipLevelCount:1,baseArrayLayer:0,arrayLayerCount:6}))})
  }
- sunPass=pass(null,shadow);sunBG=group(shadowPipe,uni)
- closeSunPass=pass(null,closeShadow);closeSunBG=group(closeSunPipe,uni)
- bakeLight()
-
- solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
- sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,null,closeShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
- skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,vapourMap)
+ sunPass=pass(null,shadow)
+ closeSunPass=pass(null,closeShadow)
  flightBG=group(flightPipe,uni);burstBG=group(burstPipe,uni)
  seedBG=group(seedPipe,uni)
+ await setChapter(chapter,true)
 }
 function bakeLight(){
  dev.queue.writeBuffer(uni,0,UB)
@@ -320,7 +401,11 @@ function aim(x,y,z,a,b,c){
  F[0]=x;F[1]=y;F[2]=z;F[3]=Math.atan2(a-x,z-c);F[4]=Math.atan2(b-y,hypot(a-x,c-z))
  F[8]=F[9]=F[10]=0
 }
-function pose(n){viewIdx=n;$('views').value=n;flying=bench=false;camRoll=fovBoost=0;aim(...VIEWS[chapter][n].slice(1));if(groundSys)groundSys.clear()}
+function pose(n){
+ viewIdx=n;$('views').value=n;flying=bench=false;camRoll=fovBoost=0
+ if(activeScene)aim(...activeScene.views[n].slice(1))
+ if(groundSys)groundSys.clear()
+}
 function collide(){
   let x=F[0]=clamp(F[0],-900,900),y=F[1]=clamp(F[1],.56,chapter?450:2000),z=F[2]=clamp(F[2],-1250,260)
  for(let j=0;j<obstacles.length;j++){
@@ -333,7 +418,7 @@ function collide(){
   }
  }
  let r=hypot(x,z)
- let limit=chapter===4?giantRadius(y):y<22+heights[chapter]*.68?2.45:0
+ let limit=chapter===4&&activeScene&&activeScene.giantRadius?activeScene.giantRadius(y):y<22+heights[chapter]*.68?2.45:0
  if(r<limit){F[0]=x=x*limit/(r||1);F[2]=z=r?z*limit/r:limit}
  let d=dist(x,y,z)
  if(d<.56){
@@ -343,13 +428,13 @@ function collide(){
  }
 }
 function move(dt){
- if(flying&&!paused){
+ if(flying&&!paused&&activeScene){
  let ox=F[0],oy=F[1],oz=F[2],oyaw=F[3]
  flyTime+=dt
- let t=flyTime%60
- if(chapter)aim(spline(t,0),spline(t,1),spline(t,2),spline(t,3),spline(t,4),spline(t,5))
+ let t=flyTime%60,sp=activeScene.tour.spline
+ if(!activeScene.tour.cameraSpace)aim(sp(t,0),sp(t,1),sp(t,2),sp(t,3),sp(t,4),sp(t,5))
  else{
-  for(let j=0;j<5;j++)F[j]=spline(t,j)
+  for(let j=0;j<5;j++)F[j]=sp(t,j)
   F[8]=F[9]=F[10]=0
  }
  let invDt=1/max(dt,.001)
@@ -405,7 +490,8 @@ function pause(){
 }
 function look(x,y){F[3]+=x*.0025;F[4]=clamp(F[4]-y*.0025,-1.48,1.48)}
 function controls(){
- setChapter(chapter)
+ $('chapter').value=chapters[chapter]
+ syncViews()
  $('chapter').onchange=e=>setChapter(chapters.indexOf(e.target.value))
  $('quality').value=LV;$('quality').onchange=e=>changeLevel(+e.target.value)
  const tourToggle=()=>{flying=!flying;flyTime=0;bench=false}
@@ -462,7 +548,8 @@ function controls(){
  canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId===left){left=-1;F[11]=F[12]=0}if(e.pointerId===right)right=-1}
  $('views').onchange=e=>pose(+e.target.value);$('pause').onclick=pause;$('sound').onclick=mute
  setInterval(()=>{
-  if(show&&!bench)$('hud').textContent=chapterName()+' · '+(flying?'Tour':VIEWS[chapter][viewIdx][0])+'  '+adapterName+' LV '+LV+'  '+W+' x '+H+'  '+ms.toFixed(2)+' ms  '+Math.round(1000/dtAvg)+' fps  '+F[0].toFixed(1)+', '+F[1].toFixed(1)+', '+F[2].toFixed(1)
+  const vLabel=activeScene&&activeScene.index===chapter?activeScene.views[viewIdx][0]:VIEW_LABELS[chapter][viewIdx]
+  if(show&&!bench)$('hud').textContent=chapterName()+' · '+(flying?'Tour':vLabel)+'  '+adapterName+' LV '+LV+'  '+W+' x '+H+'  '+ms.toFixed(2)+' ms  '+Math.round(1000/dtAvg)+' fps  '+F[0].toFixed(1)+', '+F[1].toFixed(1)+', '+F[2].toFixed(1)
  },350)
 }
 async function start(){
@@ -483,7 +570,7 @@ async function start(){
  comp=dev.createSampler({compare:'less-equal',magFilter:'linear',minFilter:'linear'})
  if(stamp){query=dev.createQuerySet({type:'timestamp',count:2})
  resolve=dev.createBuffer({size:256,usage:B.QUERY_RESOLVE|B.COPY_SRC});ring=Array.from({length:10},timestampSlot)}
- controls();pose(0);pipelines();await bake()
+ controls();pipelines();await bake()
  ready=true;$('chapter').disabled=false;$('enter').disabled=false;$('state').textContent='';requestAnimationFrame(frame)
  setTimeout(()=>{if(frameId)clearLoad()},15000);setInterval(()=>{if(!bench)persist()},12000)
 }
