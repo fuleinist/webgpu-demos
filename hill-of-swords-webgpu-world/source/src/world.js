@@ -42,33 +42,111 @@ function mountains(){
   }
   return upload(m)
 }
-// A sword has its own local frame, metric UVs, and lengthwise blade tangents.
-function marker(m,x,y,z,h,tilt,yaw,type){
+// Shared wind-animated cloth/leather ribbon builder (id 19).
+function addRibbon(m,x0,y0,z0,driftX,dropY,driftZ,phase,tw,width,tailSeed,steps=38){
+  const prevSeed=m.seed;m.seed=tailSeed
+  const ts=[]
+  for(let i=0;i<=steps;i++)ts.push(i/steps*.91)
+  for(let u of [.93,.95,.968,.983,.994,1])ts.push(u)
+  const M=ts.length-1,pts=[]
+  for(let i=0;i<=M;i++){
+    let t=ts[i]
+    pts.push([
+      x0+driftX*Math.pow(t,.90)+.048*sin(t*2.5+phase)*t*t,
+      y0-dropY*(.76*t+.24*t*t)+.045*sin(t*2.8+phase)*t*(1-.2*t),
+      z0+driftZ*t+.032*sin(t*2.1+phase)*t
+    ])
+  }
+  const frames=[]
+  let cum=0
+  for(let i=0;i<=M;i++){
+    let t=ts[i],p=pts[i],a=pts[max(0,i-1)],b=pts[min(M,i+1)]
+    if(i)cum+=hypot(...sub(p,pts[i-1]))
+    let tan=unit(sub(b,a))
+    let s0=unit(cross(tan,[0,0,1]))
+    let n0=unit(cross(s0,tan))
+    let ang=tw*t,cs=cos(ang),sn=sin(ang)
+    let sd=[s0[0]*cs+n0[0]*sn,s0[1]*cs+n0[1]*sn,s0[2]*cs+n0[2]*sn]
+    let n=[n0[0]*cs-s0[0]*sn,n0[1]*cs-s0[1]*sn,n0[2]*cs-s0[2]*sn]
+    let pinch=mix(.74,1,min(1,t/.14))
+    let body=mix(1,.80,t)
+    let tipU=max(0,(t-.91)/.09)
+    let cap=sqrt(max(0,1-tipU*tipU))
+    let hw=width*pinch*body*cap
+    let A=[p[0]+sd[0]*hw,p[1]+sd[1]*hw,p[2]+sd[2]*hw]
+    let B=[p[0]-sd[0]*hw,p[1]-sd[1]*hw,p[2]-sd[2]*hw]
+    frames.push({A,B,tan,n,sway:Math.pow(t,1.25),u:cum*.35,hw})
+  }
+  for(let f of [1,-1]){
+    const s0=m.n
+    for(let i=0;i<=M;i++){
+      let fr=frames[i],nn=[fr.n[0]*f,fr.n[1]*f,fr.n[2]*f]
+      let off=[nn[0]*.0028,nn[1]*.0028,nn[2]*.0028]
+      let vA=[fr.A[0]+off[0],fr.A[1]+off[1],fr.A[2]+off[2]]
+      let vB=[fr.B[0]+off[0],fr.B[1]+off[1],fr.B[2]+off[2]]
+      m.add(...vA,...nn,19,fr.u,fr.hw*2,fr.sway,...fr.tan,1)
+      m.add(...vB,...nn,19,fr.u,-fr.hw*2,fr.sway,...fr.tan,1)
+      if(i){
+        let pA=s0+(i-1)*2,pB=pA+1,cA=s0+i*2,cB=cA+1
+        if(f>0)m.quad(pA,pB,cB,cA);else m.quad(pA,cA,cB,pB)
+      }
+    }
+  }
+  m.seed=prevSeed
+}
+// Subtle soil/snow grounding mound collar hugging terrain slope at blade insertion points (id 20).
+function moundCollar(cm,D,x,z,rX,rZ,yaw,h){
+  const K=10,cy=cos(yaw),sy=sin(yaw),s0=cm.n
+  cm.seed=hash(Math.round(x*100)+9,Math.round(z*100)+37,19)
+  const rings=[[.18,h*.55],[.58,h],[1.12,-.045]]
+  for(let r=0;r<3;r++){
+    let [rs,dy]=rings[r]
+    for(let i=0;i<=K;i++){
+      let a=tau*i/K,ca=cos(a),sa=sin(a)
+      let wob=.86+.28*hash(Math.round(x*10)+i,Math.round(z*10)+r*7,31)
+      let lx=ca*rX*rs*wob,lz=sa*rZ*rs*wob
+      let wx=x+cy*lx-sy*lz,wz=z+sy*lx+cy*lz
+      let gy=ground(D,wx,wz)
+      let nx=r===0?-ca*.3:ca*.55,ny=r===1?1:.75,nz=r===0?-sa*.3:sa*.55
+      let rnx=cy*nx-sy*nz,rnz=sy*nx+cy*nz
+      cm.add(wx,gy+dy,wz,rnx,ny,rnz,20,wx*.8,wz*.8,max(0,dy),1,0,0,r===0?.62:r===1?1:.84)
+    }
+  }
+  for(let r=0;r<2;r++){
+    let a=s0+r*(K+1),b=a+(K+1)
+    for(let i=0;i<K;i++)cm.quad(a+i,b+i,b+i+1,a+i+1)
+  }
+}
+// A sword has its own local frame, metric UVs, lengthwise blade tangents, and 2-tier LOD.
+function marker(m,x,y,z,h,tilt,yaw,type,lod=0,tieRibbon=false){
   let s=h/2,base=m.n,w=.072+rand()*.05,brass=rand()<.42?10:6
-  let broken=type===2,spear=type===1
+  let broken=type===2,spear=type===1,hi=lod===0
   m.uvS=s*2;m.seed=hash(Math.round(x*100)+17,Math.round(z*100)+53,Math.round(h*100)+type*7)
   if(spear){
-    m.tube([0,-.26,0],[0,1.68,0],.036,17,10,.027,.86)
-    m.lathe([0,1.57,0],[[0,.049],[.095,.053],[.16,.042],[.21,.05]],brass,.85)
+    m.tube([0,-.26,0],[0,1.68,0],.036,17,hi?10:6,.027,.86)
+    if(hi)m.lathe([0,1.57,0],[[0,.049],[.095,.053],[.16,.042],[.21,.05]],brass,.85)
   }
   let top=spear?2.13:broken?.62:1.38,lo=spear?1.65:-.28
-  const shape=[[-1,0],[-.67,.023],[-.14,.032],[0,.026],[.14,.032],[.67,.023],[1,0]]
-  const arc=[0];for(let k=0;k<6;k++)arc.push(arc[k]+hypot((shape[k+1][0]-shape[k][0])*w,shape[k+1][1]-shape[k][1]))
-  const tList=spear?[0,.29,1]:[0,.26,.88,1],rList=spear?[.29,1,.012]:[.61,.71,.95,1]
+  const shape=hi?[[-1,0],[-.67,.023],[-.14,.032],[0,.026],[.14,.032],[.67,.023],[1,0]]
+    :[[-1,0],[-.28,.030],[.28,.030],[1,0]]
+  const segs=shape.length-1
+  const arc=[0];for(let k=0;k<segs;k++)arc.push(arc[k]+hypot((shape[k+1][0]-shape[k][0])*w,shape[k+1][1]-shape[k][1]))
+  const tList=spear?(hi?[0,.29,1]:[0,1]):(hi?[0,.26,.88,1]:[0,1])
+  const rList=spear?(hi?[.29,1,.012]:[.5,.02]):(hi?[.61,.71,.95,1]:[.65,1])
   for(let side of [-1,1]){
     let sideOff=side>0?0:.43
-    for(let k=0;k<6;k++){
-      let [u,v]=shape[k],[a,b]=shape[k+1],edge=k===0||k===5,fuller=k===2||k===3
+    for(let k=0;k<segs;k++){
+      let [u,v]=shape[k],[a,b]=shape[k+1],edge=k===0||k===segs-1,fuller=hi&&(k===2||k===3)
       let norm=unit([(v-b),0,side*(a-u)*w])
       for(let j=0;j<tList.length;j++){
         let t=tList[j],r=rList[j],shoulder=!spear&&!broken&&j===tList.length-1?.62:1
         for(let q=0;q<2;q++){
           let [l,d]=shape[k+q]
           let cut=broken&&j===tList.length-1?.23*l+.077*sin(9*l):0
-          let nick=edge&&!spear&&j===1&&m.seed>.38&&((q===0&&k===0)||(q===1&&k===5))?-.08*(m.seed-.35):0
+          let nick=hi&&edge&&!spear&&j===1&&m.seed>.38&&((q===0&&k===0)||(q===1&&k===segs-1))?-.08*(m.seed-.35):0
           let py=mix(lo,top,t)+cut
           let cu=(py-lo)*m.uvS+(side>0?0:.29)
-          let cv=(arc[k+q]-arc[3])*r*m.uvS+sideOff
+          let cv=(arc[k+q]-arc[segs>>1])*r*m.uvS+sideOff
           let cav=(fuller&&abs(l)<.01?.56:fuller?.94:edge?1:.88)*shoulder
           m.add((l+nick)*w*r,py,side*d*r,...norm,edge?9:5,cu,cv,py,0,1,0,cav)
         }
@@ -81,22 +159,37 @@ function marker(m,x,y,z,h,tilt,yaw,type){
     let len=.265+.137*rand(),bend=rand()-.48
     for(let a of [-1,1]){
       let p=[0,1.385,0],q=[a*len*.63,1.385+.057*bend,0],r=[a*len,1.385+.24*bend,0]
-      m.sweep(p,q,.085,.074,6,.82);m.sweep(q,r,.073,.061,6,.94)
-      m.pin([r[0],r[1],-.049],[r[0],r[1],.049],.047,brass,10,1)
+      if(hi){
+        m.sweep(p,q,.085,.074,6,.82);m.sweep(q,r,.073,.061,6,.94)
+        m.pin([r[0],r[1],-.049],[r[0],r[1],.049],.047,brass,10,1)
+      }else{
+        m.sweep(p,r,.080,.066,6,.86)
+      }
     }
-    m.pin([0,1.38,-.061],[0,1.38,.061],.102,6,14,.76)
-    m.pin([0,1.38,-.065],[0,1.38,.065],.061,brass,8,.95)
-    m.tube([0,1.43,0],[0,1.89,0],.054,11,16,.046,.88)
-    for(let k=0;k<3;k++){
-      let v=1.46+.19*k
-      m.tube([0,v,0],[0,v+.014,0],.0565-k*.002,brass,16,.056-k*.002,.92)
-    }
-    if(type===3){
-      m.lathe([0,1.83,0],[[0,.052],[.064,.09],[.14,.085],[.22,0]],brass,.92)
+    if(hi){
+      m.pin([0,1.38,-.061],[0,1.38,.061],.102,6,14,.76)
+      m.pin([0,1.38,-.065],[0,1.38,.065],.061,brass,8,.95)
+      m.tube([0,1.43,0],[0,1.89,0],.054,11,16,.046,.88)
+      for(let k=0;k<3;k++){
+        let v=1.46+.19*k
+        m.tube([0,v,0],[0,v+.014,0],.0565-k*.002,brass,16,.056-k*.002,.92)
+      }
+      if(type===3){
+        m.lathe([0,1.83,0],[[0,.052],[.064,.09],[.14,.085],[.22,0]],brass,.92)
+      }else{
+        m.pin([0,1.93,-.053],[0,1.93,.053],.107+.019*sin(x*24),6,24,.84)
+        m.pin([0,1.93,-.059],[0,1.93,.059],.084+.013*sin(x*24),brass,24,.96)
+        m.pin([0,1.93,-.064],[0,1.93,.064],.054,6,12,.72)
+      }
+      if(tieRibbon){
+        let sd=1.15+m.seed*.80,ph=m.seed*6.28
+        m.tube([0,1.415,0],[0,1.465,0],.062,19,10,.060,.86)
+        addRibbon(m,.04,1.44,.045,.42+m.seed*.18,.48+m.seed*.14,.16,ph,.34,.028,sd,18)
+        if(m.seed>.35)addRibbon(m,.03,1.43,.04,.26+m.seed*.12,.54,.12,ph+1.9,-.26,.024,sd+.13,16)
+      }
     }else{
-      m.pin([0,1.93,-.053],[0,1.93,.053],.107+.019*sin(x*24),6,24,.84)
-      m.pin([0,1.93,-.059],[0,1.93,.059],.084+.013*sin(x*24),brass,24,.96)
-      m.pin([0,1.93,-.064],[0,1.93,.064],.054,6,12,.72)
+      m.tube([0,1.42,0],[0,1.89,0],.052,11,6,.046,.88)
+      m.pin([0,1.93,-.052],[0,1.93,.052],.095,brass,8,.88)
     }
   }
   place(m,base,x,y,z,s,tilt,yaw)
@@ -290,83 +383,39 @@ function dragonSlayer(m,y){
   // Leather band tied at the top of the handle just under the pommel; two smooth tails stream in the wind (id 19).
   m.tube([0,2.682,0],[0,2.728,0],.081,18,16,.080,.86)
   m.pin([.042,2.706,.054],[.068,2.704,.082],.024,18,10,.92)
-  function ribbon(x0,y0,z0,driftX,dropY,driftZ,phase,tw,width,tailSeed){
-    const prevSeed=m.seed;m.seed=tailSeed
-    // Smooth dense station parameter array including rounded tip refinement.
-    const ts=[]
-    for(let i=0;i<=38;i++)ts.push(i/38*.91)
-    for(let u of [.93,.95,.968,.983,.994,1])ts.push(u)
-    const M=ts.length-1,pts=[]
-    for(let i=0;i<=M;i++){
-      let t=ts[i]
-      pts.push([
-        x0+driftX*Math.pow(t,.90)+.048*sin(t*2.5+phase)*t*t,
-        y0-dropY*(.76*t+.24*t*t)+.045*sin(t*2.8+phase)*t*(1-.2*t),
-        z0+driftZ*t+.032*sin(t*2.1+phase)*t
-      ])
-    }
-    const frames=[]
-    let cum=0
-    for(let i=0;i<=M;i++){
-      let t=ts[i],p=pts[i],a=pts[max(0,i-1)],b=pts[min(M,i+1)]
-      if(i)cum+=hypot(...sub(p,pts[i-1]))
-      let tan=unit(sub(b,a))
-      let s0=unit(cross(tan,[0,0,1]))
-      let n0=unit(cross(s0,tan))
-      let ang=tw*t,cs=cos(ang),sn=sin(ang)
-      let sd=[s0[0]*cs+n0[0]*sn,s0[1]*cs+n0[1]*sn,s0[2]*cs+n0[2]*sn]
-      let n=[n0[0]*cs-s0[0]*sn,n0[1]*cs-s0[1]*sn,n0[2]*cs-s0[2]*sn]
-      // Smooth pinch at knot, gentle taper along body, smooth rounded semicircular tip.
-      let pinch=mix(.74,1,min(1,t/.14))
-      let body=mix(1,.80,t)
-      let tipU=max(0,(t-.91)/.09)
-      let cap=sqrt(max(0,1-tipU*tipU))
-      let hw=width*pinch*body*cap
-      let A=[p[0]+sd[0]*hw,p[1]+sd[1]*hw,p[2]+sd[2]*hw]
-      let B=[p[0]-sd[0]*hw,p[1]-sd[1]*hw,p[2]-sd[2]*hw]
-      frames.push({A,B,tan,n,sway:Math.pow(t,1.25),u:cum*.35,hw})
-    }
-    // Emit continuous smooth strip per side with opposing thickness offset (zero bowties, zero z-fighting).
-    for(let f of [1,-1]){
-      const s0=m.n
-      for(let i=0;i<=M;i++){
-        let fr=frames[i],nn=[fr.n[0]*f,fr.n[1]*f,fr.n[2]*f]
-        let off=[nn[0]*.0028,nn[1]*.0028,nn[2]*.0028]
-        let vA=[fr.A[0]+off[0],fr.A[1]+off[1],fr.A[2]+off[2]]
-        let vB=[fr.B[0]+off[0],fr.B[1]+off[1],fr.B[2]+off[2]]
-        m.add(...vA,...nn,19,fr.u,fr.hw*2,fr.sway,...fr.tan,1)
-        m.add(...vB,...nn,19,fr.u,-fr.hw*2,fr.sway,...fr.tan,1)
-        if(i){
-          let pA=s0+(i-1)*2,pB=pA+1,cA=s0+i*2,cB=cA+1
-          if(f>0)m.quad(pA,pB,cB,cA);else m.quad(pA,cA,cB,pB)
-        }
-      }
-    }
-    m.seed=prevSeed
-  }
-  ribbon(.058,2.705,.076,.46,.58,.14,.4,.38,.034,.17)
-  ribbon(.050,2.695,.082,.26,.64,.13,2.0,-.28,.029,.63)
+  addRibbon(m,.058,2.705,.076,.46,.58,.14,.4,.38,.034,.17,38)
+  addRibbon(m,.050,2.695,.082,.26,.64,.13,2.0,-.28,.029,.63,38)
   place(m,base,-4.4,y,0,1,0,-.36)
   obstacles.push([-4.4,0,.37,y+2.89,y-.31])
 }
 function swordField(D){
-  let m=new Mesh(5,8192,true)
-  dragonSlayer(m,ground(D,-4.4,0))
+  let near=new Mesh(5,8192,true),far=new Mesh(5,4096,true),collars=new Mesh(20,2048,true)
+  dragonSlayer(near,ground(D,-4.4,0))
+  moundCollar(collars,D,-4.4,0,.44,.22,-.36,.085)
   rseed(934)
-  const plant=(X,Z,h,t,a,kind)=>marker(m,X,ground(D,X,Z),Z,h,t,a,kind)
-  for(let p of [[-.38,26.8,2.19,.07,-.22,0],[-2.84,26.4,2.29,-.19,.34,0],[1.94,25.1,2.31,.23,1.08,0],
+  const plant=(X,Z,h,t,a,kind,lod=0,rib=false)=>{
+    marker(lod?far:near,X,ground(D,X,Z),Z,h,t,a,kind,lod,rib)
+    if(!lod)moundCollar(collars,D,X,Z,.22+h*.03,.16+h*.02,a,.055)
+  }
+  const hero=[[-.38,26.8,2.19,.07,-.22,0],[-2.84,26.4,2.29,-.19,.34,0],[1.94,25.1,2.31,.23,1.08,0],
     [-3.62,23.9,2.68,.12,.35,3],[-3.96,20.4,2.52,-.08,1.23,0],[4.69,22.1,2.38,.08,-.8,3],
     [5.33,18.2,3.07,.05,.4,0],[-2.85,18.5,2.64,.077,-.33,3],[-7.28,17.1,2.98,.02,.25,0],
-    [-.8,12,2.45,.052,.42,0],[2.66,13.43,2.68,-.04,.56,1],[-4.8,10,1.96,-.06,.15,3]])plant(...p)
+    [-.8,12,2.45,.052,.42,0],[2.66,13.43,2.68,-.04,.56,1],[-4.8,10,1.96,-.06,.15,3]]
+  const ribbonIdx=new Set([0,1,3,4,5,6,7,8])
+  for(let idx=0;idx<hero.length;idx++)plant(...hero[idx],0,ribbonIdx.has(idx))
   for(let j=0;j<480;j++){
     let X=rand()*49-24.5,Z=rand()*44-14,Y=ground(D,X,Z),h=1.24+rand()*1.16
     if(hypot(X,Z-6)>25||Z>10&&abs(X)<.58*(32-Z)+.6)continue
     if(nearFly(X,Y+h*.5,Z,1.32)||nearPose(X,Y+h*.5,Z,1.55))continue
     if(abs(X+4.4*(32-Z)/32)<1.64)continue
     if(obstacles.some(o=>hypot(X-o[0],Z-o[1])<2.15))continue
-    plant(X,Z,h,(rand()-.5)*.39,rand()*PI,j%9===0?2:j%5===0?1:j%3?3:0)
+    let lod=hypot(X,Z-6)>18?1:0
+    plant(X,Z,h,(rand()-.5)*.39,rand()*PI,j%9===0?2:j%5===0?1:j%3?3:0,lod,false)
   }
-  return upload(m)
+  const out=upload(near)
+  out.far=upload(far)
+  out.collars=upload(collars)
+  return out
 }
 function tuft(lod,seedHead){
   let m=new Mesh(seedHead?4:3)
