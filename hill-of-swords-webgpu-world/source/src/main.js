@@ -7,15 +7,15 @@ let mainPass,rayPass,blurPass,postPass,bloomPass,query,resolve,ring,adapterName
 let W,H,dirty=true,paused=true,ready=false,flying=false,bench=false,flyTime=0,hook=null,show=false
 let last=0,lastDt=.016,ms=16,dtAvg=16,count=0,elapsed=0,frameId=0
 const grass=[],stalks=[],rocks=[],targets=[],submitList=[null],ord=new Uint16Array(256),ranges=new Float32Array(256)
-let cloudPass,sunPass,sunBG,weaponSunPass,weaponSunBG,seedPipe,seedBG
+let cloudPass,sunPass,sunBG,weaponSunPass,weaponSunBG,seedPipe,seedBG,iblView,iblBakePipe,iblBakeBG,iblPrefPipe,iblPrefSteps,toneMap=params.get('tonemap')==='aces'?1:0
 // Azimuth, elevation, sun, zenith, horizon, clouds, fog, ambient, grass, steel,
 // bloom, shafts, extinction and the fraction of direct light through the cloud gap.
 const lightSets=[
  [-3,21.5, 2.02,.72,.34, .155,.132,.335, .46,.34,.43, .136,.112,.242, .20,.165,.275, .048,.124,.234, .44,.44,.14, .54,.62,.78, .058,.88,.0065,1],
  [36,9, 1.82,.92,.64, .085,.165,.34, .74,.44,.36, .23,.16,.27, .29,.26,.38, .084,.118,.215, .32,.50,.24, .58,.66,.78, .072,.74,.014,.64],
  [65,62, 1.88,1.72,1.38, .046,.21,.50, .48,.72,.94, .38,.52,.70, .30,.46,.64, .105,.165,.245, .24,.45,.11, .70,.74,.78, .022,.20,.0045,0],
- [-32,7, 2.15,.44,.22, .055,.034,.145, .56,.155,.16, .11,.040,.115, .17,.088,.18, .068,.054,.142, .48,.26,.14, .69,.48,.66, .088,.60,.011,.81],
- [17,12, .16,.30,.64, .0035,.0075,.028, .024,.052,.106, .010,.018,.054, .018,.046,.100, .022,.042,.084, .16,.26,.42, .46,.64,.92, .046,.30,.008,.2]
+ [-32,7, 2.15,.48,.24, .042,.056,.148, .56,.175,.18, .11,.052,.128, .145,.105,.195, .052,.082,.178, .48,.26,.14, .69,.52,.70, .082,.60,.011,.81],
+ [17,12, .18,.34,.70, .008,.018,.056, .028,.058,.128, .014,.028,.072, .024,.054,.122, .026,.054,.126, .16,.26,.42, .48,.66,.94, .042,.30,.008,.2]
 ]
 // Winter zenith, horizon, cloud, fog and ambient in linear RGB.
 const snowLight=[
@@ -45,6 +45,7 @@ function updateLight(){
   UB.set(c.slice(26),56)
   UB[61]=hour
   UB[62]=+winter
+  UB[63]=toneMap
   if(winter){
     const palette=snowLight[hour]
     for(let i=0;i<5;i++)UB.set(palette.slice(i*3,i*3+3),28+i*4)
@@ -88,7 +89,7 @@ function pipeline(module,fs,format=hdr,vs='full',buffers=[],aa=1,testing=false,b
  return dev.createRenderPipeline({layout:'auto',vertex:{module,entryPoint:vs,buffers},
  fragment:{module,entryPoint:fs,targets:format?[{format,blend}]:[]},
  multisample:{count:aa,alphaToCoverageEnabled:aa>1&&fs==='foliageFS'},
- depthStencil:testing?{format:sh?'depth16unorm':depth,depthCompare:sh?'less':'greater-equal',depthWriteEnabled:!blend&&vs!=='full'}:undefined})
+ depthStencil:testing?{format:depth,depthCompare:sh?'less':'greater-equal',depthWriteEnabled:!blend&&vs!=='full'}:undefined})
 }
 function pipelines(){
  const module=code=>dev.createShaderModule({code:'diagnostic(off, derivative_uniformity);\n'+code})
@@ -238,8 +239,8 @@ async function bake(){
  compute(detail,[tex],128,128)
  forgeTex=bakeForgeMaps()
  groundSys=createGroundSystem(dev,LV)
- weaponShadow=image(SHADOW,SHADOW,'depth16unorm',1,true)
- shadow=image(SHADOW_WIDE,SHADOW_WIDE,'depth16unorm',1,true)
+ weaponShadow=image(SHADOW,SHADOW,depth,1,true)
+ shadow=image(SHADOW_WIDE,SHADOW_WIDE,depth,1,true)
  dev.queue.writeBuffer(uni,0,UB)
  let gas=dev.createTexture({size:[128,128,128],dimension:'3d',format:'rgba8unorm',usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
  vapourMap=gas.createView()
@@ -247,12 +248,24 @@ async function bake(){
  let sky=image(4096,1024,hdr,1,true)
  let cloudPipe=pipeline(dev.createShaderModule({code:atmosphere}),'clouds')
  cloudPass=screen(sky,cloudPipe,group(cloudPipe,uni,samp,vapourMap))
+ let iblTex=dev.createTexture({size:[IBL_SIZE,IBL_SIZE,6],format:hdr,mipLevelCount:5,usage:T.TEXTURE_BINDING|T.STORAGE_BINDING})
+ iblView=iblTex.createView({dimension:'cube'})
+ let iblMip0Read=iblTex.createView({dimension:'cube',baseMipLevel:0,mipLevelCount:1})
+ iblBakePipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:iblSkyBake}),entryPoint:'cs'}})
+ iblBakeBG=group(iblBakePipe,uni,samp,null,null,null,null,null,null,sky,iblTex.createView({dimension:'2d-array',baseMipLevel:0,mipLevelCount:1,baseArrayLayer:0,arrayLayerCount:6}))
+ iblPrefPipe=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:iblPrefilter.replace('IBLSAMP',LV===2?'16u':'32u')}),entryPoint:'cs'}})
+ iblPrefSteps=[]
+ for(let m=1;m<5;m++){
+  let w=IBL_SIZE>>m
+  let pb=buffer(new Float32Array([m/4,w,0,0]),B.UNIFORM)
+  iblPrefSteps.push({w,bg:group(iblPrefPipe,pb,samp,iblMip0Read,iblTex.createView({dimension:'2d-array',baseMipLevel:m,mipLevelCount:1,baseArrayLayer:0,arrayLayerCount:6}))})
+ }
  sunPass=pass(null,shadow);sunBG=group(shadowPipe,uni)
  weaponSunPass=pass(null,weaponShadow);weaponSunBG=group(weaponSunPipe,uni)
  bakeLight()
- weaponBG=group(weaponPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,forgeTex,groundSys.grainView,groundSys.bedView,groundSys.uni)
- solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni)
- sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni)
+ weaponBG=group(weaponPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,forgeTex,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
+ solidBG=group(solidPipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
+ sceneBG=group(scenePipe,uni,samp,tex,shadow,comp,ambient,contacts,weaponShadow,null,null,groundSys.grainView,groundSys.bedView,groundSys.uni,iblView)
  skyBG=group(skyPipe,uni,samp,null,null,null,null,null,null,sky)
  birdBG=group(birdPipe,uni);seedBG=group(seedPipe,uni)
 }
@@ -260,6 +273,17 @@ function bakeLight(){
  dev.queue.writeBuffer(uni,0,UB)
  let enc=dev.createCommandEncoder()
  blitPass(enc,cloudPass)
+ {
+  let cp=enc.beginComputePass()
+  cp.setPipeline(iblBakePipe);cp.setBindGroup(0,iblBakeBG)
+  cp.dispatchWorkgroups(IBL_SIZE>>3,IBL_SIZE>>3,6)
+  cp.setPipeline(iblPrefPipe)
+  for(let i=0;i<iblPrefSteps.length;i++){
+   let s=iblPrefSteps[i],wg=max(1,s.w>>3)
+   cp.setBindGroup(0,s.bg);cp.dispatchWorkgroups(wg,wg,6)
+  }
+  cp.end()
+ }
  for(let [sp,pipe,bg] of [[weaponSunPass,weaponSunPipe,weaponSunBG],[sunPass,shadowPipe,sunBG]]){
   let p=enc.beginRenderPass(sp)
   p.setPipeline(pipe);p.setBindGroup(0,bg)

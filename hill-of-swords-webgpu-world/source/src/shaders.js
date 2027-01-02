@@ -219,7 +219,7 @@ const light=/*wgsl*/`
 @group(0) @binding(3) var shadow:texture_depth_2d;
 @group(0) @binding(4) var comp:sampler_comparison;
 fn shade(p:vec3f)->f32{
- let l=lightuv(p);if(any(abs(l-.5)>vec3f(.499))){return 1.;}return textureSampleCompareLevel(shadow,comp,l.xy,l.z-.00024);
+ let l=lightuv(p);if(any(abs(l-.5)>vec3f(.499))){return 1.;}return textureSampleCompareLevel(shadow,comp,l.xy,l.z-.00018);
 }
 fn map(p:vec2f)->vec4f{return textureSampleLevel(tex,samp,p,0.);}
 `
@@ -312,11 +312,97 @@ fn sky(v:vec3f)->vec3f{
   if(U.wx.y==0.){c=mix(c,c*vec3f(.62,.86,1.52)+vec3f(.012,.032,.085),smoothstep(.15,.76,r));}
   return mix(c,base,.24*U.wx.z);
 }`
+const iblSkyBake=common+/*wgsl*/`
+@group(0) @binding(1) var samp:sampler;`+dome+/*wgsl*/`
+@group(0) @binding(9) var outCube:texture_storage_2d_array<rgba16float,write>;
+fn cubeDir(uv:vec2f,face:u32)->vec3f{
+ let u=uv.x*2.-1.;let v=uv.y*2.-1.;
+ if(face==0u){return normalize(vec3f(1.,-v,-u));}
+ if(face==1u){return normalize(vec3f(-1.,-v,u));}
+ if(face==2u){return normalize(vec3f(u,1.,v));}
+ if(face==3u){return normalize(vec3f(u,-1.,-v));}
+ if(face==4u){return normalize(vec3f(u,-v,1.));}
+ return normalize(vec3f(-u,-v,-1.));
+}
+@compute @workgroup_size(8,8,1) fn cs(@builtin(global_invocation_id) id:vec3u){
+ let dim=vec2f(textureDimensions(outCube));
+ if(id.x>=u32(dim.x)||id.y>=u32(dim.y)||id.z>=6u){return;}
+ let d=cubeDir((vec2f(id.xy)+.5)/dim,id.z);
+ let horDir=normalize(vec3f(d.x,.025,d.z));
+ var col=vec3f(0.);
+ if(d.y>=0.){
+  col=min(sky(d),vec3f(6.));
+ }else{
+  let horCol=min(sky(horDir),vec3f(4.));
+  let sunBounce=.35+.45*max(0.,dot(horDir,U.sun.xyz));
+  let summerGround=mix(U.ambCol.rgb*.54,U.grass.rgb*.24*U.sunCol.rgb+U.skyHor.rgb*.28,sunBounce);
+  let winterGround=U.ambCol.rgb*.82+U.skyHor.rgb*.24;
+  let groundCol=mix(summerGround,winterGround,U.wx.z);
+  col=mix(horCol*.78,groundCol,smoothstep(0.,-.55,d.y));
+ }
+ textureStore(outCube,id.xy,id.z,vec4f(col,1.));
+}
+`
+const iblPrefilter=/*wgsl*/`
+struct IblParams{rough:f32,size:f32,p0:f32,p1:f32};
+@group(0) @binding(0) var<uniform> P:IblParams;
+@group(0) @binding(1) var samp:sampler;
+@group(0) @binding(2) var srcCube:texture_cube<f32>;
+@group(0) @binding(3) var dstCube:texture_storage_2d_array<rgba16float,write>;
+fn cubeDir(uv:vec2f,face:u32)->vec3f{
+ let u=uv.x*2.-1.;let v=uv.y*2.-1.;
+ if(face==0u){return normalize(vec3f(1.,-v,-u));}
+ if(face==1u){return normalize(vec3f(-1.,-v,u));}
+ if(face==2u){return normalize(vec3f(u,1.,v));}
+ if(face==3u){return normalize(vec3f(u,-1.,-v));}
+ if(face==4u){return normalize(vec3f(u,-v,1.));}
+ return normalize(vec3f(-u,-v,-1.));
+}
+fn radicalInv(bitsIn:u32)->f32{
+ var b=bitsIn;
+ b=(b<<16u)|(b>>16u);
+ b=((b&0x55555555u)<<1u)|((b&0xAAAAAAAAu)>>1u);
+ b=((b&0x33333333u)<<2u)|((b&0xCCCCCCCCu)>>2u);
+ b=((b&0x0F0F0F0Fu)<<4u)|((b&0xF0F0F0F0u)>>4u);
+ b=((b&0x00FF00FFu)<<8u)|((b&0xFF00FF00u)>>8u);
+ return f32(b)*2.3283064365386963e-10;
+}
+fn sampleGGX(xi:vec2f,N:vec3f,rough:f32)->vec3f{
+ let a=rough*rough;
+ let phi=6.2831853*xi.x;
+ let cosT=sqrt((1.-xi.y)/(1.+(a*a-1.)*xi.y));
+ let sinT=sqrt(max(0.,1.-cosT*cosT));
+ let H=vec3f(cos(phi)*sinT,sin(phi)*sinT,cosT);
+ let up=select(vec3f(1.,0.,0.),vec3f(0.,0.,1.),abs(N.z)<.999);
+ let T=normalize(cross(up,N));
+ let B=cross(N,T);
+ return normalize(T*H.x+B*H.y+N*H.z);
+}
+@compute @workgroup_size(8,8,1) fn cs(@builtin(global_invocation_id) id:vec3u){
+ let dim=u32(P.size);
+ if(id.x>=dim||id.y>=dim||id.z>=6u){return;}
+ let N=cubeDir((vec2f(id.xy)+.5)/P.size,id.z);
+ var acc=vec3f(0.);var wSum=0.;
+ let nSamp=IBLSAMP;
+ for(var i=0u;i<nSamp;i++){
+  let xi=vec2f(f32(i)/f32(nSamp),radicalInv(i));
+  let H=sampleGGX(xi,N,P.rough);
+  let L=normalize(2.*dot(N,H)*H-N);
+  let ndl=max(0.,dot(N,L));
+  if(ndl>0.){
+   acc+=textureSampleLevel(srcCube,samp,L,0.).rgb*ndl;
+   wSum+=ndl;
+  }
+ }
+ textureStore(dstCube,id.xy,id.z,vec4f(acc/max(wSum,.0001),1.));
+}
+`
 const scene=common+light+dome+groundsLib+/*wgsl*/`
 @group(0) @binding(5) var ambient:texture_3d<f32>;
 @group(0) @binding(6) var contacts:texture_2d<f32>;
 @group(0) @binding(7) var weaponShadow:texture_depth_2d;
 @group(0) @binding(9) var forgeTex:texture_2d_array<f32>;
+@group(0) @binding(13) var envCube:texture_cube<f32>;
 struct VIn{@builtin(instance_index) k:u32,@location(0) p:vec3f,@location(1) n:vec4f,@location(2) obj:vec4f};
 struct Out{@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) @interpolate(flat) id:u32,@location(3) tint:f32};
 struct WIn{@location(0) p:vec3f,@location(1) n:vec4f,@location(2) uv:vec2f,@location(3) info:vec2f,@location(4) tan:vec4f};
@@ -352,13 +438,10 @@ fn world(i:VIn)->Out{
 @vertex fn vs(i:VIn)->Out{return world(i);}
 @vertex fn shadowVS(i:VIn)->Out{
  var o=world(i);
- if(o.id==1u){o.p.y-=.65;}
  let a=lightuv(o.p);o.clip=vec4f(a.x*2.-1.,1.-a.y*2.,a.z,1.);return o;
 }
 @vertex fn weaponShadowVS(i:VIn)->Out{
  var o=world(i);
- // Drop terrain in the shadow pass so hill mass blocks back-slope swords without self-shadow blotches.
- if(o.id==1u){o.p.y-=.62;}
  // Slight blade-width guard prevents edge-on thin swords from breaking into dotted shadow streaks.
  if(o.id==5u||o.id==9u){o.p+=normalize(o.n)*.008;}
  let a=fieldLightUV(o.p);o.clip=vec4f(a.x*2.-1.,1.-a.y*2.,a.z,1.);return o;
@@ -409,41 +492,47 @@ fn perturbBump(p:vec3f,nBase:vec3f,h:f32,strength:f32)->vec3f{
  }
  return nBase;
 }
-fn sampleFieldShadow(l:vec3f,snow:bool,soft:f32)->f32{
- if(!PCF&&!snow){return textureSampleCompareLevel(weaponShadow,comp,l.xy,l.z-.00024);}
+fn vogelDisk(k:u32,n:u32,phi:f32)->vec2f{
+ let r=sqrt((f32(k)+.5)/f32(n));
+ let th=f32(k)*2.39996323+phi;
+ return vec2f(cos(th),sin(th))*r;
+}
+fn sampleFieldShadow(l:vec3f,snow:bool,soft:f32,phi:f32,zBias:f32)->f32{
  let dim=vec2f(textureDimensions(weaponShadow));
+ let taps=select(8u,9u,PCF);
+ let rad=select(1.25+soft*1.75,2.15+soft*2.45,snow)/dim;
  var v=0.;
- if(snow){
-  let step=(1.45+soft*2.3)/dim;
-  for(var x=-1;x<=1;x++){for(var y=-1;y<=1;y++){
-   v+=textureSampleCompareLevel(weaponShadow,comp,l.xy+step*vec2f(f32(x),f32(y)),l.z-.00026);
-  }}
-  return v/9.;
+ for(var k=0u;k<taps;k++){
+  v+=textureSampleCompareLevel(weaponShadow,comp,l.xy+vogelDisk(k,taps,phi)*rad,l.z-zBias);
  }
- let step=(.78+soft*1.1)/dim;
- for(var x=-1;x<=1;x+=2){for(var y=-1;y<=1;y+=2){
-  v+=textureSampleCompareLevel(weaponShadow,comp,l.xy+step*vec2f(f32(x),f32(y)),l.z-.00022);
- }}
- return v*.25;
+ return v/f32(taps);
 }
-fn sampleWideShadow(l:vec3f,snow:bool)->f32{
+fn sampleWideShadow(l:vec3f,snow:bool,phi:f32,zBias:f32)->f32{
  if(any(abs(l-.5)>vec3f(.499))){return 1.;}
- if(!PCF&&!snow){return textureSampleCompareLevel(shadow,comp,l.xy,l.z-.00028);}
  let dim=vec2f(textureDimensions(shadow));
+ let taps=select(8u,9u,PCF);
+ let rad=select(1.45,2.30,snow)/dim;
  var v=0.;
- for(var x=-1;x<=1;x+=2){for(var y=-1;y<=1;y+=2){
-  v+=textureSampleCompareLevel(shadow,comp,l.xy+select(.95,1.65,snow)*vec2f(f32(x),f32(y))/dim,l.z-.00026);
- }}
- return v*.25;
+ for(var k=0u;k<taps;k++){
+  v+=textureSampleCompareLevel(shadow,comp,l.xy+vogelDisk(k,taps,phi)*rad,l.z-zBias);
+ }
+ return v/f32(taps);
 }
-fn pcf(p:vec3f,soft:f32)->f32{
+fn pcf(p:vec3f,n:vec3f,soft:f32,fragXY:vec2f)->f32{
  let snow=U.wx.z>.5;
- let f=fieldLightUV(p);
+ let ndl=max(0.,dot(n,U.sun.xyz));
+ let slope=clamp(1.-ndl,0.,1.);
+ let phi=ign(fragXY)*6.2831853;
+ let pClose=p+n*(.032+.095*slope)+U.sun.xyz*.012;
+ let zClose=.00008+.00024*slope;
+ let f=fieldLightUV(pClose);
  let edge=max(abs(f.x-.5),max(abs(f.y-.5),abs(f.z-.5)));
- if(edge<.47){return sampleFieldShadow(f,snow,soft);}
- let w=sampleWideShadow(lightuv(p),snow);
+ if(edge<.47){return sampleFieldShadow(f,snow,soft,phi,zClose);}
+ let pWide=p+n*(.065+.185*slope)+U.sun.xyz*.02;
+ let zWide=.00010+.00028*slope;
+ let w=sampleWideShadow(lightuv(pWide),snow,phi,zWide);
  if(edge>.498){return w;}
- return mix(sampleFieldShadow(f,snow,soft),w,smoothstep(.47,.498,edge));
+ return mix(sampleFieldShadow(f,snow,soft,phi,zClose),w,smoothstep(.47,.498,edge));
 }
 fn envSky(r:vec3f)->vec3f{
  let sun=U.sun.xyz;
@@ -472,11 +561,13 @@ fn pbrLight(albedo:vec3f,n:vec3f,viewDir:vec3f,l:vec3f,roughIn:f32,metal:f32,occ
  let kD=(1.-fres)*(1.-metal);
  let direct=(kD*albedo/3.1415926+spec)*U.sunCol.rgb*(ndl*sunShad)*2.35;
  let skyUp=clamp(.5+.5*n.y,0.,1.);
- let hemi=mix(U.ambCol.rgb*.82,mix(U.skyHor.rgb*.46+U.ambCol.rgb*.48,U.skyZen.rgb*.60+U.ambCol.rgb*.45,skyUp),skyUp);
+ let cubeDiff=textureSampleLevel(envCube,samp,n,4.).rgb;
+ let hemiBase=mix(U.ambCol.rgb*.82,mix(U.skyHor.rgb*.46+U.ambCol.rgb*.48,U.skyZen.rgb*.60+U.ambCol.rgb*.45,skyUp),skyUp);
+ let hemi=mix(hemiBase,cubeDiff*.95,.48);
  let bounceDir=normalize(vec3f(-l.x,.26,-l.z));
  let bounce=max(0.,dot(n,bounceDir))*U.sunCol.rgb*.055;
  let envF=f0+(max(vec3f(1.-r),f0)-f0)*pow(clamp(1.-ndv,0.,1.),5.);
- let specIBL=envSky(reflect(-viewDir,n))*envF*mix(.52,.10,r);
+ let specIBL=textureSampleLevel(envCube,samp,reflect(-viewDir,n),r*4.).rgb*envF*mix(.58,.12,r);
  let aoVis=occ*mix(.55,1.,occ);
  let aoCol=vec3f(aoVis)+albedo*(1.-aoVis)*aoVis*.75;
  let coolFill=mix(vec3f(1.),vec3f(.86,.93,1.12),(1.-ndl*sunShad)*.36);
@@ -645,7 +736,7 @@ fn pbrLight(albedo:vec3f,n:vec3f,viewDir:vec3f,l:vec3f,roughIn:f32,metal:f32,occ
  rough=mix(rough,mix(.93,.48,baseWet),soilMask);
  baseCol*=pitDark*(1.-.18*baseWet*(1.-soilMask));
  // Direct shadow + self-shadowing from high-res weapon shadow map.
- let vis=pcf(p+geoN*.016+sun*.014,0.);
+ let vis=pcf(p,geoN,0.,i.clip.xy);
  let broad=map(p.xz*.013);
  let pool=length((p.xz-vec2f(-1.,1.))*vec2f(.075,.068))+.90*(broad.x-.49)+.24*(broad.g-.58);
  let opening=mix(1.,1.-smoothstep(.66,1.56,pool),U.effect.w);
@@ -674,9 +765,11 @@ fn pbrLight(albedo:vec3f,n:vec3f,viewDir:vec3f,l:vec3f,roughIn:f32,metal:f32,occ
  let baseOcc=(1.-.54*cont.r*smoothstep(.55,-.05,groundH))*(1.-.22*baseMask*(1.-g3W.r));
  let occ=ao*cav*baseOcc;
  let Fenv=F0+(max(vec3f(1.-aaRough),F0)-F0)*pow(1.-ndv,4.2);
- let envDiff=(1.-metal)*baseCol*amb*hemi*1.32;
- let envRefl=envSky(reflect(-v,N))*Fenv*(1.-.38*aaRough)*mix(.56,1.,smoothstep(-.3,.45,N.y))
-  +baseCol*amb*(.16+.22*fm.a)*metal*hemi;
+ let cubeIrr=textureSampleLevel(envCube,samp,N,4.).rgb;
+ let cubeSpec=textureSampleLevel(envCube,samp,reflect(-v,N),aaRough*4.).rgb;
+ let envDiff=(1.-metal)*baseCol*mix(amb*hemi*1.32,cubeIrr*1.12,.55);
+ let envRefl=cubeSpec*Fenv*(1.-.28*aaRough)*mix(.72,1.,smoothstep(-.45,.35,N.y))
+  +baseCol*mix(amb,cubeIrr,.55)*(.16+.22*fm.a)*metal*hemi;
  // Warm backlit grazing rim on blade edges, bevels, guard tops and shoulders.
  let backAlign=pow(max(0.,dot(-v,sun)),1.7);
  let fresRim=pow(1.-ndv,2.6);
@@ -744,7 +837,7 @@ fn surface(i:Out)->vec4f{
     let gSlope=(g3.gb-.5)*.26;
     let n=normalize(normal+vec3f(drift.r-.5+gSlope.x+trS.x*.55,0.,ripple.g-.5+gSlope.y+trS.y*.55)*.34);
     let soft=clamp(1.-cont.g*1.35,0.,1.);
-    let vis=pcf(p+vec3f(0.,.055,0.),soft);
+    let vis=pcf(p,n,soft,i.clip.xy);
     let slope=dot(n,sun);
     let horizon=smoothstep(-.16,.30,slope);
     let shadeDepth=1.-(.30+.22*horizon)*(1.-vis);
@@ -767,7 +860,7 @@ fn surface(i:Out)->vec4f{
     let blade=id!=1u;
     let seedTip=id==4u;
     let soft=clamp(1.-cont.r*1.5,0.,1.);
-    let vis=pcf(p+normal*(.045+.065*(1.-facing))+sun*.025,soft);
+    let vis=pcf(p,normal,soft,i.clip.xy);
     let clump=map(p.xz*.11);
     let surface=map(p.xz*.48);
     let fine=map(p.xz*1.65);
@@ -829,7 +922,7 @@ fn surface(i:Out)->vec4f{
     // Rocks (id==7u): 2-fetch rotated biplanar detail + derivative micro-bump + GroundsJS cavities/wetness + unified GGX PBR.
     let t=stone(p*1.15,normal);let s=stone(p*.34,normal);
     let g3R=groundGrain3(p.xz+vec2f(p.y*.37,-p.y*.29),d);
-    let vis=pcf(p+normal*.02+sun*.015,0.);
+    let vis=pcf(p,normal,0.,i.clip.xy);
     let patina=.44*s.r+.40*t.g+.16*g3R.r;
     let grain=.58+.58*patina+.18*t.b;
     let contactOcc=1.-.46*cont.r;
@@ -925,6 +1018,30 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
 }
 @group(0) @binding(7) var hdr:texture_2d<f32>;
 @group(0) @binding(8) var bloom:texture_2d<f32>;
+fn agxCurve(x:vec3f)->vec3f{
+ let x2=x*x;let x4=x2*x2;
+ return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;
+}
+fn agxPunchy(valIn:vec3f)->vec3f{
+ let mIn=mat3x3f(
+  vec3f(.84247906,.04232824,.04237565),
+  vec3f(.07843360,.87846864,.07843360),
+  vec3f(.07922375,.07916613,.87914297)
+ );
+ let mOut=mat3x3f(
+  vec3f(1.19687900,-.05289685,-.05297163),
+  vec3f(-.09802088,1.15190313,-.09804345),
+  vec3f(-.09902975,-.09896118,1.15107367)
+ );
+ var v=mIn*max(valIn,vec3f(1e-6));
+ v=clamp((log2(v)+12.47393)/16.5,vec3f(0.),vec3f(1.));
+ v=agxCurve(v);
+ let l=dot(v,vec3f(.2126,.7152,.0722));
+ v=pow(max(v,vec3f(0.)),vec3f(1.15));
+ v=vec3f(l)+1.14*(v-vec3f(l));
+ v=mOut*v;
+ return clamp(pow(max(v,vec3f(0.)),vec3f(2.2)),vec3f(0.),vec3f(1.));
+}
 @fragment fn post(i:Screen)->@location(0) vec4f{
  let z=zAt(vec2i(i.p.xy));var a=vec4f(0.);
  let p=i.p.xy*.5-.5;let f=fract(p);
@@ -936,13 +1053,18 @@ fn readFog(p:vec2i)->vec4f{return textureLoad(fogmap,clamp(p,vec2i(0),vec2i(text
  let b=textureSample(bloom,samp,i.uv).rgb;
  // Highlight-only bloom during gameplay; full-scene pyramid blur behind the pause menu.
  if(U.wx.x>.5){c=mix(c,b/6.,.89);}
- else{c+=b*.40;}
+ else{c+=b*.32;}
  let shaftFade=smoothstep(10.,28.,z);
  c=mix(c,mix(U.fogCol.rgb,vec3f(.12,.21,.34),U.effect.w*.75),fog.y*.42*shaftFade)+U.sunCol.rgb*U.effect.y*fog.z*shaftFade;
- // Lower exposure for every preset; Winter snow gets a deeper cut.
- c*=.68*select(1.,.86,U.wx.z>.5);
+ // Recalibrated exposure for AgX default vs ACES fallback; Winter snow gets a deeper cut.
+ let useAces=U.wx.w>.5;
+ c*=select(.82,.68,useAces)*select(1.,.86,U.wx.z>.5);
  let v=i.uv-.5;c*=(.92-.44*dot(v,v))*U.res.w;
- c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
+ if(useAces){
+  c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
+ }else{
+  c=agxPunchy(c);
+ }
  c=mix(c,c*c*(3.-2.*c),.11);
  let y=dot(c,vec3f(.2126,.7152,.0722));
  c=clamp(mix(vec3f(y),c,1.03),vec3f(0.),vec3f(1.));
@@ -961,7 +1083,7 @@ fn sampleAt(uv:vec2f)->vec3f{return textureSampleLevel(tex,samp,uv,0.).rgb;}
   var a=min(sampleAt(i.uv+dx*vec2f(f32(x),f32(y))),vec3f(24.));
   if(!menuOpen){
    let lum=max(a.x,max(a.y,a.z));
-   a*=smoothstep(.68,1.65,lum);
+   a*=smoothstep(1.15,2.45,lum);
   }
   c+=vec4f(a,1.)/(1.+max(a.x,max(a.y,a.z)));
  }}
